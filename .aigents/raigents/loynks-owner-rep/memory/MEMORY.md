@@ -1,2 +1,3 @@
 - [What Loynks is](what-loynks-is.md) — Magnus's own description of its purpose and his rough sketch of its API, 2026-12-12
 - [What Loynks is comes only from Magnus](what-loynks-is-comes-only-from-magnus.md) — the first README and the first commit's message were written without his input
+- [Loynks is specified on real git repositories](loynks-is-specified-on-real-git-repositories.md) — no in-memory git double, `Loynks.Git` as the sname, no command-line csproj
