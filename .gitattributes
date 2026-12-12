@@ -1,2 +1,17 @@
+# Text files are kept and checked out with LF, whatever core.autocrlf is on the machine, as in C:\Dev\Cloyt: aigents
+# write files with Unix tools, heredocs and scripts, which write LF, and in a CRLF checkout a file they touch looks
+# changed with nothing changed in it, and a script's match across lines finds nothing.
+* text=auto eol=lf
+
+# Windows' command interpreter misreads labels and jumps in a batch file with LF endings.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Shell scripts stay LF, or bash chokes on the CR.
 *.sh text eol=lf
+
+# Symlinks into the .claude-shared catalog. A fresh checkout is made before its .claude-shared is attached, so Git for
+# Windows needs the symlink=dir hint to make a directory link one Windows can open as a folder. The glob covers every
+# shared skill, those adopted later included. The per-file links under path-scoped/01-shared/ need no hint.
 .claude/rules/01-universal-shared symlink=dir
+.claude/skills/shared-* symlink=dir
