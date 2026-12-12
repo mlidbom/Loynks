@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 19b6a8ef-8999-44fa-ae23-b5c213c710ab
-  modified: 2026-12-12T10:13:06.145Z
+  modified: 2026-12-12T10:43:41.600Z
 ---
 
 The first description of Loynks was written without any input from Magnus. Magnus, 2026-12-12, about the README:
@@ -20,7 +20,8 @@ That description is not repeated here, so that it isn't taken up again. It is in
   consumer, how Loynks learns which checkouts exist, how deeply it understands C#.
 
 What Magnus has said directly, in this raigent's role.md: Loynks will be "a library that lets consumers find C# symbols
-and files in many different worktrees of the many different fprojs that we work in at the same time."
+and files in many different worktrees of the many different fprojs that we work in at the same time." His fuller
+description, of the same day, is in [[what-loynks-is]].
 
 **Why:** he suggested deleting the README "and anything else that was already said about what this fproj will be that
 you did not get directly from me".
