@@ -1,0 +1,76 @@
+root = true
+
+# LF, as git checks text files out (.gitattributes), so that Rider and Visual Studio write new files as the checkout has
+# them; batch files CRLF, which Windows' command interpreter needs.
+[*]
+end_of_line = lf
+
+[*.{bat,cmd}]
+end_of_line = crlf
+
+[*.{cs,csproj,slnx,xml,json,props,targets}]
+indent_style = space
+indent_size = 3
+insert_final_newline = true
+charset = utf-8
+
+# The code style and the analyzer rules below are carried over from Cloyt's src/.editorconfig as it was on 2026-12-12,
+# where each rule is off by Magnus's decision, with his reason. What only concerns Cloyt's own code is left out.
+[*.cs]
+#options:
+
+
+csharp_style_namespace_declarations = file_scoped
+csharp_style_var_elsewhere = true
+csharp_style_var_when_type_is_apparent = true
+csharp_style_var_for_built_in_types = true
+csharp_style_expression_bodied_constructors = when_on_single_line
+dotnet_style_require_accessibility_modifiers = omit_if_default
+
+csharp_style_expression_bodied_methods = when_on_single_line
+csharp_style_expression_bodied_operators = when_on_single_line
+csharp_style_expression_bodied_local_functions = when_on_single_line
+
+
+#Warnings we disagree with or have other good reasons for chosing to disable
+dotnet_diagnostic.CA1008.severity = none # Enums should have a Zero value. No because for many enums there IS no sane default, Zero is as bad as null, so intentionally avoiding 0 is the correct domain design. It is clear that it is invalid instead of mysterious
+dotnet_diagnostic.CA1840.severity = none # The thread class is the natural and logical place for ManagedThreadId. Being told to go looking for that in environment feels exceedingly strange to us.
+dotnet_diagnostic.CA1852.severity = none # making every single class that could theoretically be sealed sealed as a nano optimization... NO thanks. sealed has an actual semantic meaning and we only seal classes where it applies.
+dotnet_diagnostic.CA1515.severity = none # There are many good reasons for classes to be public. Such as frameworks not working if they are not.
+
+dotnet_diagnostic.IDE0055.severity = none # I don't want visual studio to give thousands of warnings about formatting
+dotnet_diagnostic.IDE0058.severity = none # In countless cases it is perfectly valid not to use the return value of an expression
+dotnet_diagnostic.IDE0046.severity = none # Not using the ternary operator in every case it is theoretically possible is not a warning level offense. It's small judgment call about what is more readable in every case.
+
+dotnet_diagnostic.IDE0007.severity = none #I like var, but not using it is valid in many cases. It's not a warning level offence.
+dotnet_diagnostic.IDE0011.severity = none # Sometimes braces are not needed for simple if statements. This is not a warning level thing to us.
+
+dotnet_diagnostic.CA1859.severity = none #CA1859: Use concrete types when possible for improved performance || We want the proper types, not whatever achives an utterly useless nano optimization at the cost of exposing something that should NOT be exposed.
+dotnet_diagnostic.CA1860.severity = none #Prefer comparing Count to 0 over using Any() || Well we think Any() is more readable and shorter and unless a profiler tells us we have an issue with this nano optimization we don't care. (And that will never happen).
+dotnet_diagnostic.CA1805.severity = none #We do sometimes initialize members to their default values. It makes it clear that we have not forgotten, that this is the indended value.
+
+#Off by Magnus's decisions for Compze, with Compze's reasons (C:\Dev\Compze\.editorconfig)
+dotnet_diagnostic.CA1707.severity = none # We use underscores in test names and other places for readability in long names.
+dotnet_diagnostic.CA1063.severity = none # We do NOT use unmanaged resources, nor use finalizers, nor are we willing to add a ton of complexity to every Disposable class just on the off chance that an inheritors does so.
+dotnet_diagnostic.CA1816.severity = none # We do NOT use unmanaged resources, nor use finalizers, nor are we willing to add a ton of complexity to every Disposable class just on the off chance that an inheritors does so.
+dotnet_diagnostic.CA1064.severity = none # We create a lot of specific exceptions to help debugging, they are not for public consumption. We decide which to make part of our public API
+
+#Off by Magnus's decisions for Cloyt of 2026-12-09
+dotnet_diagnostic.CA1034.severity = none # Nested types should not be visible: our code standards nest types (Magnus, 2026-12-09).
+dotnet_diagnostic.CA1062.severity = none # Validate arguments of public methods: nullable reference types already do that job (Magnus, 2026-12-09).
+dotnet_diagnostic.CA1032.severity = none # Implement standard exception constructors: as CA1064 above, our exceptions are specific ones to help debugging, not for public consumption (Magnus, 2026-12-09).
+dotnet_diagnostic.CA1822.severity = none # Mark members as static: static is a statement about the design, not an optimization (Magnus, 2026-12-09).
+dotnet_diagnostic.CA1303.severity = none # Do not pass literals as localized parameters: nothing is localized (Magnus, 2026-12-09).
+dotnet_diagnostic.CA1826.severity = none # Do not use Enumerable methods on indexable collections: First and Last are far more readable than the index form, and the nano-optimization is virtually never meaningful (Magnus, 2026-12-09).
+dotnet_diagnostic.CA2225.severity = none # Operator overloads have named alternates: we don't code for languages without operators (Magnus, 2026-12-09).
+dotnet_diagnostic.CA1820.severity = none # Test for empty strings using string length: comparing with the empty string reads as clearly as a length check, and the nanoseconds don't matter (Magnus, 2026-12-09).
+dotnet_diagnostic.CA1724.severity = none # Type names should not match namespaces: a word another namespace already uses is no collision, as the ubiquitous-language code standard says, and the renames would make the snames say less (Magnus, 2026-12-09).
+dotnet_diagnostic.CA1003.severity = none # Use generic event handler instances: our events are Actions, and a sender with an EventArgs class adds ceremony without information (Magnus, 2026-12-09).
+
+
+#The csprojs of specifications, by the folder each is in, which has its sname: <stem>.Specifications.
+[**.Specifications/**.cs]
+dotnet_diagnostic.CA2007.severity = none # A specification needs no ConfigureAwait on its awaits, as Compze's tests don't (Magnus, 2026-12-08).
+dotnet_diagnostic.CA1052.severity = none # BDD-style nested specification classes cannot be static in xUnit
+dotnet_diagnostic.CA1849.severity = none # Call async methods when in an async method: a specification's own steps hold up only the specification that waits for them (Magnus's decision for Cloyt, 2026-12-10).
+dotnet_diagnostic.CA1861.severity = none # Avoid constant arrays as arguments: a literal list, such as the names a specification expects, reads best on the line that uses it, which runs once for a specification (Magnus, 2026-12-09).

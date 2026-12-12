@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+   <!-- The library a GUI references: the links to files and C# symbols in a text, where each leads, and the files and C#
+        symbols they are found among, in the folders it walks and watches. What git says about a folder, it asks
+        Loynks.Git. -->
+   <ItemGroup>
+      <ProjectReference Include="..\Loynks.Git\Loynks.Git.csproj" />
+   </ItemGroup>
+</Project>

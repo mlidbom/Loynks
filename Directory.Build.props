@@ -1,0 +1,16 @@
+<Project>
+   <!-- Shared by every csproj of Loynks. -->
+   <PropertyGroup>
+      <TargetFramework>net11.0</TargetFramework>
+      <Nullable>enable</Nullable>
+      <ImplicitUsings>enable</ImplicitUsings>
+      <LangVersion>latest</LangVersion>
+      <!-- Every analyzer rule .NET has, at its recommended severity: the strictest level. The rules that are off, each
+           with its reason, are in .editorconfig. -->
+      <AnalysisLevel>latest-all</AnalysisLevel>
+      <!-- Generating the XML doc file makes the build check doc-comment crefs (CS1574). A missing doc comment (CS1591) is
+           not checked: the code standards decide which members get one. -->
+      <GenerateDocumentationFile>true</GenerateDocumentationFile>
+      <NoWarn>$(NoWarn);CS1591</NoWarn>
+   </PropertyGroup>
+</Project>

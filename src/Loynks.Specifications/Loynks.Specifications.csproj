@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+   <!-- The specifications of Loynks: what links in a text and where it leads, on real git repositories. -->
+   <PropertyGroup>
+      <IsPackable>false</IsPackable>
+   </PropertyGroup>
+   <ItemGroup>
+      <PackageReference Include="Compze.Must" />
+      <PackageReference Include="Compze.xUnitBDD" />
+      <PackageReference Include="Microsoft.NET.Test.Sdk" />
+      <PackageReference Include="xunit.v3.mtp-off" />
+      <PackageReference Include="xunit.runner.visualstudio">
+         <PrivateAssets>all</PrivateAssets>
+         <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      </PackageReference>
+   </ItemGroup>
+   <ItemGroup>
+      <ProjectReference Include="..\Loynks\Loynks.csproj" />
+   </ItemGroup>
+</Project>
