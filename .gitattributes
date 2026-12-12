@@ -1,0 +1,2 @@
+*.sh text eol=lf
+.claude/rules/01-universal-shared symlink=dir
