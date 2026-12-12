@@ -1,0 +1,1 @@
+- [What Loynks is comes only from Magnus](what-loynks-is-comes-only-from-magnus.md) — the first README and the first commit's message were written without his input
