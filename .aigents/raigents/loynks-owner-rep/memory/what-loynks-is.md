@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 19b6a8ef-8999-44fa-ae23-b5c213c710ab
-  modified: 2026-12-12T10:43:40.236Z
+  modified: 2026-12-12T11:19:00.679Z
 ---
 
 Magnus described Loynks himself on 2026-12-12, on his topic 138cfa2875fe45e6a8b5f5a7192aee99, "What Loynks is.". His
@@ -31,6 +31,24 @@ words:
     "would only do ... as a last resort fallback".
   - State: a persistent store, "such as serializing its state out using memory pack", or build everything from scratch
     for each new instance.
+
+Later the same day, on the same topic, he settled what matches and who the client is:
+
+- **Exact matches, no cleverness:** "any string that exactly matches a file name or symbol name is a match. Period".
+  "We need nothing that complicated", said of a corpus of real messages with a score, which he read as "some sort of
+  pseudo AI to figure out what 'should' become a symbol".
+- **False positives are fine, false negatives are not:** "Loynks will NOT try to avoid false positive, any ambiguous
+  match is treated as ambiguous. Only if we can be VERY sure of an interpretation do we try to resolve the ambiguity."
+  "I'm 100% OK with 'is' 'When' 'To' etc becoming symbol links if such a symbol exists in the code. We do NOT filter
+  them out 'intelligently'". He "had to virtually scream at the aigents" of Cloyt that he "did NOT want any attempt so
+  be clever at the cost of false negatives".
+- **Dotted chains:** "MyClass.MyMethod will link the whole string if it matches, but it will also happily link MyClass
+  and MyMethod individually if the whole string does not match."
+- **The client:** "a GUI for humans that show aigent chat transcripts and/or topics", not something aigents call. It
+  "can always be expected to know the real directory/checkout they are in without any %TEMP% magic".
+- **Staying current:** "Keeping that up to date is half of the reason for Loynks existence".
+
+So this raigent withdrew ranking of candidates, the corpus with a score, and the expansion of `%TEMP%` and `~`.
 
 As of 2026-12-12 this is a brainstorm: "We are not rushing to produce code right away".
 
