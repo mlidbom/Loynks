@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 19b6a8ef-8999-44fa-ae23-b5c213c710ab
-  modified: 2026-12-12T11:19:00.679Z
+  modified: 2026-12-12T11:24:24.875Z
 ---
 
 Magnus described Loynks himself on 2026-12-12, on his topic 138cfa2875fe45e6a8b5f5a7192aee99, "What Loynks is.". His
@@ -49,6 +49,21 @@ Later the same day, on the same topic, he settled what matches and who the clien
 - **Staying current:** "Keeping that up to date is half of the reason for Loynks existence".
 
 So this raigent withdrew ranking of candidates, the corpus with a score, and the expansion of `%TEMP%` and `~`.
+
+He then settled three more things there:
+
+- **What links follows Cloyt's understanding:** "as far as what links, I think we can take the logic implemented in
+  cloyt now", and: "Not necessarily the code, but by and large the understanding of what is is file and what is a
+  symbol works decently." So `Cloyt.Ui.Links` in `C:\Dev\Cloyt` is the reference for what a file reference and a symbol
+  reference are, and Loynks's code is written anew.
+- **Case:** exact case for symbols, and case ignored for files as Windows does. His answer: "OK".
+- **Where a match is looked for:** only in the checkout the client gives. "To start with yes, but we may reconsider in
+  time."
+- **Nested repositories count:** "The biggest gap of never hitting was that the cloyt implementation totally ignored
+  nested repositories. And the fact that the parent repository excluded the nested repository sure as heck does not
+  mean that I'm uninterested in it..." So the checkout the client gives includes every checkout nested in it, such as
+  `.claude-shared` and submodules, whatever the parent's `.gitignore` says. Of 89 folders with a `.git` found under
+  `C:\Dev` on 2026-12-12, 42 were nested in another checkout.
 
 As of 2026-12-12 this is a brainstorm: "We are not rushing to produce code right away".
 
