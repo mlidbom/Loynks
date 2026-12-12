@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 19b6a8ef-8999-44fa-ae23-b5c213c710ab
-  modified: 2026-12-12T11:53:30.793Z
+  modified: 2026-12-12T12:04:04.287Z
 ---
 
 Magnus settled these on 2026-12-12, on his topic c2b950ebbba74b48adf753281988d731, "Time to create a solution", in answer
@@ -22,5 +22,12 @@ to this raigent's proposal of six csprojs:
 
 **Why:** git is Loynks's own domain, so reading real repositories right is what its specifications must show.
 
-**How to apply:** the csprojs this raigent then proposed are `Loynks`, `Loynks.Specifications`, `Loynks.Git` and
-`Loynks.Git.Specifications`. Whether he accepted those four is on the topic. See [[what-loynks-is]].
+- **Git decides what is left out, not what exists.** He found it "suspect" that a folder outside every repository would
+  have no files or symbols to link, and asked "Is removing that restriction hard?". So a folder that is no repository
+  is walked like any other, and files git doesn't track link unless git ignores them.
+- **He accepted four csprojs:** "OK. Create the solution according to this sketch. Just the skeleton". They are
+  `Loynks`, `Loynks.Specifications`, `Loynks.Git` and `Loynks.Git.Specifications`. `Loynks` walks and watches the
+  folders; `Loynks.Git` holds only what git says about a folder.
+
+**How to apply:** the skeleton is commit 56e38c6 on main. The public API is sketched on topic
+1bcb5822048e44c2bc73d5200f8f2f08, "Loynks: sketching the public API". See [[what-loynks-is]].
