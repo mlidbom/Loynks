@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 19b6a8ef-8999-44fa-ae23-b5c213c710ab
-  modified: 2026-12-12T11:24:24.875Z
+  modified: 2026-12-12T11:27:03.535Z
 ---
 
 Magnus described Loynks himself on 2026-12-12, on his topic 138cfa2875fe45e6a8b5f5a7192aee99, "What Loynks is.". His
@@ -63,7 +63,12 @@ He then settled three more things there:
   nested repositories. And the fact that the parent repository excluded the nested repository sure as heck does not
   mean that I'm uninterested in it..." So the checkout the client gives includes every checkout nested in it, such as
   `.claude-shared` and submodules, whatever the parent's `.gitignore` says. Of 89 folders with a `.git` found under
-  `C:\Dev` on 2026-12-12, 42 were nested in another checkout.
+  `C:\Dev` on 2026-12-12, 42 were nested in another checkout. He accepted one limit with "OK": the walk doesn't go
+  into an ignored folder that is no checkout itself, such as `bin`, so a repository buried deeper in one isn't found.
+- **Full paths link, wherever the file is:** "file paths that are essentially absolute paths should work. We don't go
+  looking for a.png across the full computer, but C:\\dev\something.txt links same with %TEMP%\afile.md". So Loynks,
+  not the client, owns links to files outside the checkout that a full path names, and a variable such as `%TEMP%`
+  needs its value: in Cloyt each aigent has a temporary folder of its own.
 
 As of 2026-12-12 this is a brainstorm: "We are not rushing to produce code right away".
 
