@@ -6,7 +6,13 @@ namespace Loynks;
 /// </summary>
 /// <example>
 /// <code>
-/// using var index = SourceIndex.Watch(@"C:\Dev\Shop", @"D:\Worktrees", @"E:\Notes");
+/// var config = new SourceIndexConfig(
+/// [
+///    new WatchFolderConfig(@"C:\Dev\Shop"),
+///    new WatchFolderConfig(@"D:\Worktrees"),
+///    new WatchFolderConfig(@"E:\Notes")
+/// ]);
+/// using var index = SourceIndex.Watch(config);
 /// var context = index.ForDirectory(@"D:\Worktrees\Shop\pricing");
 ///
 /// foreach (var (range, link) in await context.FindLinksAsync(message))
@@ -21,13 +27,13 @@ public abstract class SourceIndex : IDisposable
    /// Starts indexing the given folders in the background. Each checkout contributes its
    /// tracked files and any untracked files Git doesn't ignore. Ordinary folders work too.
    /// </summary>
-   /// <param name="folders">Independent absolute paths. Each folder can be on a different drive.</param>
+   /// <param name="config">The settings shared by all views of this index.</param>
    /// <remarks>
    /// A nested checkout contributes its own files even when its parent ignores it.
    /// An ignored directory that isn't itself a checkout is skipped along with its contents.
    /// </remarks>
    // wip: Only the public API is drafted.
-   public static SourceIndex Watch(params string[] folders) => throw new NotImplementedException();
+   public static SourceIndex Watch(SourceIndexConfig config) => throw new NotImplementedException();
 
    /// <summary>
    /// Interprets relative paths from <paramref name="workingDirectory"/>. Searches are confined
