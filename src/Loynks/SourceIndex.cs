@@ -6,11 +6,11 @@ namespace Loynks;
 /// </summary>
 /// <example>
 /// <code>
-/// using var index = SourceIndex.Watch(@"C:\Dev");
-/// var context = index.ForDirectory(@"C:\Dev\Shop");
+/// using var index = SourceIndex.Watch(@"C:\Dev\Shop", @"D:\Worktrees", @"E:\Notes");
+/// var context = index.ForDirectory(@"D:\Worktrees\Shop\pricing");
 ///
 /// foreach (var (range, link) in await context.FindLinksAsync(message))
-///    view.AddLink(range, async () => view.ShowDestinations(await link.ResolveAsync()));
+///    view.AddLink(range, link.Kinds, async () => view.ShowDestinations(await link.ResolveAsync()));
 ///
 /// await view.ShowUntilClosedAsync();
 /// </code>
@@ -21,7 +21,7 @@ public abstract class SourceIndex : IDisposable
    /// Starts indexing the given folders in the background. Each checkout contributes its
    /// tracked files and any untracked files Git doesn't ignore. Ordinary folders work too.
    /// </summary>
-   /// <param name="folders">Absolute paths to the roots to watch.</param>
+   /// <param name="folders">Independent absolute paths. Each folder can be on a different drive.</param>
    /// <remarks>
    /// A nested checkout contributes its own files even when its parent ignores it.
    /// An ignored directory that isn't itself a checkout is skipped along with its contents.
@@ -34,7 +34,7 @@ public abstract class SourceIndex : IDisposable
    /// to the watched part of its checkout, including nested checkouts. Outside Git the search
    /// covers the directory and its descendants.
    /// </summary>
-   /// <param name="workingDirectory">An absolute directory within the watched folders.</param>
+   /// <param name="workingDirectory">An absolute directory in any one of the watched folders.</param>
    /// <param name="variables">
    /// Values that override the process environment when expanding paths in text. Captured
    /// on creation, so two views of the same directory can interpret <c>%TEMP%</c> differently.

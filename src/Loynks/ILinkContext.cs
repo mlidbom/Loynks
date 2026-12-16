@@ -18,13 +18,14 @@ public interface ILinkContext
    ValueTask<IReadOnlyList<LinkSpan>> FindLinksAsync(string text, CancellationToken cancellationToken = default);
 
    /// <summary>
-   /// Treats the entire <paramref name="reference"/> as one link, even if it has no destination
-   /// yet. A view that stores only <see cref="ILink.Text"/> can recreate the link this way.
+   /// Resolves one whole reference, such as the <see cref="ILink.Text"/> kept by a text-only
+   /// control. Returns the same destinations as <see cref="ILink.ResolveAsync"/> without
+   /// splitting an unmatched reference into parts.
    /// </summary>
-   ILink LinkTo(string reference);
+   ValueTask<IReadOnlyList<Destination>> ResolveAsync(string reference, CancellationToken cancellationToken = default);
 
    /// <summary>
-   /// Signals that links may have appeared or disappeared in previously scanned text.
+   /// Signals that links may have appeared, disappeared or changed kind in previously scanned text.
    /// A view can schedule another call to <see cref="FindLinksAsync"/> for its visible text.
    /// Notifications can arrive on a background thread.
    /// </summary>

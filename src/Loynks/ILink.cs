@@ -7,8 +7,15 @@ public interface ILink
    string Text { get; }
 
    /// <summary>
+   /// The distinct kinds matched when the link was found, ready for display. Two methods
+   /// give one kind. A method and a property give both, with no preferred interpretation.
+   /// </summary>
+   IReadOnlyList<LinkKind> Kinds { get; }
+
+   /// <summary>
    /// Looks up every current destination of <see cref="Text"/>. Call this on click so a
-   /// declaration that moved opens at its new position. A reference can cease to match.
+   /// declaration that moved opens at its new position. Each <see cref="Destination.Kind"/>
+   /// reflects the current match, which may have changed since the link was drawn.
    /// </summary>
    /// <remarks>
    /// Returns an empty list if the whole reference no longer matches. All exact matches are
