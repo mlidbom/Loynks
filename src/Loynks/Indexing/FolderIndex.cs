@@ -35,7 +35,7 @@ sealed class FolderIndex : SourceIndex
       _stopping = _lifetime.Token;
       try
       {
-         _watcher.Start(config, InWatchedFolder, paths => _ = RequestScan(paths), () => _ = RequestScan(), _stopping);
+         _watcher.Start(config, paths => _ = RequestScan(paths), () => _ = RequestScan(), _stopping);
          _ = RequestScan();
       }
       catch
@@ -43,14 +43,6 @@ sealed class FolderIndex : SourceIndex
          Dispose();
          throw;
       }
-   }
-
-   // wip: Changes to directories and Git ignore rules still require a folder scan.
-   bool InWatchedFolder(string path)
-   {
-      if (Path.GetFileName(path).Equals(".git", StringComparison.OrdinalIgnoreCase)) return false;
-      var snapshot = _current;
-      return snapshot == IndexedSources.Empty || snapshot.Sources.CoversFolder(Path.GetDirectoryName(path)!);
    }
 
    /// <summary>
@@ -73,10 +65,10 @@ sealed class FolderIndex : SourceIndex
          var previous = _current;
          snapshot = edits == null
             ? new FolderScan(previous).Read(_config, _stopping)
-            : await edits.ApplyAsync(previous, _stopping).ConfigureAwait(false);
+            : await edits.ApplyAsync(previous, _config, _stopping).ConfigureAwait(false);
          _stopping.ThrowIfCancellationRequested();
          _current = snapshot;
-         notify = Subscriptions.ForChanges(previous, snapshot, edits?.Paths);
+         notify = Subscriptions.ForChanges(previous, snapshot, edits?.EditedFiles);
       }
       finally
       {

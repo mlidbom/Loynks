@@ -2,13 +2,13 @@ using Compze.Threading.ResourceAccess;
 
 namespace Loynks.Indexing.Watching;
 
-/// <summary>Collects path changes for every file and changes to the contents of C# files.</summary>
+/// <summary>Collects path changes and edits to C# files and Git ignore rules.</summary>
 sealed class SourceFileWatcher : IDisposable
 {
    readonly List<FileSystemWatcher> _watchers = [];
    readonly IThreadShared<Saves> _saves = IThreadShared.New(new Saves());
 
-   public void Start(SourceIndexConfig config, Func<string, bool> inScope, Action<IReadOnlySet<string>> edited,
+   public void Start(SourceIndexConfig config, Action<IReadOnlySet<string>> edited,
                      Action rescan, CancellationToken stopping)
    {
       foreach (var folder in config.Folders)
@@ -16,7 +16,7 @@ sealed class SourceFileWatcher : IDisposable
          var watcher = new FileSystemWatcher(folder.FullPath)
          {
             IncludeSubdirectories = true,
-            NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size
+            NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size
          };
          _watchers.Add(watcher);
          watcher.Changed += OnSave;
@@ -30,13 +30,14 @@ sealed class SourceFileWatcher : IDisposable
       void OnSave(object sender, FileSystemEventArgs change)
       {
          if (stopping.IsCancellationRequested) return;
-         if (change.ChangeType == WatcherChangeTypes.Changed && !change.FullPath.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)) return;
+         if (change.ChangeType == WatcherChangeTypes.Changed && !ContentsMatter(change.FullPath)) return;
 
-         var path = inScope(change.FullPath) ? change.FullPath : null;
-         var oldPath = change is RenamedEventArgs rename && inScope(rename.OldFullPath) ? rename.OldFullPath : null;
-         if (path == null && oldPath == null) return;
-         if (_saves.Locked(it => it.Record(path, oldPath))) _ = CollectSavesAsync();
+         var oldPath = (change as RenamedEventArgs)?.OldFullPath;
+         if (_saves.Locked(it => it.Record(change.FullPath, oldPath))) _ = CollectSavesAsync();
       }
+
+      static bool ContentsMatter(string path) =>
+         path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) || Path.GetFileName(path).Equals(".gitignore", StringComparison.OrdinalIgnoreCase);
 
       async Task CollectSavesAsync()
       {
@@ -59,11 +60,11 @@ sealed class SourceFileWatcher : IDisposable
       HashSet<string> _writing = new(StringComparer.Ordinal);
       HashSet<string> _settling = new(StringComparer.Ordinal);
 
-      public bool Record(string? path, string? oldPath)
+      public bool Record(string path, string? oldPath)
       {
          var start = _writing.Count == 0 && _settling.Count == 0;
          if (oldPath != null) Record(oldPath);
-         if (path != null) Record(path);
+         Record(path);
          return start;
       }
 

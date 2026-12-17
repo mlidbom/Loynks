@@ -19,6 +19,26 @@ sealed class FolderScan(IndexedSources previous)
       return _previous.UpdatedWith(_files.Build(_visited), _checkouts, _issues.AsReadOnly());
    }
 
+   public IndexedSources ReadChanges(ChangedFolders changes, SourceIndexConfig config, CancellationToken cancellationToken)
+   {
+      var children = changes.Roots.Except(config.Folders.Select(it => it.FullPath), StringComparer.OrdinalIgnoreCase);
+      foreach (var siblings in children.GroupBy(it => Path.GetDirectoryName(it)!, StringComparer.OrdinalIgnoreCase))
+      {
+         cancellationToken.ThrowIfCancellationRequested();
+         var parent = new DirectoryInfo(siblings.Key);
+         if (!parent.Exists) continue;
+         var wanted = siblings.ToHashSet(StringComparer.OrdinalIgnoreCase);
+         using var checkout = Checkout.Containing(parent.FullName);
+         foreach (var entry in EntriesIn(parent))
+            if (wanted.Contains(entry.FullName)) ReadEntry(entry, checkout, cancellationToken);
+      }
+
+      foreach (var root in config.Folders)
+         if (changes.Covers(root.FullPath)) ReadRoot(new DirectoryInfo(root.FullPath), cancellationToken);
+
+      return _previous.Replacing(changes, _files.Build(_visited), _checkouts, _issues);
+   }
+
    void ReadRoot(DirectoryInfo directory, CancellationToken cancellationToken)
    {
       using var checkout = Checkout.Containing(directory.FullName);
@@ -29,29 +49,34 @@ sealed class FolderScan(IndexedSources previous)
    void ReadDirectory(DirectoryInfo directory, Checkout? checkout, CancellationToken cancellationToken)
    {
       if (!_visited.Add(directory.FullName)) return;
-      FileSystemInfo[] entries;
+      foreach (var entry in EntriesIn(directory))
+         ReadEntry(entry, checkout, cancellationToken);
+   }
+
+   FileSystemInfo[] EntriesIn(DirectoryInfo directory)
+   {
       try
       {
-         entries = directory.GetFileSystemInfos();
+         return directory.GetFileSystemInfos();
       }
       catch (Exception error) when (error is IOException or UnauthorizedAccessException)
       {
          _issues.Add(new(directory.FullName, error.Message));
-         return;
+         return [];
       }
+   }
 
-      foreach (var entry in entries)
+   void ReadEntry(FileSystemInfo entry, Checkout? checkout, CancellationToken cancellationToken)
+   {
+      cancellationToken.ThrowIfCancellationRequested();
+      if (entry.Name == ".git") return;
+      if (entry is DirectoryInfo child)
       {
-         cancellationToken.ThrowIfCancellationRequested();
-         if (entry.Name == ".git") continue;
-         if (entry is DirectoryInfo child)
-         {
-            if (child.Attributes.HasFlag(FileAttributes.ReparsePoint)) continue;
-            if (Checkout.StartsAt(child.FullName)) ReadRoot(child, cancellationToken);
-            else if (checkout == null || checkout.Includes(child)) ReadDirectory(child, checkout, cancellationToken);
-         }
-         else if (checkout == null || checkout.Includes(entry)) ReadFile(entry, cancellationToken);
+         if (child.Attributes.HasFlag(FileAttributes.ReparsePoint)) return;
+         if (Checkout.StartsAt(child.FullName)) ReadRoot(child, cancellationToken);
+         else if (checkout == null || checkout.Includes(child)) ReadDirectory(child, checkout, cancellationToken);
       }
+      else if (checkout == null || checkout.Includes(entry)) ReadFile(entry, cancellationToken);
    }
 
    void ReadFile(FileSystemInfo file, CancellationToken cancellationToken)

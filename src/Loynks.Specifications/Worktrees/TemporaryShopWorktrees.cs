@@ -7,6 +7,7 @@ sealed class TemporaryShopWorktrees : IDisposable
 
    public string Main => Path.Combine(_temporary.FullName, "Shop");
    public string Linked => Path.Combine(_temporary.FullName, "Shop-linked");
+   public string OutsideBoth => Path.Combine(_temporary.FullName, "Incoming");
    public SourceIndexConfig Config => new([new(Main), new(Linked)]);
 
    public async Task CreateAsync()

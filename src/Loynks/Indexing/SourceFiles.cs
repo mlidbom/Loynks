@@ -12,9 +12,13 @@ sealed class SourceFiles(ImmutableDictionary<string, CSharpDeclarations> byPath,
    public IEnumerable<DeclaredSymbol> Symbols => _byPath.SelectMany(it => it.Value.In(it.Key));
    public CSharpDeclarations? At(string path) => _byPath.GetValueOrDefault(path);
    public bool CoversFolder(string folder) => _folders.Contains(folder);
+   public bool IsEmpty => _folders.Count == 0 && _byPath.Count == 0;
 
    public SourceFiles WithEdit(string path, CSharpDeclarations? declarations) =>
       new(declarations == null ? _byPath.Remove(path) : _byPath.SetItem(path, declarations), _folders);
+
+   public SourceFiles WithFolders(ChangedFolders changes, SourceFiles current) =>
+      new(_byPath, changes.Replacing(_folders, current._folders));
 
    public bool HasSameContentsAs(SourceFiles previous) =>
       _folders.SetEquals(previous._folders) && _byPath.Count == previous._byPath.Count &&
@@ -25,25 +29,28 @@ sealed class SourceFiles(ImmutableDictionary<string, CSharpDeclarations> byPath,
    public bool HasSamePathsAs(SourceFiles previous) =>
       _byPath.Count == previous._byPath.Count && Paths.All(previous._byPath.ContainsKey);
 
+   Dictionary<string, CSharpDeclarations> DeclarationsByContent()
+   {
+      var known = new Dictionary<string, CSharpDeclarations>(StringComparer.Ordinal);
+      foreach (var declarations in _byPath.Values)
+         if (declarations.ContentHash is { } hash) known.TryAdd(hash, declarations);
+      return known;
+   }
+
    /// <summary>Reuse parses across worktrees and scans by working content. Only the current paths survive the walk.</summary>
-   public sealed class Builder
+   public sealed class Builder(SourceFiles previous)
    {
       readonly ImmutableDictionary<string, CSharpDeclarations>.Builder _files = ImmutableDictionary.CreateBuilder<string, CSharpDeclarations>();
-      readonly Dictionary<string, CSharpDeclarations> _byContent = new(StringComparer.Ordinal);
-
-      public Builder(SourceFiles previous)
-      {
-         foreach (var declarations in previous._byPath.Values)
-            if (declarations.ContentHash is { } hash) _byContent.TryAdd(hash, declarations);
-      }
+      readonly Lazy<Dictionary<string, CSharpDeclarations>> _byContent = new(previous.DeclarationsByContent);
 
       public void Read(FileSystemInfo file, CancellationToken cancellationToken)
       {
          _files.Add(file.FullName, CSharpDeclarations.Empty);
          if (!file.Extension.Equals(".cs", StringComparison.OrdinalIgnoreCase)) return;
 
-         var declarations = CSharpDeclarations.Read(file.FullName, _byContent.GetValueOrDefault, cancellationToken);
-         _byContent.TryAdd(declarations.ContentHash!, declarations);
+         var known = _byContent.Value;
+         var declarations = CSharpDeclarations.Read(file.FullName, known.GetValueOrDefault, cancellationToken);
+         known.TryAdd(declarations.ContentHash!, declarations);
          _files[file.FullName] = declarations;
       }
 

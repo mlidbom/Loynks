@@ -2,21 +2,55 @@ using Loynks.Git;
 
 namespace Loynks.Indexing.Watching;
 
-/// <summary>Reconciles both ends of a rename and any other saves in the same batch before publishing.</summary>
+/// <summary>Rechecks changed folders and applies individual saves outside them before publishing one snapshot.</summary>
 sealed class SourceEdits
 {
    readonly HashSet<string> _paths = new(StringComparer.Ordinal);
 
-   public IEnumerable<string> Paths => _paths;
+   /// <summary>Paths to compare for view refreshes. A folder walk can change other paths, so it leaves this null.</summary>
+   public IEnumerable<string>? EditedFiles { get; private set; }
 
    public void Include(IReadOnlySet<string> paths) => _paths.UnionWith(paths);
 
-   public async Task<IndexedSources> ApplyAsync(IndexedSources snapshot, CancellationToken cancellationToken)
+   public async Task<IndexedSources> ApplyAsync(IndexedSources snapshot, SourceIndexConfig config, CancellationToken cancellationToken)
    {
-      foreach (var folder in _paths.GroupBy(it => Path.GetDirectoryName(it)!, StringComparer.OrdinalIgnoreCase))
+      var folders = new ChangedFolders();
+      var files = new List<string>();
+      foreach (var path in _paths)
       {
          cancellationToken.ThrowIfCancellationRequested();
-         if (!snapshot.Sources.CoversFolder(folder.Key)) continue;
+         var parent = Path.GetDirectoryName(path)!;
+         var filename = Path.GetFileName(path);
+         if (filename.Equals(".git", StringComparison.OrdinalIgnoreCase))
+         {
+            // A direct child that Git ignores becomes visible when it gains a checkout of its own.
+            if (snapshot.Sources.CoversFolder(parent) ||
+                Path.GetDirectoryName(parent) is { } outer && snapshot.Sources.CoversFolder(outer))
+               folders.Include(parent);
+            continue;
+         }
+         if (!snapshot.Sources.CoversFolder(parent)) continue;
+         if (filename.Equals(".gitignore", StringComparison.OrdinalIgnoreCase)) folders.Include(parent);
+         else if (snapshot.Sources.CoversFolder(path) || Directory.Exists(path)) folders.Include(path);
+         else files.Add(path);
+      }
+
+      if (folders.Roots.Any())
+      {
+         snapshot = new FolderScan(snapshot).ReadChanges(folders, config, cancellationToken);
+         files.RemoveAll(folders.Covers);
+      }
+      else EditedFiles = files;
+
+      return await ApplyFilesAsync(snapshot, files, cancellationToken).ConfigureAwait(false);
+   }
+
+   static async Task<IndexedSources> ApplyFilesAsync(IndexedSources snapshot, IEnumerable<string> paths,
+                                                     CancellationToken cancellationToken)
+   {
+      foreach (var folder in paths.GroupBy(it => Path.GetDirectoryName(it)!, StringComparer.OrdinalIgnoreCase))
+      {
+         cancellationToken.ThrowIfCancellationRequested();
          var files = folder.Select(it => new FileInfo(it)).ToArray();
          var added = files.Any(it => snapshot.Sources.At(it.FullName) == null && it.Exists);
          using var checkout = added ? Checkout.Containing(folder.Key) : null;

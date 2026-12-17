@@ -28,6 +28,23 @@ sealed class IndexedSources(
          ? this
          : new IndexedSources(newFiles, newCheckouts, newIssues);
 
+   public IndexedSources Replacing(ChangedFolders changes, SourceFiles current, IReadOnlySet<string> currentCheckouts,
+                                   IReadOnlyList<IndexingIssue> currentIssues)
+   {
+      // Creating an ignored build folder leaves nothing to add or remove.
+      if (current.IsEmpty && currentIssues.Count == 0 && Issues.Count == 0 &&
+          changes.Roots.All(it => !Sources.CoversFolder(it) && Sources.At(it) == null)) return this;
+
+      var updated = this;
+      foreach (var path in Sources.Paths.Where(changes.Covers).Union(current.Paths, StringComparer.Ordinal))
+         updated = updated.AfterEdit(path, current.At(path));
+
+      var sourcesAfter = updated.Sources.WithFolders(changes, current);
+      var checkoutsAfter = changes.Replacing(_checkouts, currentCheckouts);
+      var issuesAfter = Issues.Where(it => !changes.Covers(it.Path)).Concat(currentIssues).ToList().AsReadOnly();
+      return new IndexedSources(sourcesAfter, updated._files, updated._symbols, checkoutsAfter, issuesAfter);
+   }
+
    public IndexedSources AfterEdit(string path, CSharpDeclarations? declarations, IndexingIssue? issue = null)
    {
       var before = Sources.At(path);
