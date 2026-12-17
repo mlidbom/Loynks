@@ -1,11 +1,13 @@
 namespace Loynks.Indexing;
 
 /// <summary>
-/// Overloads share an <see cref="Fname"/> for matching. Each has its own signature
-/// and position in <see cref="Destination"/>.
+/// A worktree supplies only the file path. The spelling, kind, signature and position
+/// belong to the shared <see cref="Declaration"/>.
 /// </summary>
-readonly record struct DeclaredSymbol(string Fname, Destination Destination)
+readonly record struct DeclaredSymbol(string FilePath, CSharpDeclarations.Declaration Declaration)
 {
+   string Fname => Declaration.Fname;
+
    public bool Matches(string reference)
    {
       if (!Fname.EndsWith(reference, StringComparison.Ordinal)) return false;

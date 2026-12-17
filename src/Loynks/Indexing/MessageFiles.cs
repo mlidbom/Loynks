@@ -38,7 +38,7 @@ sealed class MessageFiles(ILinkSource source, PathVariables variables)
          {
             if (!Path.IsPathFullyQualified(full) || full is ['/' or '\\', '/' or '\\', ..] || full.Contains('\0', StringComparison.Ordinal)) continue;
             var parent = Path.GetDirectoryName(full);
-            if (snapshot.Matches(full, null, _source.ExternalFiles).Any())
+            if (snapshot.FilesMatching(full, null, _source.ExternalFiles).Any())
             {
                explicitFiles.Add(Path.GetFullPath(full));
                if (parent != null) folders.Add(parent);
@@ -77,7 +77,7 @@ sealed class MessageFiles(ILinkSource source, PathVariables variables)
             var path = Path.GetFullPath(Path.Combine(folder, filename));
             // A full path does not make that very file searchable by its bare filename.
             if (explicitFiles.Contains(path)) continue;
-            if (paths.Add(path)) any |= snapshot.Matches(path, null, _source.ExternalFiles).Any();
+            if (paths.Add(path)) any |= snapshot.FilesMatching(path, null, _source.ExternalFiles).Any();
          }
          if (any)
             (found ??= new(StringComparer.Ordinal)).Add(reference, new Sibling(_source, reference, paths.ToArray(), position));
@@ -96,7 +96,7 @@ sealed class MessageFiles(ILinkSource source, PathVariables variables)
       public IReadOnlyList<Destination> Resolve()
       {
          var snapshot = _source.Current;
-         return _paths.SelectMany(path => snapshot.Matches(path, null, _source.ExternalFiles))
+         return _paths.SelectMany(path => snapshot.FilesMatching(path, null, _source.ExternalFiles))
                       .Select(it => it with { Position = _position }).ToArray();
       }
    }

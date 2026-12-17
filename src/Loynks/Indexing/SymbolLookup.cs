@@ -8,17 +8,17 @@ sealed class SymbolLookup
    readonly ImmutableDictionary<string, DeclaredSymbol[]> _groups;
 
    public SymbolLookup(IEnumerable<DeclaredSymbol> symbols) =>
-      _groups = symbols.GroupBy(it => Sname(it.Fname)).ToImmutableDictionary(it => it.Key, it => it.ToArray());
+      _groups = symbols.GroupBy(it => it.Declaration.Sname).ToImmutableDictionary(it => it.Key, it => it.ToArray());
 
    SymbolLookup(ImmutableDictionary<string, DeclaredSymbol[]> groups) => _groups = groups;
 
-   public IEnumerable<Destination> Matches(string reference, string scope)
+   public IEnumerable<DeclaredSymbol> Matches(string reference, string scope)
    {
       reference = SpecialMemberReferences.LookupKey(reference);
       if (!_groups.TryGetValue(Sname(reference), out var symbols)) yield break;
       foreach (var symbol in symbols)
-         if (symbol.Matches(reference) && IndexedSources.ContainsPath(scope, symbol.Destination.FilePath))
-            yield return symbol.Destination;
+         if (symbol.Matches(reference) && IndexedSources.ContainsPath(scope, symbol.FilePath))
+            yield return symbol;
    }
 
    /// <summary>Look in one sname group without allocating every suffix of a long dotted token.</summary>
@@ -33,7 +33,7 @@ sealed class SymbolLookup
       foreach (var symbol in symbols)
       {
          var length = symbol.MatchingSuffixLength(reference);
-         if (length > longest && scope.Contains(symbol.Destination.FilePath)) longest = length;
+         if (length > longest && scope.Contains(symbol.FilePath)) longest = length;
       }
       return longest > sname.Length ? longest : 0;
    }
@@ -41,13 +41,13 @@ sealed class SymbolLookup
    public SymbolLookup AfterEdit(string path, CSharpDeclarations before, CSharpDeclarations after)
    {
       if (before == after) return this;
-      var replacements = after.In(path).ToLookup(it => Sname(it.Fname));
-      var affected = before.Fnames.Select(Sname).Union(replacements.Select(it => it.Key));
+      var replacements = after.In(path).ToLookup(it => it.Declaration.Sname);
+      var affected = before.Declarations.Select(it => it.Sname).Union(replacements.Select(it => it.Key));
       var groups = _groups.ToBuilder();
       foreach (var sname in affected)
       {
          var previous = _groups.GetValueOrDefault(sname, []);
-         var updated = previous.Where(it => it.Destination.FilePath != path).Concat(replacements[sname]).ToArray();
+         var updated = previous.Where(it => it.FilePath != path).Concat(replacements[sname]).ToArray();
          if (updated.Length == 0) groups.Remove(sname);
          else groups[sname] = updated;
       }
@@ -55,5 +55,5 @@ sealed class SymbolLookup
       return new SymbolLookup(groups.ToImmutable());
    }
 
-   static string Sname(string reference) => reference[(reference.LastIndexOf('.', StringComparison.Ordinal) + 1)..];
+   internal static string Sname(string reference) => reference[(reference.LastIndexOf('.', StringComparison.Ordinal) + 1)..];
 }

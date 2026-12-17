@@ -90,7 +90,7 @@ sealed class IndexedSources(
       return directory;
    }
 
-   public IEnumerable<Destination> Matches(string reference, SearchScope? scope, ExternalFiles? externalFiles)
+   public IEnumerable<Destination> FilesMatching(string reference, SearchScope? scope, ExternalFiles? externalFiles)
    {
       if (scope == null && !Path.IsPathFullyQualified(reference)) yield break;
       var filename = Path.GetFileName(reference);
@@ -103,17 +103,18 @@ sealed class IndexedSources(
       if (scope is not { } search) yield break;
       foreach (var file in _files[filename])
          if (search.Contains(file.FilePath)) yield return file;
-
-      foreach (var destination in _symbols.Matches(reference, search.Root)) yield return destination;
    }
+
+   public IEnumerable<DeclaredSymbol> SymbolsMatching(string reference, SearchScope? scope) =>
+      scope is { } search ? _symbols.Matches(reference, search.Root) : [];
 
    public IReadOnlyList<Destination> TypesInNamespace(string reference, string scope)
    {
       // Each namespace segment has a declaration in every file that contributes types to it.
       // Reading just those files' cached declarations also handles several namespaces in one file.
-      var matches = _symbols.Matches(reference, scope).Where(it => it.Kind is LinkKind.Namespace);
+      var matches = _symbols.Matches(reference, scope).Where(it => it.Declaration.Kind is LinkKind.Namespace);
       return matches.GroupBy(it => it.FilePath)
-         .SelectMany(group => Sources.At(group.Key)!.TypesIn(group.Key, group.Select(it => it.Declaration!).Distinct().ToArray()))
+         .SelectMany(group => Sources.At(group.Key)!.TypesIn(group.Key, group.Select(it => it.Declaration.Fname).Distinct().ToArray()))
          .OrderBy(it => it.InChild)
          .ThenBy(it => it.Type.Declaration, StringComparer.Ordinal)
          .ThenBy(it => it.Type.FilePath, StringComparer.Ordinal)

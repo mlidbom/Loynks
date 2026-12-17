@@ -22,7 +22,7 @@ sealed class LinkContext(ILinkSource index, string? directory, PathVariables var
    public IReadOnlyList<Destination> Resolve(string reference)
    {
       var snapshot = _index.Current;
-      return Matches(snapshot, ScopeIn(snapshot), reference).ToArray();
+      return Matches(snapshot, ScopeIn(snapshot), reference).Destinations();
    }
 
    public IReadOnlyList<Destination> TypesInNamespace(string reference)
@@ -60,30 +60,30 @@ sealed class LinkContext(ILinkSource index, string? directory, PathVariables var
 
       ILink? LinkFor(string reference)
       {
-         var kinds = Matches(snapshot, scope, reference).Select(it => it.Kind).Distinct().ToArray();
-         return kinds.Length == 0 ? null : new Link(this, reference, kinds);
+         var kinds = Matches(snapshot, scope, reference).Kinds();
+         return kinds.Count == 0 ? null : new Link(this, reference, kinds);
       }
    }
 
    internal SearchScope? ScopeIn(IndexedSources snapshot) =>
       _directory == null ? null : new SearchScope(_directory, snapshot.ScopeOf(_directory));
 
-   IEnumerable<Destination> Matches(IndexedSources snapshot, SearchScope? scope, string reference)
+   ReferenceMatches Matches(IndexedSources snapshot, SearchScope? scope, string reference)
    {
       var position = PositionSuffix.Read(reference, out var path);
-      var matches = _variables.Expand(path) is { } expansion
-         ? ExpandedFiles(expansion, snapshot, scope)
-         : snapshot.Matches(path, scope, _index.ExternalFiles);
-      return position == null ? matches : matches.Where(it => it.Kind is LinkKind.File)
-                                                .Select(it => it with { Position = position });
+      var expansion = _variables.Expand(path);
+      var files = expansion is { } expanded
+         ? ExpandedFiles(expanded, snapshot, scope)
+         : snapshot.FilesMatching(path, scope, _index.ExternalFiles);
+      if (position != null) return new(files.Select(it => it with { Position = position }), []);
+      return new(files, expansion == null ? snapshot.SymbolsMatching(reference, scope) : []);
    }
 
    IEnumerable<Destination> ExpandedFiles(PathVariables.Expansion expansion, IndexedSources snapshot, SearchScope? scope)
    {
       // Request every candidate before returning. Catch-up must cover the fallback even
       // if the first file still existed when the client last asked.
-      var files = expansion.Paths.SelectMany(path => snapshot.Matches(path, scope, _index.ExternalFiles))
-                           .Where(it => it.Kind is LinkKind.File).Distinct().ToArray();
+      var files = expansion.Paths.SelectMany(path => snapshot.FilesMatching(path, scope, _index.ExternalFiles)).Distinct().ToArray();
       return expansion.Resolution == VariableResolution.FirstExisting ? files.Take(1) : files;
    }
 

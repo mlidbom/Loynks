@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Share C# declarations and their lookup keys across worktree copies. Text scans read the link kinds directly. Resolving a symbol creates its destinations on demand, reducing startup pauses at the cost of more allocation for large pickers.
+
 ## [0.2.0-alpha] - 2026-12-17
 
 This preview targets .NET 11 on Windows. Install `Loynks` from the [shared feed](https://nuget.deskmancer.com/index.json).
