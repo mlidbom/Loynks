@@ -60,8 +60,9 @@ public sealed class MovingShopFolder : IAsyncLifetime
       LaterDeclaration = later.Single(it => it.Text == "DispatchNote").Resolve().Single();
       LinksInMain.AddRange(TextOf(await main.LinksAsync()));
 
+      // The OS can report deletion of the two subfolders before the file in their parent.
       var deleted = await view.RefreshAfter(() => Directory.Delete(released, recursive: true),
-         () => !linked.Resolve(NewPath).Any() && !linked.Resolve("DispatchNote").Any());
+         () => !linked.Resolve(NewPath).Any() && !linked.Resolve("DispatchNote").Any() && !linked.Resolve("Packing.md").Any());
       AfterDeletion = TextOf(deleted);
       SavedDestinationsAfterDeletion = [.. file.Resolve(), .. symbol.Resolve()];
    }
