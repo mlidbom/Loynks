@@ -18,6 +18,12 @@ sealed class LinkContext(FolderIndex index, string directory, IReadOnlyDictionar
       return Matches(snapshot, snapshot.ScopeOf(WorkingDirectory), reference).ToArray();
    }
 
+   public IReadOnlyList<Destination> TypesInNamespace(string reference)
+   {
+      var snapshot = _index.Current;
+      return snapshot.TypesInNamespace(reference, snapshot.ScopeOf(WorkingDirectory));
+   }
+
    public ValueTask<IReadOnlyList<LinkSpan>> FindLinksAsync(string text, CancellationToken cancellationToken = default)
    {
       var snapshot = _index.Current;

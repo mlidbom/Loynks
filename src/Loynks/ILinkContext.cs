@@ -41,6 +41,14 @@ public interface ILinkContext
    IReadOnlyList<Destination> Resolve(string reference);
 
    /// <summary>
+   /// Lists types declared in every matching namespace, including nested types, followed by those
+   /// in child namespaces. Each group is sorted by qualified type spelling. A suffix such as
+   /// <c>Pricing.Campaigns</c> matches as it does in <see cref="Resolve"/>, which still returns
+   /// the namespace declarations themselves.
+   /// </summary>
+   IReadOnlyList<Destination> TypesInNamespace(string reference);
+
+   /// <summary>
    /// Signals that links may have appeared, disappeared or changed kind in previously scanned text.
    /// A view can schedule another call to <see cref="FindLinksAsync"/> for its visible text.
    /// Notifications can arrive on a background thread.

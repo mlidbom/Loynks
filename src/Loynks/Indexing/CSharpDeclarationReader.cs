@@ -16,7 +16,7 @@ static class CSharpDeclarationReader
       ReadMembers(root.Members, "");
       return declarations;
 
-      void ReadMembers(SyntaxList<MemberDeclarationSyntax> members, string prefix)
+      void ReadMembers(SyntaxList<MemberDeclarationSyntax> members, string prefix, int namespaceLength = 0)
       {
          foreach (var member in members)
          {
@@ -24,26 +24,27 @@ static class CSharpDeclarationReader
             switch (member)
             {
                case BaseNamespaceDeclarationSyntax ns:
-                  ReadMembers(ns.Members, ReadNamespace(ns.Name, prefix));
+                  var qualified = ReadNamespace(ns.Name, prefix);
+                  ReadMembers(ns.Members, qualified, qualified.Length - 1);
                   break;
                case ExtensionBlockDeclarationSyntax block:
-                  ReadMembers(block.Members, prefix);
+                  ReadMembers(block.Members, prefix, namespaceLength);
                   break;
                case TypeDeclarationSyntax type:
-                  Add(type.Identifier, prefix, KindOf(type));
+                  AddType(type.Identifier, KindOf(type));
                   var typeName = prefix + type.Identifier.ValueText;
                   if (type is not UnionDeclarationSyntax && type.ParameterList != null)
                      AddConstructor(type.Identifier, typeName, type.ParameterList);
-                  ReadMembers(type.Members, typeName + ".");
+                  ReadMembers(type.Members, typeName + ".", namespaceLength);
                   break;
                case EnumDeclarationSyntax enumeration:
-                  Add(enumeration.Identifier, prefix, new LinkKind.Symbol.Type.Enum());
+                  AddType(enumeration.Identifier, new LinkKind.Symbol.Type.Enum());
                   var enumPrefix = prefix + enumeration.Identifier.ValueText + ".";
                   foreach (var value in enumeration.Members)
                      Add(value.Identifier, enumPrefix, new LinkKind.Symbol.Member.EnumMember());
                   break;
                case DelegateDeclarationSyntax callback:
-                  Add(callback.Identifier, prefix, new LinkKind.Symbol.Type.Delegate());
+                  AddType(callback.Identifier, new LinkKind.Symbol.Type.Delegate());
                   break;
                case MethodDeclarationSyntax method:
                   Add(method.Identifier, prefix, new LinkKind.Symbol.Member.Method(), ParametersOf(method));
@@ -86,6 +87,12 @@ static class CSharpDeclarationReader
                   break;
             }
          }
+
+         void AddType(SyntaxToken identifier, LinkKind.Symbol.Type kind)
+         {
+            var fname = prefix + identifier.ValueText;
+            Record(identifier, kind, fname, fname, namespaceLength);
+         }
       }
 
       string ReadNamespace(NameSyntax name, string prefix)
@@ -107,12 +114,12 @@ static class CSharpDeclarationReader
       void AddConstructor(SyntaxToken identifier, string owner, ParameterListSyntax parameters) =>
          Record(identifier, new LinkKind.Symbol.Member.Constructor(), owner + "()", $"{owner}({Parameters(parameters)})");
 
-      void Record(SyntaxToken identifier, LinkKind kind, string fname, string signature)
+      void Record(SyntaxToken identifier, LinkKind kind, string fname, string signature, int namespaceLength = 0)
       {
          if (identifier.IsMissing) return;
          var start = identifier.GetLocation().GetLineSpan().StartLinePosition;
          var position = new FilePosition(start.Line + 1, start.Character + 1);
-         declarations.Add(new Declaration(fname, kind, position, signature));
+         declarations.Add(new Declaration(fname, kind, position, signature, namespaceLength));
       }
    }
 

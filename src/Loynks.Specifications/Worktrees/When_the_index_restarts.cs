@@ -67,6 +67,15 @@ public class When_the_index_restarts : IAsyncLifetime
       File.GetLastWriteTimeUtc(_shop.CacheFile).Must().Be(marker);
    }
 
+   [XF] public async Task nested_types_still_precede_types_in_child_namespaces_after_a_restart()
+   {
+      using var index = await SourceIndex.WatchAsync(_shop.Config);
+      await index.CatchUpAsync();
+      var types = index.ForDirectory(_shop.Main).TypesInNamespace("Pricing");
+      types.TakeLast(3).All(it => it.Declaration == "Shop.Pricing.Campaigns.Offer").Must().BeTrue();
+      types.Take(4).Any(it => it.Declaration == "Shop.Pricing.Price.Currency").Must().BeTrue();
+   }
+
    [XF] public Task an_unknown_version_is_replaced() => DamageAndRestartAsync(0);
    [XF] public Task corrupted_declaration_data_is_replaced() => DamageAndRestartAsync(^1);
 

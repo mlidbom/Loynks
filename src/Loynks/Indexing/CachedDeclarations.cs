@@ -9,7 +9,7 @@ namespace Loynks.Indexing;
 static class CachedDeclarations
 {
    // Change the version when the declaration reader, kind table or wire format changes.
-   static ReadOnlySpan<byte> Version => "Loynks declarations v1\n"u8;
+   static ReadOnlySpan<byte> Version => "Loynks declarations v2\n"u8;
 
    static readonly LinkKind[] Kinds =
    [
@@ -40,6 +40,7 @@ static class CachedDeclarations
             writer.Write(declaration.Signature == declaration.Fname ? "" : declaration.Signature);
             writer.Write(declaration.Position.Line);
             writer.Write(declaration.Position.Column!.Value);
+            if (declaration.Kind is Type) writer.Write(declaration.NamespaceLength);
          }
       }
 
@@ -73,7 +74,8 @@ static class CachedDeclarations
             var fname = reader.ReadString();
             var signature = reader.ReadString();
             var position = new FilePosition(reader.ReadInt32(), reader.ReadInt32());
-            declarations[i] = new(fname, kind, position, signature.Length == 0 ? fname : signature);
+            var namespaceLength = kind is Type ? reader.ReadInt32() : 0;
+            declarations[i] = new(fname, kind, position, signature.Length == 0 ? fname : signature, namespaceLength);
          }
          result.Add(hash, new CSharpDeclarations(hash, declarations));
       }

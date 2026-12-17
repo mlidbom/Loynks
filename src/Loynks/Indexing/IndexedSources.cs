@@ -103,6 +103,19 @@ sealed class IndexedSources(
       foreach (var destination in _symbols.Matches(reference, scope)) yield return destination;
    }
 
+   public IReadOnlyList<Destination> TypesInNamespace(string reference, string scope)
+   {
+      // Each namespace segment has a declaration in every file that contributes types to it.
+      // Reading just those files' cached declarations also handles several namespaces in one file.
+      var matches = _symbols.Matches(reference, scope).Where(it => it.Kind is LinkKind.Namespace);
+      return matches.GroupBy(it => it.FilePath)
+         .SelectMany(group => Sources.At(group.Key)!.TypesIn(group.Key, group.Select(it => it.Declaration!).Distinct().ToArray()))
+         .OrderBy(it => it.InChild)
+         .ThenBy(it => it.Type.Declaration, StringComparer.Ordinal)
+         .ThenBy(it => it.Type.FilePath, StringComparer.Ordinal)
+         .Select(it => it.Type).ToArray();
+   }
+
    public static bool ContainsPath(string root, string path) =>
       path.StartsWith(root, StringComparison.OrdinalIgnoreCase) &&
       (path.Length == root.Length || Path.EndsInDirectorySeparator(root) ||

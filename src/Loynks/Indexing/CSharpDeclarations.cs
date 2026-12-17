@@ -5,7 +5,8 @@ namespace Loynks.Indexing;
 /// <summary>Declarations shared by all files with the same content. Each worktree supplies its own path.</summary>
 sealed class CSharpDeclarations
 {
-   internal readonly record struct Declaration(string Fname, LinkKind Kind, FilePosition Position, string Signature);
+   internal readonly record struct Declaration(string Fname, LinkKind Kind, FilePosition Position, string Signature,
+                                                int NamespaceLength = 0);
    public IReadOnlyList<Declaration> Declarations { get; }
 
    public IEnumerable<string> Fnames => Declarations.Select(it => it.Fname);
@@ -33,6 +34,18 @@ sealed class CSharpDeclarations
 
    public IEnumerable<DeclaredSymbol> In(string file) =>
       Declarations.Select(it => new DeclaredSymbol(it.Fname, new Destination(it.Kind, file, it.Position, it.Signature)));
+
+   public IEnumerable<(Destination Type, bool InChild)> TypesIn(string file, string[] namespaces)
+   {
+      foreach (var declaration in Declarations)
+      {
+         if (declaration.Kind is not LinkKind.Symbol.Type) continue;
+         var owner = declaration.Fname[..declaration.NamespaceLength];
+         var direct = namespaces.Contains(owner, StringComparer.Ordinal);
+         if (!direct && !namespaces.Any(ns => owner.StartsWith(ns + ".", StringComparison.Ordinal))) continue;
+         yield return (new Destination(declaration.Kind, file, declaration.Position, declaration.Signature), !direct);
+      }
+   }
 
    public bool MatchesSameReferencesAs(CSharpDeclarations other) =>
       this == other || References.SequenceEqual(other.References);
