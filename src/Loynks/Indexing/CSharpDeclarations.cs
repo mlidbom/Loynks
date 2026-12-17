@@ -69,6 +69,9 @@ sealed class CSharpDeclarations
                   break;
                case EnumDeclarationSyntax enumeration:
                   Add(enumeration.Identifier, prefix, new LinkKind.Symbol.Type.Enum());
+                  var enumPrefix = prefix + enumeration.Identifier.ValueText + ".";
+                  foreach (var value in enumeration.Members)
+                     Add(value.Identifier, enumPrefix, new LinkKind.Symbol.Member.EnumMember());
                   break;
                case DelegateDeclarationSyntax callback:
                   Add(callback.Identifier, prefix, new LinkKind.Symbol.Type.Delegate());
@@ -78,6 +81,14 @@ sealed class CSharpDeclarations
                   break;
                case PropertyDeclarationSyntax property:
                   Add(property.Identifier, prefix, new LinkKind.Symbol.Member.Property());
+                  break;
+               case BaseFieldDeclarationSyntax field:
+                  var kind = KindOf(field);
+                  foreach (var variable in field.Declaration.Variables)
+                     Add(variable.Identifier, prefix, kind);
+                  break;
+               case EventDeclarationSyntax @event:
+                  Add(@event.Identifier, prefix, new LinkKind.Symbol.Member.Event());
                   break;
             }
          }
@@ -102,6 +113,13 @@ sealed class CSharpDeclarations
          _declarations.Add(new Declaration(fname, kind, position, fname + parameters));
       }
    }
+
+   static LinkKind.Symbol.Member KindOf(BaseFieldDeclarationSyntax field) => field switch
+   {
+      EventFieldDeclarationSyntax => new LinkKind.Symbol.Member.Event(),
+      _ when field.Modifiers.Any(SyntaxKind.ConstKeyword) => new LinkKind.Symbol.Member.Constant(),
+      _ => new LinkKind.Symbol.Member.Field()
+   };
 
    static LinkKind.Symbol.Type KindOf(TypeDeclarationSyntax type) => type.Kind() switch
    {

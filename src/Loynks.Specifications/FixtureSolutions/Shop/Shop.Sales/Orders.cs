@@ -8,5 +8,7 @@ namespace Shop.Sales
 
       public void Save() => Status = "Saved";
       public void Save(string reason) => Status = $"Saved ({reason})";
+
+      public Guid Id { get; } = Guid.NewGuid();
    }
 }
