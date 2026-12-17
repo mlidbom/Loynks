@@ -77,7 +77,7 @@ public abstract class When_one_index_covers_two_shop_worktrees(ShopWorktrees sho
       readonly string _sales = shop.Nested;
 
       [XF] public void only_the_nested_files_and_symbols_link() =>
-         _links.Select(it => it.Link.Text).Must().SequenceEqual(["Shop", "Order", "Save", "Orders.cs", "Shop.Sales.Order", "When.cs", "When"]);
+         _links.Select(it => it.Link.Text).Must().SequenceEqual(["Shop", "Order.Save", "Orders.cs", "Shop.Sales.Order", "When.cs", "When"]);
 
       [XF] public void the_outer_namespace_in_the_fallback_has_no_purchasing_destinations() =>
          LinkFor("Shop").Resolve().Select(it => Path.GetDirectoryName(it.FilePath)).Distinct().Single().Must().Be(_sales);
@@ -85,11 +85,11 @@ public abstract class When_one_index_covers_two_shop_worktrees(ShopWorktrees sho
       [XF] public void the_parent_file_is_out_of_scope() => _context.Resolve("Purchases.cs").Must().BeEmpty();
       [XF] public void the_parent_property_is_out_of_scope() => _context.Resolve("IsSaved").Must().BeEmpty();
       [XF] public void the_parent_method_is_out_of_scope() => _context.Resolve(PurchasingSave).Must().BeEmpty();
-      [XF] public void the_parent_cannot_contribute_a_second_order() =>
-         OnlyDestinationOf("Order").Declaration.Must().Be("Shop.Sales.Order");
+      [XF] public async Task the_parent_cannot_contribute_a_second_order() =>
+         (await _context.FindLinksAsync("Order")).Single().Link.Resolve().Single().Declaration.Must().Be("Shop.Sales.Order");
 
       [XF] public void the_fallback_for_save_offers_only_the_two_sales_overloads() =>
-         LinkFor("Save").Resolve().Select(it => it.Declaration).Must().ContainExactlyInAnyOrder(
+         LinkFor("Order.Save").Resolve().Select(it => it.Declaration).Must().ContainExactlyInAnyOrder(
             ["Shop.Sales.Order.Save()", "Shop.Sales.Order.Save(string reason)"]);
    }
 }

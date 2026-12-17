@@ -28,7 +28,7 @@ sealed class LinkContext(FolderIndex index, string? directory, IReadOnlyDictiona
    {
       var snapshot = _index.Current;
       var scope = ScopeIn(snapshot);
-      return new(Task.Run(() => TextReferences.Find(text, LinkFor, snapshot, cancellationToken), cancellationToken));
+      return new(Task.Run(() => TextReferences.Find(text, LinkFor, snapshot, scope, cancellationToken), cancellationToken));
 
       ILink? LinkFor(string reference)
       {

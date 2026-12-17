@@ -33,4 +33,35 @@ public abstract partial class When_linking_text_in_the_shop
    {
       [XF] public void a_failed_path_cannot_turn_into_a_different_file() => _spans.Must().BeEmpty();
    }
+
+   public class an_unknown_qualifier_before_a_method(IndexedShop shop)
+      : When_linking_text_in_the_shop(shop, "When.Missing.Purchasing.Order.Save")
+   {
+      [XF] public void earlier_words_still_link_and_the_longest_suffix_stays_whole() =>
+         _spans.Select(it => _text[it.Range]).Must().SequenceEqual(["When", "Purchasing.Order.Save"]);
+
+      [XF] public void the_extra_qualifier_excludes_the_sales_overloads() =>
+         _spans.Last().Link.Resolve().Single().Declaration.Must().Be("Shop.Purchasing.Order.Save()");
+   }
+
+   public class a_failed_chain_with_an_ambiguous_suffix(IndexedShop shop)
+      : When_linking_text_in_the_shop(shop, "X.Y.Order.Save")
+   {
+      [XF] public void none_of_the_matching_overloads_is_lost() =>
+         OnlyLink.Resolve().Must().ContainExactlyInAnyOrder(_context.Resolve("Order.Save"));
+
+      [XF] public void a_whole_reference_lookup_does_not_drop_the_failed_prefix() =>
+         _context.Resolve(_text).Must().BeEmpty();
+   }
+
+   public class an_unknown_prefix_on_a_namespace(IndexedShop shop)
+      : When_linking_text_in_the_shop(shop, "Unknown.Pricing.Campaigns")
+   {
+      [XF] public void the_namespace_suffix_links_as_one() => OnlyLink.Text.Must().Be("Pricing.Campaigns");
+   }
+
+   public class an_incomplete_qualifier(IndexedShop shop) : When_linking_text_in_the_shop(shop, "X.PreOrder.Save")
+   {
+      [XF] public void a_suffix_cannot_start_inside_a_word() => OnlyLink.Text.Must().Be("Save");
+   }
 }

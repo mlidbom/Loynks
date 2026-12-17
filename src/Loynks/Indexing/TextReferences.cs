@@ -18,7 +18,7 @@ static partial class TextReferences
    private static partial Regex Continuation();
 
    public static IReadOnlyList<LinkSpan> Find(string text, Func<string, ILink?> linkFor, IndexedSources snapshot,
-                                              CancellationToken cancellationToken)
+                                              SearchScope? scope, CancellationToken cancellationToken)
    {
       var links = new List<LinkSpan>();
       // Repeated words share the work of resolving their kinds for this snapshot.
@@ -53,11 +53,13 @@ static partial class TextReferences
             continue;
          }
          if (!token.ContainsAny('.', '-') || token.Contains('\\')) continue;
-         foreach (var word in Words().EnumerateMatches(token))
+         var suffix = snapshot.QualifiedSuffixLength(token, scope);
+         foreach (var word in Words().EnumerateMatches(token[..(token.Length - suffix)]))
          {
             cancellationToken.ThrowIfCancellationRequested();
             TryLink(candidate.Index + word.Index, word.Length);
          }
+         if (suffix > 0) TryLink(candidate.Index + token.Length - suffix, suffix);
       }
       return links;
 

@@ -24,7 +24,8 @@ public interface ILinkContext
    /// <remarks>
    /// The work done synchronously before returning to the caller is independent of text length.<br/>
    /// A matching <c>Order.Save</c> makes one link. If the full reference doesn't match,
-   /// <c>Order</c> and <c>Save</c> can each make a link. An ambiguous reference gets one
+   /// a matching qualified suffix stays together and earlier words can each make a link.
+   /// For example, <c>Missing.Order.Save</c> can link <c>Order.Save</c>. An ambiguous reference gets one
    /// link with all its <see cref="ILink.Kinds"/>.
    /// For paths with spaces the longest matching path wins at a given start.
    /// File positions such as <c>:7</c>, <c>:7:16</c>, <c>:7-10</c>, <c>#L7</c>, <c>#L7-L10</c> and <c>(7,16)</c>

@@ -15,6 +15,8 @@ sealed class IndexedSources(
 
    readonly FileLookup _files = files;
    public bool CanContinue(string component) => _files.CanContinue(component);
+   public int QualifiedSuffixLength(ReadOnlySpan<char> reference, SearchScope? scope) =>
+      scope is { } search ? _symbols.QualifiedSuffixLength(reference, search) : 0;
    readonly SymbolLookup _symbols = symbols;
    readonly IReadOnlySet<string> _checkouts = checkouts;
 
