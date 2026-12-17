@@ -1,5 +1,8 @@
 # Live index measurements, 17 December 2026
 
+Follow-ups cover [transcript scans and clicks](Transcript.md) and [the restart cache](Cache.md).
+The following baseline predates both changes.
+
 **Try a declaration cache first.** With four worktrees the first usable link took 8.12 seconds.
 In a separate dotTrace thread-time sample of that startup, `CSharpDeclarationReader.Read`
 accounted for 6.22 CPU seconds, including 4.38 in Roslyn's `ParseText`. Reading the working
@@ -56,7 +59,8 @@ traffic from other processes or the cost of a build storm.
 
 Use a Windows PowerShell 7 prompt at the Loynks root, .NET SDK 11.0.101 and a local Cloyt
 clone with the four commits in [Prepare.ps1](Prepare.ps1). The library baseline is the
-indexing-recovery specifications commit `25536b1`. The scripts build the probe under TEMP.
+indexing-recovery specifications commit `25536b1`. To repeat the uncached measurements,
+use the first version of the probe and library together at `dda0fdf`. The scripts build the probe under TEMP.
 
 ```powershell
 $probe = [IO.Directory]::CreateTempSubdirectory("LoynksLive-").FullName

@@ -12,6 +12,16 @@ if (!directory.StartsWith(Path.GetTempPath(), StringComparison.OrdinalIgnoreCase
    throw new InvalidOperationException("Run Prepare.ps1 in a fresh temporary directory.");
 
 const string method = "Sample.Order.Save";
+if (mode is "empty" or "restart")
+{
+   // Each pair shares a private temporary directory across two fresh processes.
+   var temp = Directory.CreateDirectory(Path.Combine(directory, Guid.ParseExact(args[4], "N").ToString("N")));
+   Environment.SetEnvironmentVariable("TMP", temp.FullName);
+   Environment.SetEnvironmentVariable("TEMP", temp.FullName);
+   if (Path.TrimEndingDirectorySeparator(Path.GetTempPath()) != temp.FullName) throw new InvalidOperationException();
+   if (temp.EnumerateFiles("*", SearchOption.AllDirectories).Any() != (mode == "restart"))
+      throw new InvalidOperationException("Unexpected initial cache state.");
+}
 var config = new SourceIndexConfig(roots.Select(root => new WatchFolderConfig(root)));
 using var process = Process.GetCurrentProcess();
 var cpu = process.TotalProcessorTime;
@@ -39,6 +49,12 @@ for (var i = 0; i < roots.Length; i++)
 
 if (mode == "startup")
    Report(new { mode, pass, count, ready, first, complete, cpuMs, managed, working });
+else if (mode is "empty" or "restart")
+{
+   if (index.GetDiagnostics().Count != 0) throw new InvalidOperationException("Incomplete scan");
+   var cache = new DirectoryInfo(Path.Combine(Path.GetTempPath(), "Loynks")).EnumerateFiles("*.bin").Single();
+   Report(new { mode, pass, count, ready, first, complete, cpuMs, managed, working, disk = cache.Length });
+}
 else if (mode == "transcript")
    await Transcript.MeasureAsync(context, roots[0], directory);
 else if (mode == "edits")

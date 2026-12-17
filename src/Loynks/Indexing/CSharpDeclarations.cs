@@ -6,9 +6,9 @@ namespace Loynks.Indexing;
 sealed class CSharpDeclarations
 {
    internal readonly record struct Declaration(string Fname, LinkKind Kind, FilePosition Position, string Signature);
-   readonly IReadOnlyList<Declaration> _declarations;
+   public IReadOnlyList<Declaration> Declarations { get; }
 
-   public IEnumerable<string> Fnames => _declarations.Select(it => it.Fname);
+   public IEnumerable<string> Fnames => Declarations.Select(it => it.Fname);
 
    public static CSharpDeclarations Empty { get; } = new(null, []);
 
@@ -32,16 +32,16 @@ sealed class CSharpDeclarations
    }
 
    public IEnumerable<DeclaredSymbol> In(string file) =>
-      _declarations.Select(it => new DeclaredSymbol(it.Fname, new Destination(it.Kind, file, it.Position, it.Signature)));
+      Declarations.Select(it => new DeclaredSymbol(it.Fname, new Destination(it.Kind, file, it.Position, it.Signature)));
 
    public bool MatchesSameReferencesAs(CSharpDeclarations other) =>
       this == other || References.SequenceEqual(other.References);
 
-   IEnumerable<(string, LinkKind)> References => _declarations.Select(it => (it.Fname, it.Kind));
+   IEnumerable<(string, LinkKind)> References => Declarations.Select(it => (it.Fname, it.Kind));
 
-   CSharpDeclarations(string? hash, IReadOnlyList<Declaration> declarations)
+   internal CSharpDeclarations(string? hash, IReadOnlyList<Declaration> declarations)
    {
       ContentHash = hash;
-      _declarations = declarations;
+      Declarations = declarations;
    }
 }

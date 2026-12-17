@@ -3,13 +3,13 @@ using Loynks.Git;
 namespace Loynks.Indexing;
 
 /// <summary>Walks the actual files. Git decides which entries can be skipped.</summary>
-sealed class FolderScan(IndexedSources previous)
+sealed class FolderScan(IndexedSources previous, Dictionary<string, CSharpDeclarations>? restored = null)
 {
    readonly IndexedSources _previous = previous;
    readonly HashSet<string> _visited = new(StringComparer.OrdinalIgnoreCase);
    readonly HashSet<string> _checkouts = new(StringComparer.OrdinalIgnoreCase);
    readonly List<IndexingIssue> _issues = [];
-   readonly SourceFiles.Builder _files = new(previous.Sources);
+   readonly SourceFiles.Builder _files = new(previous.Sources, restored);
 
    public IndexedSources Read(SourceIndexConfig config, CancellationToken cancellationToken)
    {

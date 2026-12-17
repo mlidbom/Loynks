@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using System.Text;
+
 namespace Loynks.Specifications.Worktrees;
 
 /// <summary>A private pair of real Git worktrees for one scenario, both starting at the same commit.</summary>
@@ -9,6 +12,16 @@ sealed class TemporaryShopWorktrees : IDisposable
    public string Linked => Path.Combine(_temporary.FullName, "Shop-linked");
    public string OutsideBoth => Path.Combine(_temporary.FullName, "Incoming");
    public SourceIndexConfig Config => new([new(Main), new(Linked)]);
+
+   // Only the file for this scenario's unique pair of roots can be damaged or removed by a fact.
+   public string CacheFile
+   {
+      get
+      {
+         var key = Encoding.UTF8.GetBytes((Main + "\n" + Linked).ToUpperInvariant());
+         return Path.Combine(Path.GetTempPath(), "Loynks", Convert.ToHexString(SHA256.HashData(key)) + ".bin");
+      }
+   }
 
    public async Task CreateAsync()
    {
@@ -43,6 +56,7 @@ sealed class TemporaryShopWorktrees : IDisposable
 
    public void Dispose()
    {
+      if (File.Exists(CacheFile)) File.Delete(CacheFile);
       // Git creates read-only objects on Windows.
       foreach (var file in _temporary.EnumerateFiles("*", SearchOption.AllDirectories))
          if (file.IsReadOnly) file.IsReadOnly = false;

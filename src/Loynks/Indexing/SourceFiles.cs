@@ -29,7 +29,7 @@ sealed class SourceFiles(ImmutableDictionary<string, CSharpDeclarations> byPath,
    public bool HasSamePathsAs(SourceFiles previous) =>
       _byPath.Count == previous._byPath.Count && Paths.All(previous._byPath.ContainsKey);
 
-   Dictionary<string, CSharpDeclarations> DeclarationsByContent()
+   public Dictionary<string, CSharpDeclarations> DeclarationsByContent()
    {
       var known = new Dictionary<string, CSharpDeclarations>(StringComparer.Ordinal);
       foreach (var declarations in _byPath.Values)
@@ -38,10 +38,10 @@ sealed class SourceFiles(ImmutableDictionary<string, CSharpDeclarations> byPath,
    }
 
    /// <summary>Reuse parses across worktrees and scans by working content. Only the current paths survive the walk.</summary>
-   public sealed class Builder(SourceFiles previous)
+   public sealed class Builder(SourceFiles previous, Dictionary<string, CSharpDeclarations>? restored)
    {
       readonly ImmutableDictionary<string, CSharpDeclarations>.Builder _files = ImmutableDictionary.CreateBuilder<string, CSharpDeclarations>();
-      readonly Lazy<Dictionary<string, CSharpDeclarations>> _byContent = new(previous.DeclarationsByContent);
+      readonly Lazy<Dictionary<string, CSharpDeclarations>> _byContent = new(() => restored ?? previous.DeclarationsByContent());
 
       public void Read(FileSystemInfo file, CancellationToken cancellationToken)
       {

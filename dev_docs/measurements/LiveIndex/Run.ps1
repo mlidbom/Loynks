@@ -1,6 +1,6 @@
 param(
    [Parameter(Mandatory)][string]$Directory,
-   [Parameter(Mandatory)][ValidateSet("startup", "edits", "transcript", "build")][string]$Mode,
+   [Parameter(Mandatory)][ValidateSet("startup", "edits", "transcript", "cache", "build")][string]$Mode,
    [int]$Passes = 3
 )
 $ErrorActionPreference = 'Stop'
@@ -37,10 +37,18 @@ $output = Join-Path $base "$Mode.jsonl"
 function Invoke-LoynksMeasurement([int]$Count, [int]$Pass) {
    & $app $base $Mode $Count $Pass | Tee-Object -FilePath $output -Append
 }
-if ($Mode -eq 'startup') {
+if ($Mode -in 'startup', 'cache') {
    foreach ($pass in 1..$Passes) {
       foreach ($offset in 0..3) {
-         Invoke-LoynksMeasurement ((($pass + $offset - 1) % 4) + 1) $pass
+         $count = (($pass + $offset - 1) % 4) + 1
+         if ($Mode -eq 'cache') {
+            $pair = [guid]::NewGuid().ToString('N')
+            foreach ($state in 'empty', 'restart') {
+               & $app $base $state $count $pass $pair | Tee-Object -FilePath $output -Append
+            }
+         } else {
+            Invoke-LoynksMeasurement $count $pass
+         }
       }
    }
 } else {

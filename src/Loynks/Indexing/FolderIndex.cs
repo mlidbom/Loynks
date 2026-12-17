@@ -7,6 +7,7 @@ namespace Loynks.Indexing;
 sealed class FolderIndex : SourceIndex
 {
    readonly SourceIndexConfig _config;
+   readonly DeclarationCache _cache;
    readonly CancellationTokenSource _lifetime = new();
    readonly CancellationToken _stopping;
    readonly SourceFileWatcher _watcher = new();
@@ -33,6 +34,7 @@ sealed class FolderIndex : SourceIndex
    FolderIndex(SourceIndexConfig config)
    {
       _config = config;
+      _cache = new DeclarationCache(config);
       _stopping = _lifetime.Token;
       ExternalFiles = new ExternalFiles(Subscriptions, _stopping);
       try
@@ -66,7 +68,7 @@ sealed class FolderIndex : SourceIndex
       {
          var previous = _current;
          snapshot = edits == null
-            ? new FolderScan(previous).Read(_config, _stopping)
+            ? ReadFolders(previous)
             : await edits.ApplyAsync(previous, _config, _stopping).ConfigureAwait(false);
          _stopping.ThrowIfCancellationRequested();
          _current = snapshot;
@@ -78,6 +80,14 @@ sealed class FolderIndex : SourceIndex
       }
 
       notify?.Invoke();
+      return snapshot;
+   }
+
+   IndexedSources ReadFolders(IndexedSources previous)
+   {
+      var restored = previous == IndexedSources.Empty ? _cache.Restore(_stopping) : null;
+      var snapshot = new FolderScan(previous, restored).Read(_config, _stopping);
+      if (snapshot.Issues.Count == 0) _cache.Save(snapshot.Sources, _stopping);
       return snapshot;
    }
 
@@ -112,7 +122,8 @@ sealed class FolderIndex : SourceIndex
       }
    }
 
-   public override IReadOnlyList<IndexingIssue> GetDiagnostics() => Current.Issues;
+   public override IReadOnlyList<IndexingIssue> GetDiagnostics() =>
+      _cache.Issue is { } issue ? [.. Current.Issues, issue] : Current.Issues;
 
    public override async Task CatchUpAsync(CancellationToken cancellationToken = default)
    {

@@ -51,7 +51,9 @@ public abstract class SourceIndex : IDisposable
    /// Indexing runs in the background. Each checkout contributes its tracked files and
    /// any untracked files Git doesn't ignore. Ordinary folders work too.<br/>
    /// A nested checkout contributes its own files even when its parent ignores it.
-   /// An ignored directory that isn't itself a checkout is skipped along with its contents.
+   /// An ignored directory that isn't itself a checkout is skipped along with its contents.<br/>
+   /// Full scans can reuse C# declarations from a disposable cache in the user's temporary
+   /// folder. Every startup checks the actual working file contents and rebuilds the paths.
    /// </remarks>
    public static Task<SourceIndex> WatchAsync(SourceIndexConfig config, CancellationToken cancellationToken = default) =>
       FolderIndex.StartAsync(config, cancellationToken);
@@ -59,6 +61,7 @@ public abstract class SourceIndex : IDisposable
    /// <summary>
    /// Returns a snapshot of outstanding indexing issues from memory. If a subfolder is
    /// unreadable, other files remain searchable. The issue clears when access returns.
+   /// A cache access issue can be reported even when the source scan succeeded.
    /// </summary>
    public abstract IReadOnlyList<IndexingIssue> GetDiagnostics();
 
