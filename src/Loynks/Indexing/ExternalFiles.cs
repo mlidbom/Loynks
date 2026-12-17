@@ -15,15 +15,16 @@ sealed class ExternalFiles(LinkSubscriptions subscriptions, CancellationToken st
 
    public Destination? Lookup(string path) => _requests.Locked(requests =>
    {
-      if (requests.Known.TryGetValue(path, out var answer)) return answer;
-      requests.Known = requests.Known.Add(path, null);
+      if (!requests.Known.TryGetValue(path, out var answer)) requests.Known = requests.Known.Add(path, null);
+      // No watcher follows an external file. A later request gives us a chance to discover
+      // its creation or deletion without polling while no view asks about it.
       if (requests.Pending == null)
       {
-         var batch = requests.Pending = new List<string>();
+         var batch = requests.Pending = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
          requests.Last = CheckAfterAsync(requests.Last, batch);
       }
       requests.Pending.Add(path);
-      return null;
+      return answer;
    });
 
    public Task CatchUpAsync() => _requests.Locked(requests =>
@@ -61,7 +62,7 @@ sealed class ExternalFiles(LinkSubscriptions subscriptions, CancellationToken st
    {
       public ImmutableDictionary<string, Destination?> Known { get; set; } =
          ImmutableDictionary.Create<string, Destination?>(StringComparer.OrdinalIgnoreCase);
-      public List<string>? Pending { get; set; }
+      public HashSet<string>? Pending { get; set; }
       public Task Last { get; set; } = Task.CompletedTask;
    }
 }

@@ -80,6 +80,30 @@ public class When_a_message_mentions_files_outside_the_watched_folders : IAsyncL
       original.Resolve().Single().FilePath.Must().Be(Trace);
    }
 
+   [XF] public async Task another_lookup_can_discover_a_file_created_after_a_miss_without_an_explicit_wait()
+   {
+      File.Delete(Trace);
+      _context.Resolve(Reference);
+      await Index.CatchUpAsync();
+      await File.WriteAllTextAsync(Trace, "Now present");
+      var message = new OpenMessage(_context, Reference);
+      var links = await message.RefreshAfter(() => _context.Resolve(Reference),
+                                             () => _context.Resolve(Reference).Count == 1);
+      links.Single().Resolve().Single().FilePath.Must().Be(Trace);
+   }
+
+   [XF] public async Task clicking_a_saved_link_can_discover_a_deletion_without_an_explicit_wait()
+   {
+      var message = new OpenMessage(_context, Reference);
+      await message.LinksAsync();
+      await Index.CatchUpAsync();
+      var original = (await message.LinksAsync()).Single();
+      await Index.CatchUpAsync();
+      File.Delete(Trace);
+      var refreshed = await message.RefreshAfter(() => original.Resolve(), () => original.Resolve().Count == 0);
+      refreshed.Must().BeEmpty();
+   }
+
    [XF] public async Task spaces_are_preserved_even_outside_the_index()
    {
       var folder = Directory.CreateDirectory(Path.Combine(_shop.OutsideBoth, "Log Files"));

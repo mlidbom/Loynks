@@ -10,8 +10,9 @@ namespace Loynks;
 /// Lookups can run concurrently. Each uses the latest available index without waiting for
 /// indexing, even during startup. To include edits already saved, first await
 /// <see cref="SourceIndex.CatchUpAsync"/>.<br/>
-/// An unknown absolute path outside the watched folders, such as <c>%TEMP%\trace.log</c>,
-/// queues a background check. If it exists, <see cref="Changed"/> signals that it can now link.
+/// Looking up an absolute path outside the watched folders, such as <c>%TEMP%\trace.log</c>,
+/// returns the last known answer and queues a background check. If the file has appeared
+/// or disappeared, <see cref="Changed"/> signals that the text can link differently.
 /// </remarks>
 public interface ILinkContext
 {
