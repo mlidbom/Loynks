@@ -93,6 +93,17 @@ public class When_a_message_mentions_files_outside_the_watched_folders : IAsyncL
       links.Select(it => it.Resolve().Single().FilePath).Distinct().Single().Must().Be(log);
    }
 
+   [XF] public async Task the_background_check_receives_only_the_path()
+   {
+      const string text = Reference + ":7:16";
+      await _context.FindLinksAsync(text);
+      await Index.CatchUpAsync();
+      var link = (await _context.FindLinksAsync(text)).Single().Link;
+      link.Text.Must().Be(text);
+      link.Resolve().Single().Must().Be(new Destination(new LinkKind.File(), Trace, new FilePosition(7, 16), null));
+      _context.Resolve(text).Single().Must().Be(link.Resolve().Single());
+   }
+
    [XF] public async Task shell_and_file_uri_spellings_keep_the_original_text()
    {
       var forward = Trace.Replace('\\', '/');

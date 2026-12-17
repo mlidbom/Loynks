@@ -31,8 +31,13 @@ sealed class LinkContext(FolderIndex index, string directory, IReadOnlyDictionar
       }
    }
 
-   IEnumerable<Destination> Matches(IndexedSources snapshot, string scope, string reference) =>
-      snapshot.Matches(_variables.Expand(reference), WorkingDirectory, scope, _index.ExternalFiles);
+   IEnumerable<Destination> Matches(IndexedSources snapshot, string scope, string reference)
+   {
+      var position = PositionSuffix.Read(reference, out var path);
+      var matches = snapshot.Matches(_variables.Expand(path), WorkingDirectory, scope, _index.ExternalFiles);
+      return position == null ? matches : matches.Where(it => it.Kind is LinkKind.File)
+                                                .Select(it => it with { Position = position });
+   }
 
    sealed class Link(ILinkContext context, string text, IReadOnlyList<LinkKind> kinds) : ILink
    {

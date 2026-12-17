@@ -74,10 +74,12 @@ static partial class TextReferences
 
       bool TryLink(int start, int length)
       {
-         var range = start..(start + length);
-         var link = linkFor(text[range]);
+         var end = start + length;
+         var suffix = PositionSuffix.LengthAt(text.AsSpan(end));
+         var link = suffix > 0 ? linkFor(text[start..(end + suffix)]) : null;
+         link ??= linkFor(text[start..end]);
          if (link == null) return false;
-         links.Add(new LinkSpan(range, link));
+         links.Add(new LinkSpan(start..(start + link.Text.Length), link));
          return true;
       }
    }
