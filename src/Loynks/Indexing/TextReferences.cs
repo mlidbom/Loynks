@@ -11,7 +11,11 @@ static partial class TextReferences
    [GeneratedRegex(@"\w+")]
    private static partial Regex Words();
 
-   public static IReadOnlyList<LinkSpan> Find(string text, Func<string, ILink?> linkFor, CancellationToken cancellationToken)
+   [GeneratedRegex(@"\A +[\w.-]+(?:[\\/][\w.-]+)*\b")]
+   private static partial Regex Continuation();
+
+   public static IReadOnlyList<LinkSpan> Find(string text, Func<string, ILink?> linkFor, IndexedSources snapshot,
+                                              CancellationToken cancellationToken)
    {
       var links = new List<LinkSpan>();
       foreach (var candidate in Candidates().EnumerateMatches(text))
@@ -25,6 +29,7 @@ static partial class TextReferences
          if (special > 0 && TryLink(start, special)) continue;
 
          var token = text.AsSpan(candidate.Index, candidate.Length);
+         if (TryLongerPath(candidate.Index, candidate.Length)) continue;
          if (TryLink(candidate.Index, candidate.Length)) continue;
          if (!token.ContainsAny('.', '-') || token.ContainsAny('/', '\\')) continue;
          foreach (var word in Words().EnumerateMatches(token))
@@ -34,6 +39,38 @@ static partial class TextReferences
          }
       }
       return links;
+
+      bool TryLongerPath(int start, int length)
+      {
+         var end = start + length;
+         if (end == text.Length || text[end] != ' ') return false;
+         var first = text.AsSpan(start, length);
+         var absolute = Path.IsPathFullyQualified(first) || first[0] is '%' or '$' or '~' or '/' ||
+                        first.StartsWith("file:///", StringComparison.OrdinalIgnoreCase);
+         if (start > 0 && text[start - 1] is '"' or '\'' or '`')
+         {
+            var closing = text.AsSpan(end).IndexOfAny(text[start - 1], '\r', '\n');
+            if (closing > 0 && text[end + closing] == text[start - 1] && TryLink(start, length + closing)) return true;
+         }
+
+         // For an external path we may have no indexed components. Try up to the end of
+         // the filename or punctuation. Quotes above also allow punctuation inside paths.
+         List<int>? lengths = null;
+         while (end < text.Length && text[end] == ' ')
+         {
+            cancellationToken.ThrowIfCancellationRequested();
+            var component = Path.GetFileName(text.AsSpan(start, end - start));
+            if (!snapshot.CanContinue(component.ToString()) && (!absolute || Path.HasExtension(component) || component.Length >= 255)) break;
+            var more = Continuation().EnumerateMatches(text.AsSpan(end));
+            if (!more.MoveNext()) break;
+            end += more.Current.Length;
+            (lengths ??= []).Add(end - start);
+         }
+         if (lengths == null) return false;
+         for (var i = lengths.Count - 1; i >= 0; i--)
+            if (TryLink(start, lengths[i])) return true;
+         return false;
+      }
 
       bool TryLink(int start, int length)
       {

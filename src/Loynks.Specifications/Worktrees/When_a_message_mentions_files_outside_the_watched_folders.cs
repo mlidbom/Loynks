@@ -80,6 +80,19 @@ public class When_a_message_mentions_files_outside_the_watched_folders : IAsyncL
       original.Resolve().Single().FilePath.Must().Be(Trace);
    }
 
+   [XF] public async Task spaces_are_preserved_even_outside_the_index()
+   {
+      var folder = Directory.CreateDirectory(Path.Combine(_shop.OutsideBoth, "Log Files"));
+      var log = Path.Combine(folder.FullName, "Build one.log");
+      await File.WriteAllTextAsync(log, "Outside");
+      var message = new OpenMessage(_context, $"Read {log}, then \"%TEMP%\\Log Files\\Build one.log\".");
+      await message.LinksAsync();
+      await Index.CatchUpAsync();
+      var links = await message.LinksAsync();
+      links.Select(it => it.Text).Must().SequenceEqual([log, @"%TEMP%\Log Files\Build one.log"]);
+      links.Select(it => it.Resolve().Single().FilePath).Distinct().Single().Must().Be(log);
+   }
+
    [XF] public async Task shell_and_file_uri_spellings_keep_the_original_text()
    {
       var forward = Trace.Replace('\\', '/');

@@ -14,6 +14,7 @@ sealed class IndexedSources(
       : this(sources, new FileLookup(sources.Paths), new SymbolLookup(sources.Symbols), checkouts, issues) {}
 
    readonly FileLookup _files = files;
+   public bool CanContinue(string component) => _files.CanContinue(component);
    readonly SymbolLookup _symbols = symbols;
    readonly IReadOnlySet<string> _checkouts = checkouts;
 

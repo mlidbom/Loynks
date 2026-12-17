@@ -22,7 +22,7 @@ sealed class LinkContext(FolderIndex index, string directory, IReadOnlyDictionar
    {
       var snapshot = _index.Current;
       var scope = snapshot.ScopeOf(WorkingDirectory);
-      return new(Task.Run(() => TextReferences.Find(text, LinkFor, cancellationToken), cancellationToken));
+      return new(Task.Run(() => TextReferences.Find(text, LinkFor, snapshot, cancellationToken), cancellationToken));
 
       ILink? LinkFor(string reference)
       {
