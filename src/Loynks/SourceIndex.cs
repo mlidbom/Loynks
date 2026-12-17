@@ -86,7 +86,8 @@ public abstract class SourceIndex : IDisposable
    public abstract Task CatchUpAsync(CancellationToken cancellationToken = default);
 
    /// <summary>
-   /// Interprets relative paths from <paramref name="workingDirectory"/>. Searches are confined
+   /// Interprets explicit relative paths such as <c>./src/Order.cs</c> from <paramref name="workingDirectory"/>.
+   /// A partial path such as <c>src/Order.cs</c> matches every file ending in those path segments. Searches are confined
    /// to the watched part of its checkout, including nested checkouts. Outside Git the search
    /// covers the directory and its descendants.
    /// </summary>

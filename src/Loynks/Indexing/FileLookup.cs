@@ -44,6 +44,34 @@ sealed class FileLookup
 
    public IEnumerable<Destination> this[string filename] => _groups.GetValueOrDefault(filename, []);
 
+   /// <summary>Only a path rooted explicitly or containing a dot segment is anchored to a single location.</summary>
+   public IEnumerable<Destination> MatchingPath(string reference, string directory, string scope, ExternalFiles externalFiles)
+   {
+      if (reference is ['/' or '\\', '/' or '\\', ..] || reference.Contains('\0', StringComparison.Ordinal)) yield break;
+      var files = this[Path.GetFileName(reference)];
+      var relative = reference.Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar);
+      if (!Path.IsPathRooted(relative) && !relative.Split(Path.DirectorySeparatorChar).Any(part => part is "." or ".."))
+      {
+         var suffix = Path.DirectorySeparatorChar + relative;
+         foreach (var file in files)
+            if (file.FilePath.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) && IndexedSources.ContainsPath(scope, file.FilePath))
+               yield return file;
+         yield break;
+      }
+
+      var absolute = Path.IsPathFullyQualified(reference);
+      var path = Path.GetFullPath(reference, directory);
+      if (!absolute && !IndexedSources.ContainsPath(scope, path)) yield break;
+      var found = false;
+      foreach (var file in files)
+      {
+         if (!string.Equals(file.FilePath, path, StringComparison.OrdinalIgnoreCase)) continue;
+         found = true;
+         yield return file;
+      }
+      if (!found && absolute && externalFiles.Lookup(path) is { } external) yield return external;
+   }
+
    public FileLookup Adding(string path)
    {
       var filename = Path.GetFileName(path);
