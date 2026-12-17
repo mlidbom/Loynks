@@ -2,18 +2,18 @@ using Compze.Threading.ResourceAccess;
 
 namespace Loynks.Indexing.Watching;
 
-/// <summary>Editors can write an existing file in place or rename a replacement over it.</summary>
-sealed class CSharpFileWatcher : IDisposable
+/// <summary>Collects path changes for every file and changes to the contents of C# files.</summary>
+sealed class SourceFileWatcher : IDisposable
 {
    readonly List<FileSystemWatcher> _watchers = [];
    readonly IThreadShared<Saves> _saves = IThreadShared.New(new Saves());
 
-   public void Start(SourceIndexConfig config, Func<string, bool> indexed, Action<IReadOnlySet<string>> edited,
+   public void Start(SourceIndexConfig config, Func<string, bool> inScope, Action<IReadOnlySet<string>> edited,
                      Action rescan, CancellationToken stopping)
    {
       foreach (var folder in config.Folders)
       {
-         var watcher = new FileSystemWatcher(folder.FullPath, "*.cs")
+         var watcher = new FileSystemWatcher(folder.FullPath)
          {
             IncludeSubdirectories = true,
             NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size
@@ -21,6 +21,7 @@ sealed class CSharpFileWatcher : IDisposable
          _watchers.Add(watcher);
          watcher.Changed += OnSave;
          watcher.Created += OnSave;
+         watcher.Deleted += OnSave;
          watcher.Renamed += OnSave;
          watcher.Error += (_, _) => rescan();
          watcher.EnableRaisingEvents = true;
@@ -28,8 +29,13 @@ sealed class CSharpFileWatcher : IDisposable
 
       void OnSave(object sender, FileSystemEventArgs change)
       {
-         if (stopping.IsCancellationRequested || !indexed(change.FullPath)) return;
-         if (_saves.Locked(it => it.Record(change.FullPath))) _ = CollectSavesAsync();
+         if (stopping.IsCancellationRequested) return;
+         if (change.ChangeType == WatcherChangeTypes.Changed && !change.FullPath.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)) return;
+
+         var path = inScope(change.FullPath) ? change.FullPath : null;
+         var oldPath = change is RenamedEventArgs rename && inScope(rename.OldFullPath) ? rename.OldFullPath : null;
+         if (path == null && oldPath == null) return;
+         if (_saves.Locked(it => it.Record(path, oldPath))) _ = CollectSavesAsync();
       }
 
       async Task CollectSavesAsync()
@@ -53,12 +59,18 @@ sealed class CSharpFileWatcher : IDisposable
       HashSet<string> _writing = new(StringComparer.Ordinal);
       HashSet<string> _settling = new(StringComparer.Ordinal);
 
-      public bool Record(string path)
+      public bool Record(string? path, string? oldPath)
       {
          var start = _writing.Count == 0 && _settling.Count == 0;
+         if (oldPath != null) Record(oldPath);
+         if (path != null) Record(path);
+         return start;
+      }
+
+      void Record(string path)
+      {
          _settling.Remove(path);
          _writing.Add(path);
-         return start;
       }
 
       public (IReadOnlySet<string> Ready, bool More) TakeReady()

@@ -16,7 +16,7 @@ sealed class FolderScan(IndexedSources previous)
       foreach (var folder in config.Folders)
          ReadRoot(new DirectoryInfo(folder.FullPath), cancellationToken);
 
-      return _previous.UpdatedWith(_files.Build(), _checkouts, _issues.AsReadOnly());
+      return _previous.UpdatedWith(_files.Build(_visited), _checkouts, _issues.AsReadOnly());
    }
 
    void ReadRoot(DirectoryInfo directory, CancellationToken cancellationToken)

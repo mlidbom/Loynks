@@ -22,6 +22,7 @@ sealed class SymbolLookup
 
    public SymbolLookup AfterEdit(string path, CSharpDeclarations before, CSharpDeclarations after)
    {
+      if (before == after) return this;
       var replacements = after.In(path).ToLookup(it => Sname(it.Fname));
       var affected = before.Fnames.Select(Sname).Union(replacements.Select(it => it.Key));
       var groups = _groups.ToBuilder();

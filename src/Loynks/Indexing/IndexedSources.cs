@@ -3,7 +3,7 @@ namespace Loynks.Indexing;
 /// <summary>One completed scan. Lookups can share it without coordinating with the folder walk.</summary>
 sealed class IndexedSources(
    SourceFiles sources,
-   ILookup<string, Destination> files,
+   FileLookup files,
    SymbolLookup symbols,
    IReadOnlySet<string> checkouts,
    IReadOnlyList<IndexingIssue> issues)
@@ -11,30 +11,35 @@ sealed class IndexedSources(
    public static IndexedSources Empty { get; } = new(SourceFiles.Empty, new HashSet<string>(), []);
 
    IndexedSources(SourceFiles sources, IReadOnlySet<string> checkouts, IReadOnlyList<IndexingIssue> issues)
-      : this(sources, sources.Files.ToLookup(it => Path.GetFileName(it.FilePath), StringComparer.OrdinalIgnoreCase),
-             new SymbolLookup(sources.Symbols), checkouts, issues) {}
+      : this(sources, new FileLookup(sources.Paths), new SymbolLookup(sources.Symbols), checkouts, issues) {}
 
-   readonly ILookup<string, Destination> _files = files;
+   readonly FileLookup _files = files;
    readonly SymbolLookup _symbols = symbols;
    readonly IReadOnlySet<string> _checkouts = checkouts;
 
    public SourceFiles Sources { get; } = sources;
    public IReadOnlyList<IndexingIssue> Issues { get; } = issues;
 
+   public IEnumerable<string> SpellingsOf(string path) =>
+      _files[Path.GetFileName(path)].Select(it => it.FilePath).Where(it => it.Equals(path, StringComparison.OrdinalIgnoreCase));
+
    public IndexedSources UpdatedWith(SourceFiles newFiles, IReadOnlySet<string> newCheckouts, IReadOnlyList<IndexingIssue> newIssues) =>
       _checkouts.SetEquals(newCheckouts) && Issues.SequenceEqual(newIssues) && Sources.HasSameContentsAs(newFiles)
          ? this
          : new IndexedSources(newFiles, newCheckouts, newIssues);
 
-   public IndexedSources AfterEdit(string path, CSharpDeclarations declarations, IndexingIssue? issue)
+   public IndexedSources AfterEdit(string path, CSharpDeclarations? declarations, IndexingIssue? issue = null)
    {
-      var before = Sources.At(path)!;
-      if (before == declarations && issue == null && Issues.Count == 0) return this;
+      var before = Sources.At(path);
+      if (before == declarations && issue == null && !Issues.Any(it => it.Path == path)) return this;
 
+      var filesAfter = _files;
+      if (declarations == null) filesAfter = _files.Removing(path);
+      else if (before == null) filesAfter = _files.Adding(path);
+      var symbolsAfter = _symbols.AfterEdit(path, before ?? CSharpDeclarations.Empty, declarations ?? CSharpDeclarations.Empty);
       var remaining = Issues.Where(it => it.Path != path).ToList();
       if (issue != null) remaining.Add(issue);
-      return new IndexedSources(Sources.WithEdit(path, declarations), _files, _symbols.AfterEdit(path, before, declarations),
-                                _checkouts, remaining.AsReadOnly());
+      return new IndexedSources(Sources.WithEdit(path, declarations), filesAfter, symbolsAfter, _checkouts, remaining.AsReadOnly());
    }
 
    /// <summary>
@@ -46,9 +51,16 @@ sealed class IndexedSources(
       if (editedPaths == null && (!_checkouts.SetEquals(previous._checkouts) || !Sources.HasSamePathsAs(previous.Sources)))
          return null;
 
-      return (editedPaths ?? Sources.Paths)
-         .Where(path => Sources.At(path) is { } current && !current.MatchesSameReferencesAs(previous.Sources.At(path)!))
-         .ToArray();
+      var changed = new List<string>();
+      foreach (var path in editedPaths ?? Sources.Paths)
+      {
+         var before = previous.Sources.At(path);
+         var after = Sources.At(path);
+         if (before == after) continue;
+         if (before == null || after == null) return null;
+         if (!after.MatchesSameReferencesAs(before)) changed.Add(path);
+      }
+      return changed;
    }
 
    public string ScopeOf(string directory)

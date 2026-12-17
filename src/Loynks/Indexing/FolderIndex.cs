@@ -9,7 +9,7 @@ sealed class FolderIndex : SourceIndex
    readonly SourceIndexConfig _config;
    readonly CancellationTokenSource _lifetime = new();
    readonly CancellationToken _stopping;
-   readonly CSharpFileWatcher _watcher = new();
+   readonly SourceFileWatcher _watcher = new();
    readonly IAwaitableThreadShared<ScanSchedule> _scans = IAwaitableThreadShared.New(new ScanSchedule());
    volatile IndexedSources _current = IndexedSources.Empty;
 
@@ -35,7 +35,7 @@ sealed class FolderIndex : SourceIndex
       _stopping = _lifetime.Token;
       try
       {
-         _watcher.Start(config, IsIndexed, paths => _ = RequestScan(paths), () => _ = RequestScan(), _stopping);
+         _watcher.Start(config, InWatchedFolder, paths => _ = RequestScan(paths), () => _ = RequestScan(), _stopping);
          _ = RequestScan();
       }
       catch
@@ -45,11 +45,12 @@ sealed class FolderIndex : SourceIndex
       }
    }
 
-   // wip: Edits to known C# paths update automatically. Changes to the set of paths still require a folder scan.
-   bool IsIndexed(string path)
+   // wip: Changes to directories and Git ignore rules still require a folder scan.
+   bool InWatchedFolder(string path)
    {
+      if (Path.GetFileName(path).Equals(".git", StringComparison.OrdinalIgnoreCase)) return false;
       var snapshot = _current;
-      return snapshot == IndexedSources.Empty || snapshot.Sources.At(path) != null;
+      return snapshot == IndexedSources.Empty || snapshot.Sources.CoversFolder(Path.GetDirectoryName(path)!);
    }
 
    /// <summary>

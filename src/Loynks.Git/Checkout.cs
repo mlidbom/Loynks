@@ -40,11 +40,20 @@ internal sealed class Checkout : IDisposable
 
    public static bool StartsAt(string directory) => Path.Exists(Path.Combine(directory, ".git"));
 
+   /// <summary>Checks an individual path without collecting every tracked ancestor as a full walk does.</summary>
+   public bool IncludesFile(FileInfo file)
+   {
+      var relative = RelativePath(file);
+      return !_repository.Ignore.IsPathIgnored(relative) || _repository.Index[relative] != null;
+   }
+
    public bool Includes(FileSystemInfo entry)
    {
-      var relative = Path.GetRelativePath(Root, entry.FullName).Replace('\\', '/');
+      var relative = RelativePath(entry);
       return _tracked.Value.Contains(relative) || !_repository.Ignore.IsPathIgnored(entry is DirectoryInfo ? relative + "/" : relative);
    }
+
+   string RelativePath(FileSystemInfo entry) => Path.GetRelativePath(Root, entry.FullName).Replace('\\', '/');
 
    public void Dispose() => _repository.Dispose();
 }

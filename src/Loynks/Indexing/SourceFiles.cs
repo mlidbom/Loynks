@@ -3,19 +3,22 @@ using System.Collections.Immutable;
 namespace Loynks.Indexing;
 
 /// <summary>The paths and C# declarations at one point in time. Edits share the unchanged entries.</summary>
-sealed class SourceFiles(ImmutableDictionary<string, CSharpDeclarations> byPath)
+sealed class SourceFiles(ImmutableDictionary<string, CSharpDeclarations> byPath, IReadOnlySet<string> folders)
 {
    readonly ImmutableDictionary<string, CSharpDeclarations> _byPath = byPath;
+   readonly IReadOnlySet<string> _folders = folders;
 
-   public static SourceFiles Empty { get; } = new(ImmutableDictionary<string, CSharpDeclarations>.Empty);
-   public IEnumerable<Destination> Files => _byPath.Keys.Select(it => new Destination(new LinkKind.File(), it, null, null));
+   public static SourceFiles Empty { get; } = new(ImmutableDictionary<string, CSharpDeclarations>.Empty, new HashSet<string>());
    public IEnumerable<DeclaredSymbol> Symbols => _byPath.SelectMany(it => it.Value.In(it.Key));
    public CSharpDeclarations? At(string path) => _byPath.GetValueOrDefault(path);
+   public bool CoversFolder(string folder) => _folders.Contains(folder);
 
-   public SourceFiles WithEdit(string path, CSharpDeclarations declarations) => new(_byPath.SetItem(path, declarations));
+   public SourceFiles WithEdit(string path, CSharpDeclarations? declarations) =>
+      new(declarations == null ? _byPath.Remove(path) : _byPath.SetItem(path, declarations), _folders);
 
    public bool HasSameContentsAs(SourceFiles previous) =>
-      _byPath.Count == previous._byPath.Count && _byPath.All(it => previous.At(it.Key) == it.Value);
+      _folders.SetEquals(previous._folders) && _byPath.Count == previous._byPath.Count &&
+      _byPath.All(it => previous.At(it.Key) == it.Value);
 
    public IEnumerable<string> Paths => _byPath.Keys;
 
@@ -44,6 +47,6 @@ sealed class SourceFiles(ImmutableDictionary<string, CSharpDeclarations> byPath)
          _files[file.FullName] = declarations;
       }
 
-      public SourceFiles Build() => new(_files.ToImmutable());
+      public SourceFiles Build(IReadOnlySet<string> folders) => new(_files.ToImmutable(), folders);
    }
 }
