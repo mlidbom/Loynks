@@ -5,6 +5,12 @@ var folder = Path.GetFullPath(args.Single());
 using var index = await SourceIndex.WatchAsync(new SourceIndexConfig([new WatchFolderConfig(folder)]));
 await index.CatchUpAsync();
 var context = index.ForDirectory(folder);
+// Exercise the actual subscription calls across the package boundary, including the Compze return type.
+context.Changed += OnChange;
+context.Changed -= OnChange;
+
+static void OnChange() => Console.WriteLine("Links changed.");
+
 var link = (await context.FindLinksAsync("See Order.Save.")).Single().Link;
 var target = link.Resolve().Single();
 if (target.Kind is not LinkKind.Symbol.Member.Method ||

@@ -54,7 +54,9 @@ try {
    $config.Save("$work/NuGet.Config")
 
    $consumer = "$app/Consumer.csproj"
-   dotnet restore $consumer --configfile "$work/NuGet.Config" --packages "$work/packages" --no-http-cache "-p:LoynksVersion=$version"
+   # The live feed may have just gained this version. Local candidates use the normal HTTP index cache.
+   $restoreOptions = if ($Published) { '--no-http-cache' }
+   dotnet restore $consumer --configfile "$work/NuGet.Config" --packages "$work/packages" @restoreOptions "-p:LoynksVersion=$version"
    $installed = "$work/packages/loynks/$version/loynks.$version.nupkg"
    if ((Get-FileHash -LiteralPath $installed).Hash -ne (Get-FileHash -LiteralPath $package.FullName).Hash) {
       throw 'The restored package differs from the tested artifact.'

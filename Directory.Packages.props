@@ -6,14 +6,15 @@
       <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
    </PropertyGroup>
    <ItemGroup>
-      <PackageVersion Include="Compze.Threading" Version="0.28.0" />
+      <!-- Minor versions before 1.0 can change binary signatures. Rebuild Loynks when changing the minor. -->
+      <PackageVersion Include="Compze.Threading" Version="[0.29.0,0.30.0)" />
       <PackageVersion Include="LibGit2Sharp" Version="0.32.0" />
       <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
       <PackageVersion Include="MinVer" Version="8.0.0" />
       <!-- The specifications': Compze's assertions and its facts for BDD-style nested classes, and xUnit v3 with its
            runner for dotnet test. -->
-      <PackageVersion Include="Compze.Must" Version="0.19.0" />
-      <PackageVersion Include="Compze.xUnitBDD" Version="0.16.0-beta" />
+      <PackageVersion Include="Compze.Must" Version="0.20.0" />
+      <PackageVersion Include="Compze.xUnitBDD" Version="0.17.0-beta" />
       <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.6.0" />
       <PackageVersion Include="NCrunch.Framework" Version="5.11.0" />
       <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
