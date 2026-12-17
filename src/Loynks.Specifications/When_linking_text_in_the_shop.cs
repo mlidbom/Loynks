@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Loynks.Specifications;
 
-public abstract class When_linking_text_in_the_shop(IndexedShop shop, string text) : IAsyncLifetime
+public abstract partial class When_linking_text_in_the_shop(IndexedShop shop, string text) : IAsyncLifetime
 {
    readonly ILinkContext _context = shop.Context;
    readonly string _text = text;

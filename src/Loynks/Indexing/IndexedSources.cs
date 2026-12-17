@@ -3,14 +3,14 @@ namespace Loynks.Indexing;
 /// <summary>One completed scan. Lookups can share it without coordinating with the folder walk.</summary>
 sealed class IndexedSources(
    IEnumerable<Destination> files,
-   IEnumerable<Destination> classes,
+   IEnumerable<DeclaredSymbol> symbols,
    IReadOnlySet<string> checkouts,
    IReadOnlyList<IndexingIssue> issues)
 {
    public static IndexedSources Empty { get; } = new([], [], new HashSet<string>(), []);
 
    readonly ILookup<string, Destination> _files = files.ToLookup(it => Path.GetFileName(it.FilePath), StringComparer.OrdinalIgnoreCase);
-   readonly ILookup<string, Destination> _classes = classes.ToLookup(it => SimpleName(it.Declaration!), StringComparer.Ordinal);
+   readonly ILookup<string, DeclaredSymbol> _symbols = symbols.ToLookup(it => SimpleName(it.Fname), StringComparer.Ordinal);
 
    readonly IReadOnlySet<string> _checkouts = checkouts;
 
@@ -39,13 +39,9 @@ sealed class IndexedSources(
       foreach (var file in _files[filename])
          if (ContainsPath(scope, file.FilePath)) yield return file;
 
-      foreach (var type in _classes[SimpleName(reference)])
-      {
-         if (!ContainsPath(scope, type.FilePath)) continue;
-         var declaration = type.Declaration!;
-         if (declaration == reference || declaration.EndsWith("." + reference, StringComparison.Ordinal))
-            yield return type;
-      }
+      foreach (var symbol in _symbols[SimpleName(reference)])
+         if (symbol.Matches(reference) && ContainsPath(scope, symbol.Destination.FilePath))
+            yield return symbol.Destination;
    }
 
    static string SimpleName(string reference) => reference[(reference.LastIndexOf('.', StringComparison.Ordinal) + 1)..];
