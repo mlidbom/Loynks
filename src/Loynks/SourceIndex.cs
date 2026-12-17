@@ -3,7 +3,7 @@ namespace Loynks;
 /// <summary>
 /// Keeps track of the files and C# declarations under a set of folders.
 /// Views of different worktrees can share one index. Only <see cref="CatchUpAsync"/>
-/// waits for disk access, indexing or C# parsing.
+/// waits for indexing.
 /// </summary>
 /// <example>
 /// <code>
@@ -13,7 +13,7 @@ namespace Loynks;
 ///    new WatchFolderConfig(@"D:\Worktrees"),
 ///    new WatchFolderConfig(@"E:\Notes")
 /// ]);
-/// using var index = SourceIndex.Watch(config);
+/// using var index = await SourceIndex.WatchAsync(config);
 /// var context = index.ForDirectory(@"D:\Worktrees\Shop\pricing");
 ///
 /// async Task ShowLinksAsync(string message, CancellationToken token)
@@ -37,17 +37,29 @@ namespace Loynks;
 public abstract class SourceIndex : IDisposable
 {
    /// <summary>
-   /// Returns immediately and starts indexing the configured folders in the background.
-   /// Each checkout contributes its tracked files and any untracked files Git doesn't ignore.
-   /// Ordinary folders work too.
+   /// Checks only that each configured root exists and can be listed. Returns the index
+   /// without waiting for any traversal, Git discovery, cache loading or C# parsing.
    /// </summary>
    /// <param name="config">The settings shared by all views of this index.</param>
+   /// <param name="cancellationToken">Cancels startup.</param>
+   /// <exception cref="DirectoryNotFoundException">A configured root doesn't exist.</exception>
+   /// <exception cref="UnauthorizedAccessException">Access to a configured root is denied.</exception>
+   /// <exception cref="IOException">A configured root otherwise cannot be read.</exception>
    /// <remarks>
+   /// Indexing runs in the background. Each checkout contributes its tracked files and
+   /// any untracked files Git doesn't ignore. Ordinary folders work too.<br/>
    /// A nested checkout contributes its own files even when its parent ignores it.
    /// An ignored directory that isn't itself a checkout is skipped along with its contents.
    /// </remarks>
    // wip: Only the public API is drafted.
-   public static SourceIndex Watch(SourceIndexConfig config) => throw new NotImplementedException();
+   public static Task<SourceIndex> WatchAsync(SourceIndexConfig config, CancellationToken cancellationToken = default)
+      => throw new NotImplementedException();
+
+   /// <summary>
+   /// Returns a snapshot of outstanding indexing issues from memory. If a subfolder is
+   /// unreadable, other files remain searchable. The issue clears when access returns.
+   /// </summary>
+   public abstract IReadOnlyList<IndexingIssue> GetDiagnostics();
 
    /// <summary>
    /// Waits for initial indexing and all changes saved in the watched folders by the time
@@ -86,3 +98,8 @@ public abstract class SourceIndex : IDisposable
    /// <summary>Stops watching and ends the lifetime of all contexts and links from this index.</summary>
    public abstract void Dispose();
 }
+
+/// <summary>A problem the index encountered while reading a file or folder.</summary>
+/// <param name="Path">The affected file or folder's absolute path.</param>
+/// <param name="Reason">Why the index couldn't read it.</param>
+public sealed record IndexingIssue(string Path, string Reason);
