@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Shop.Purchasing/Shop.Purchasing.csproj" />
+  <Project Path="Shop.Sales/Shop.Sales.csproj" />
+</Solution>

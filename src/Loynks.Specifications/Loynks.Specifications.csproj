@@ -2,6 +2,8 @@
    <!-- The specifications of Loynks: what links in a text and where it leads, on real git repositories. -->
    <PropertyGroup>
       <IsPackable>false</IsPackable>
+      <!-- Each fixture builds in its own csproj. The specifications read its source files on disk. -->
+      <DefaultItemExcludes>$(DefaultItemExcludes);FixtureSolutions/**</DefaultItemExcludes>
    </PropertyGroup>
    <ItemGroup>
       <PackageReference Include="Compze.Must" />
