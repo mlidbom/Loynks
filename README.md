@@ -47,6 +47,10 @@ foreach (var (range, link) in await context.FindLinksAsync(message))
   Use `GetDiagnostics()` to inspect any files or folders that couldn't be read.
 - A full local path outside the watched folders requests a background check.
   Pass variable overrides to `ForDirectory` when a message has its own `%TEMP%`.
+- Use `ForAbsolutePaths()` when there is no working directory. Call `FindLinksAsync`
+  once per message. A bare filename such as `after.png` can link beside an explicit
+  `C:\Shots\before.png` in the same message. Keep the returned link for clicks.
+  The filename alone lacks the folder supplied by the message.
 
 Loynks stores a disposable declaration cache in the user's temporary folder.
 It checks working file contents and rebuilds the set of paths at each start.

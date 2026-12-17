@@ -39,7 +39,24 @@ sealed class LinkContext(ILinkSource index, string? directory, PathVariables var
             ? ValueTask.FromCanceled<IReadOnlyList<LinkSpan>>(cancellationToken)
             : ValueTask.FromResult<IReadOnlyList<LinkSpan>>([]);
       var scope = ScopeIn(snapshot);
-      return new(Task.Run(() => TextReferences.Find(text, LinkFor, snapshot, scope, cancellationToken), cancellationToken));
+      return new(Task.Run(Scan, cancellationToken));
+
+      IReadOnlyList<LinkSpan> Scan()
+      {
+         var message = new MessageFiles(_index, _variables);
+         var links = TextReferences.Find(text, FindOrdinaryLink, snapshot, scope, cancellationToken);
+         var siblings = message.Find(snapshot, cancellationToken);
+         if (siblings == null) return links;
+         return TextReferences.Find(text, reference => siblings.GetValueOrDefault(reference) ?? LinkFor(reference),
+                                    snapshot, scope, cancellationToken);
+
+         ILink? FindOrdinaryLink(string reference)
+         {
+            var link = LinkFor(reference);
+            message.Consider(reference, link != null);
+            return link;
+         }
+      }
 
       ILink? LinkFor(string reference)
       {

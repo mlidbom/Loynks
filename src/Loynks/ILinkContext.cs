@@ -37,16 +37,17 @@ public interface ILinkContext
    /// link with all its <see cref="ILink.Kinds"/>.
    /// For paths with spaces the longest matching path wins at a given start.
    /// File positions such as <c>:7</c>, <c>:7:16</c>, <c>:7-10</c>, <c>#L7</c>, <c>#L7-L10</c> and <c>(7,16)</c>
-   /// are part of the link. See <see cref="FilePosition"/>.
+   /// are part of the link. See <see cref="FilePosition"/>.<br/>
+   /// An unmatched filename with an extension can also link in a folder mentioned by a full
+   /// path in the same text. Retain the returned <see cref="ILink"/> for these clicks.
    /// </remarks>
    /// <param name="text">The text to search, from a single message to an entire transcript.</param>
    /// <param name="cancellationToken">Cancels this scan without interrupting indexing or other scans.</param>
    ValueTask<IReadOnlyList<LinkSpan>> FindLinksAsync(string text, CancellationToken cancellationToken = default);
 
    /// <summary>
-   /// Resolves one whole reference, such as the <see cref="ILink.Text"/> kept by a text-only
-   /// control. Returns the same destinations as <see cref="ILink.Resolve"/> without
-   /// splitting an unmatched reference into parts.
+   /// Resolves one whole reference in this context without splitting it into parts.
+   /// Only <see cref="ILink.Resolve"/> also remembers folders mentioned in the same message.
    /// </summary>
    IReadOnlyList<Destination> Resolve(string reference);
 
