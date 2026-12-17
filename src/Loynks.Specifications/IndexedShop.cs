@@ -10,7 +10,7 @@ namespace Loynks.Specifications;
 /// <summary>One scan of the committed Shop solution, shared by its read-only specifications.</summary>
 public sealed class IndexedShop : IAsyncLifetime
 {
-   static readonly string Folder = Path.Combine(SpecificationsFolder(), "FixtureSolutions", "Shop");
+   internal static readonly string Folder = Path.Combine(SpecificationsFolder(), "FixtureSolutions", "Shop");
    SourceIndex? _index;
 
    internal ILinkContext Context { get; private set; } = null!;
