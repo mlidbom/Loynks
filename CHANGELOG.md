@@ -2,6 +2,25 @@
 
 ## [Unreleased]
 
+### Added
+
+- Use `InMemorySourceIndex` in client specifications to supply files and C# declarations without touching the disk.
+- List types in a namespace and its descendants with `ILinkContext.TypesInNamespace`.
+- Use `SourceIndex.ForAbsolutePaths` for messages without a known working directory.
+- Supply multiple values for a path variable with `ILinkContext.WithVariable`. All matches are offered unless the caller selects `VariableResolution.FirstExisting`.
+- Match partial file paths, shell variable spellings, single-line fragments and colon ranges. Keep qualified symbol suffixes and recognise methods separated by a slash.
+- Link a sibling filename in the same message as a full path. Retain the returned `ILink` for clicks that need that message's folders.
+
+### Changed
+
+- Batch Windows filesystem notifications on a sleeping reader per watched root and combine overflow recovery. Explicit catch-up still covers all roots.
+- Rebuild older declaration caches once to preserve namespace information for nested types.
+- Require Compze.Threading 0.29.x. Earlier versions have incompatible binary signatures. Client implementations of `SourceIndex` and `ILinkContext` need the new members above.
+
+### Fixed
+
+- Keep independently watched roots isolated when a parent Git repository supplies the ignore rules.
+
 ## [0.1.0-alpha] - 2026-12-17
 
 ### Added
