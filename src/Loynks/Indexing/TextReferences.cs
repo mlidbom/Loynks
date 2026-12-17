@@ -5,7 +5,7 @@ namespace Loynks.Indexing;
 /// <summary>Tries each path or dotted reference as a whole before its individual words.</summary>
 static partial class TextReferences
 {
-   [GeneratedRegex(@"(?:[a-zA-Z]:[\\/]|%[\w]+%[\\/]|(?:\.\.?[\\/])+|[\\/])?[\w]+(?:[.\\/-][\w]+)*")]
+   [GeneratedRegex(@"(?:(?:(?i:file:///)?[a-zA-Z]:|%\w+%|\$(?i:env:)?\w+|~)?[\\/]|(?:\.\.?[\\/])+)?(?:\.?\w+)(?:[\\/]\.?\w+|[.-]\w+)*")]
    private static partial Regex Candidates();
 
    [GeneratedRegex(@"\w+")]
@@ -26,7 +26,7 @@ static partial class TextReferences
 
          var token = text.AsSpan(candidate.Index, candidate.Length);
          if (TryLink(candidate.Index, candidate.Length)) continue;
-         if (!token.ContainsAny('.', '-')) continue;
+         if (!token.ContainsAny('.', '-') || token.ContainsAny('/', '\\')) continue;
          foreach (var word in Words().EnumerateMatches(token))
          {
             cancellationToken.ThrowIfCancellationRequested();

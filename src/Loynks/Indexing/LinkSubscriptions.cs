@@ -17,6 +17,11 @@ sealed class LinkSubscriptions
          else it.Remove(context);
       });
 
+   public void NotifyAll()
+   {
+      foreach (var handler in _handlers.Locked(it => it.Values.ToArray())) handler();
+   }
+
    public Action? ForChanges(IndexedSources before, IndexedSources after, IEnumerable<string>? editedPaths)
    {
       if (before == after) return null;

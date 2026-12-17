@@ -4,7 +4,7 @@ sealed class LinkContext(FolderIndex index, string directory, IReadOnlyDictionar
 {
    readonly FolderIndex _index = index;
    internal string WorkingDirectory { get; } = directory;
-   readonly Dictionary<string, string> _variables = variables == null ? [] : new(variables, StringComparer.OrdinalIgnoreCase);
+   readonly PathVariables _variables = new(variables);
 
    public event Action Changed
    {
@@ -32,18 +32,7 @@ sealed class LinkContext(FolderIndex index, string directory, IReadOnlyDictionar
    }
 
    IEnumerable<Destination> Matches(IndexedSources snapshot, string scope, string reference) =>
-      snapshot.Matches(ExpandVariable(reference), WorkingDirectory, scope);
-
-   string ExpandVariable(string reference)
-   {
-      // wip: Only indexed paths resolve until background checks of external paths are added.
-      if (reference is not ['%', ..]) return reference;
-      var end = reference.IndexOf('%', 1, StringComparison.Ordinal);
-      if (end < 2) return reference;
-      var key = reference[1..end];
-      var value = _variables.GetValueOrDefault(key) ?? Environment.GetEnvironmentVariable(key);
-      return value == null ? reference : value + reference[(end + 1)..];
-   }
+      snapshot.Matches(_variables.Expand(reference), WorkingDirectory, scope, _index.ExternalFiles);
 
    sealed class Link(ILinkContext context, string text, IReadOnlyList<LinkKind> kinds) : ILink
    {

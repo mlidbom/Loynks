@@ -14,6 +14,7 @@ sealed class FolderIndex : SourceIndex
    volatile IndexedSources _current = IndexedSources.Empty;
 
    internal LinkSubscriptions Subscriptions { get; } = new();
+   internal ExternalFiles ExternalFiles { get; }
 
    public static Task<SourceIndex> StartAsync(SourceIndexConfig config, CancellationToken cancellationToken) =>
       Task.Run<SourceIndex>(() =>
@@ -33,6 +34,7 @@ sealed class FolderIndex : SourceIndex
    {
       _config = config;
       _stopping = _lifetime.Token;
+      ExternalFiles = new ExternalFiles(Subscriptions, _stopping);
       try
       {
          _watcher.Start(config, paths => _ = RequestScan(paths), () => _ = RequestScan(), _stopping);
@@ -116,7 +118,9 @@ sealed class FolderIndex : SourceIndex
    {
       ObjectDisposedException.ThrowIf(_stopping.IsCancellationRequested, this);
       cancellationToken.ThrowIfCancellationRequested();
+      var checks = ExternalFiles.CatchUpAsync();
       var snapshot = await RequestScan().WaitAsync(cancellationToken).ConfigureAwait(false);
+      await checks.WaitAsync(cancellationToken).ConfigureAwait(false);
       if (snapshot.Issues.FirstOrDefault() is { } issue)
          throw new IOException($"Could not index {issue.Path}. {issue.Reason}");
    }

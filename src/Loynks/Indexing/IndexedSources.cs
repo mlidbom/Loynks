@@ -87,16 +87,23 @@ sealed class IndexedSources(
       return directory;
    }
 
-   public IEnumerable<Destination> Matches(string reference, string directory, string scope)
+   public IEnumerable<Destination> Matches(string reference, string directory, string scope, ExternalFiles externalFiles)
    {
       var filename = Path.GetFileName(reference);
       if (filename.Length > 0 && filename.Length != reference.Length)
       {
+         if (reference is ['/' or '\\', '/' or '\\', ..] || reference.Contains('\0', StringComparison.Ordinal)) yield break;
+         var absolute = Path.IsPathFullyQualified(reference);
          var path = Path.GetFullPath(reference, directory);
-         if (!Path.IsPathFullyQualified(reference) && !ContainsPath(scope, path)) yield break;
+         if (!absolute && !ContainsPath(scope, path)) yield break;
+         var found = false;
          foreach (var file in _files[filename])
-            if (string.Equals(file.FilePath, path, StringComparison.OrdinalIgnoreCase))
-               yield return file;
+         {
+            if (!string.Equals(file.FilePath, path, StringComparison.OrdinalIgnoreCase)) continue;
+            found = true;
+            yield return file;
+         }
+         if (!found && absolute && externalFiles.Lookup(path) is { } external) yield return external;
          yield break;
       }
 
