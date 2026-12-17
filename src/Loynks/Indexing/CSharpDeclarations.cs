@@ -5,15 +5,27 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace Loynks.Indexing;
 
-static class CSharpDeclarations
+/// <summary>Declarations shared by all files with the same content. Each worktree supplies its own path.</summary>
+sealed class CSharpDeclarations
 {
-   public static IEnumerable<DeclaredSymbol> In(string file, CancellationToken cancellationToken)
+   readonly record struct Declaration(string Fname, LinkKind Kind, FilePosition Position, string Signature);
+   readonly List<Declaration> _declarations = [];
+
+   public static CSharpDeclarations Empty { get; } = new();
+   CSharpDeclarations() {}
+
+   public IEnumerable<DeclaredSymbol> In(string file) =>
+      _declarations.Select(it => new DeclaredSymbol(it.Fname, new Destination(it.Kind, file, it.Position, it.Signature)));
+
+   public bool MatchesSameReferencesAs(CSharpDeclarations other) =>
+      this == other || References.SequenceEqual(other.References);
+
+   IEnumerable<(string, LinkKind)> References => _declarations.Select(it => (it.Fname, it.Kind));
+
+   public CSharpDeclarations(string source, CancellationToken cancellationToken)
    {
-      var source = File.ReadAllText(file);
       var root = ParseAllBranches(source, cancellationToken);
-      var symbols = new List<DeclaredSymbol>();
       Read(root.Members, "");
-      return symbols;
 
       void Read(SyntaxList<MemberDeclarationSyntax> members, string prefix)
       {
@@ -49,7 +61,7 @@ static class CSharpDeclarations
          var fname = prefix + identifier.ValueText;
          var start = identifier.GetLocation().GetLineSpan().StartLinePosition;
          var position = new FilePosition(start.Line + 1, start.Character + 1);
-         symbols.Add(new DeclaredSymbol(fname, new Destination(kind, file, position, fname + parameters)));
+         _declarations.Add(new Declaration(fname, kind, position, fname + parameters));
       }
    }
 

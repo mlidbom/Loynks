@@ -3,20 +3,20 @@ using Loynks.Git;
 namespace Loynks.Indexing;
 
 /// <summary>Walks the actual files. Git decides which entries can be skipped.</summary>
-sealed class FolderScan
+sealed class FolderScan(IndexedSources previous)
 {
+   readonly IndexedSources _previous = previous;
    readonly HashSet<string> _visited = new(StringComparer.OrdinalIgnoreCase);
    readonly HashSet<string> _checkouts = new(StringComparer.OrdinalIgnoreCase);
    readonly List<IndexingIssue> _issues = [];
-   readonly List<Destination> _files = [];
-   readonly List<DeclaredSymbol> _symbols = [];
+   readonly SourceFiles _files = new();
 
    public IndexedSources Read(SourceIndexConfig config, CancellationToken cancellationToken)
    {
       foreach (var folder in config.Folders)
          ReadRoot(new DirectoryInfo(folder.FullPath), cancellationToken);
 
-      return new IndexedSources(_files, _symbols, _checkouts, _issues.AsReadOnly());
+      return _previous.UpdatedWith(_files, _checkouts, _issues.AsReadOnly());
    }
 
    void ReadRoot(DirectoryInfo directory, CancellationToken cancellationToken)
@@ -56,12 +56,9 @@ sealed class FolderScan
 
    void ReadFile(FileSystemInfo file, CancellationToken cancellationToken)
    {
-      _files.Add(new Destination(new LinkKind.File(), file.FullName, null, null));
-      if (!file.Extension.Equals(".cs", StringComparison.OrdinalIgnoreCase)) return;
-
       try
       {
-         _symbols.AddRange(CSharpDeclarations.In(file.FullName, cancellationToken));
+         _files.Read(file, _previous.Sources, cancellationToken);
       }
       catch (Exception error) when (error is IOException or UnauthorizedAccessException)
       {

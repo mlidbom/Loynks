@@ -6,6 +6,7 @@
       <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
    </PropertyGroup>
    <ItemGroup>
+      <PackageVersion Include="Compze.Threading" Version="0.28.0" />
       <PackageVersion Include="LibGit2Sharp" Version="0.32.0" />
       <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
       <!-- The specifications': Compze's assertions and its facts for BDD-style nested classes, and xUnit v3 with its

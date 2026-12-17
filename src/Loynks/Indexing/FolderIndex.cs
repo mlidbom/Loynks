@@ -1,12 +1,15 @@
+using Compze.Threading.ResourceAccess;
+
 namespace Loynks.Indexing;
 
-/// <summary>Publishes the first complete view of the configured folders to all their link contexts.</summary>
+/// <summary>Publishes each completed scan to all link contexts at once. Clicks can keep using the previous scan.</summary>
 sealed class FolderIndex : SourceIndex
 {
    readonly SourceIndexConfig _config;
    readonly CancellationTokenSource _lifetime = new();
-   readonly Task<IndexedSources> _scan;
-   readonly Task _published;
+   readonly CancellationToken _stopping;
+   readonly IAwaitableThreadShared<ScanSchedule> _scans = IAwaitableThreadShared.New(new ScanSchedule());
+   volatile IndexedSources _current = IndexedSources.Empty;
 
    internal event Action? Changed;
 
@@ -27,39 +30,74 @@ sealed class FolderIndex : SourceIndex
    FolderIndex(SourceIndexConfig config)
    {
       _config = config;
-      var token = _lifetime.Token;
-      _scan = Task.Run(() => new FolderScan().Read(config, token), token);
-      _published = PublishAsync();
+      _stopping = _lifetime.Token;
+      // wip: After startup, only CatchUpAsync requests a scan. Automatic updates on file changes are still to come.
+      _ = RequestScan();
    }
 
-   async Task PublishAsync()
+   /// <summary>
+   /// Callers can share a pending scan. A scan already reading files might have passed the caller's edit.
+   /// </summary>
+   Task<IndexedSources> RequestScan() =>
+      _scans.Update(it => it.Pending ??= Task.Run(ScanAsync, _stopping));
+
+   async Task<IndexedSources> ScanAsync()
    {
-      await _scan.ConfigureAwait(false);
-      Changed?.Invoke();
+      await _scans.UpdateWhenAsync(it => !it.Running, it => it.Start(), _stopping).ConfigureAwait(false);
+      IndexedSources snapshot;
+      Action? notify;
+      try
+      {
+         var previous = _current;
+         snapshot = new FolderScan(previous).Read(_config, _stopping);
+         _stopping.ThrowIfCancellationRequested();
+         _current = snapshot;
+         notify = snapshot.MatchesSameReferencesAs(previous) ? null : Changed;
+      }
+      finally
+      {
+         _scans.Update(it => it.Running = false);
+      }
+
+      notify?.Invoke();
+      return snapshot;
+   }
+
+   sealed class ScanSchedule
+   {
+      public Task<IndexedSources>? Pending { get; set; }
+      public bool Running { get; set; }
+
+      public void Start()
+      {
+         Pending = null;
+         Running = true;
+      }
    }
 
    internal IndexedSources Current
    {
       get
       {
-         ObjectDisposedException.ThrowIf(_lifetime.IsCancellationRequested, this);
-         return _scan.IsCompletedSuccessfully ? _scan.Result : IndexedSources.Empty;
+         ObjectDisposedException.ThrowIf(_stopping.IsCancellationRequested, this);
+         return _current;
       }
    }
 
    public override IReadOnlyList<IndexingIssue> GetDiagnostics() => Current.Issues;
 
-   // wip: The first iteration indexes a stationary tree. Later edits need change tracking.
    public override async Task CatchUpAsync(CancellationToken cancellationToken = default)
    {
-      await _published.WaitAsync(cancellationToken).ConfigureAwait(false);
-      if (GetDiagnostics().FirstOrDefault() is { } issue)
+      ObjectDisposedException.ThrowIf(_stopping.IsCancellationRequested, this);
+      cancellationToken.ThrowIfCancellationRequested();
+      var snapshot = await RequestScan().WaitAsync(cancellationToken).ConfigureAwait(false);
+      if (snapshot.Issues.FirstOrDefault() is { } issue)
          throw new IOException($"Could not index {issue.Path}. {issue.Reason}");
    }
 
    public override ILinkContext ForDirectory(string workingDirectory, IReadOnlyDictionary<string, string>? variables = null)
    {
-      ObjectDisposedException.ThrowIf(_lifetime.IsCancellationRequested, this);
+      ObjectDisposedException.ThrowIf(_stopping.IsCancellationRequested, this);
       if (!Path.IsPathFullyQualified(workingDirectory))
          throw new ArgumentException("Expected an absolute working directory.", nameof(workingDirectory));
 
@@ -72,7 +110,7 @@ sealed class FolderIndex : SourceIndex
 
    public override void Dispose()
    {
-      if (_lifetime.IsCancellationRequested) return;
+      if (_stopping.IsCancellationRequested) return;
       _lifetime.Cancel();
       _lifetime.Dispose();
    }

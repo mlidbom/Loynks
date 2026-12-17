@@ -36,7 +36,7 @@ sealed class LinkContext(FolderIndex index, string directory, IReadOnlyDictionar
 
    string ExpandVariable(string reference)
    {
-      // wip: Only paths in the initial index resolve until background checks of external paths are added.
+      // wip: Only indexed paths resolve until background checks of external paths are added.
       if (reference is not ['%', ..]) return reference;
       var end = reference.IndexOf('%', 1, StringComparison.Ordinal);
       if (end < 2) return reference;
