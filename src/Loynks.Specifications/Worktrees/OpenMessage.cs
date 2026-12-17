@@ -11,13 +11,20 @@ sealed class OpenMessage(ILinkContext context, string text)
    public async Task<ILink[]> LinksAsync() =>
       (await _context.FindLinksAsync(_text)).Select(it => it.Link).ToArray();
 
-   public async Task<ILink[]> RefreshAfter(Action change, Func<bool> ready)
+   public Task<ILink[]> RefreshAfter(Action change, Func<bool> ready) =>
+      RefreshAfterAsync(() =>
+      {
+         change();
+         return Task.CompletedTask;
+      }, ready);
+
+   public async Task<ILink[]> RefreshAfterAsync(Func<Task> change, Func<bool> ready)
    {
       var refreshes = Channel.CreateBounded<bool>(1);
       _context.Changed += RequestRefresh;
       try
       {
-         change();
+         await change();
          using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
          do
          {

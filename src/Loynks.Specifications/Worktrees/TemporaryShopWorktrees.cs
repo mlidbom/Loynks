@@ -25,6 +25,15 @@ sealed class TemporaryShopWorktrees : IDisposable
 
    public async Task CreateAsync()
    {
+      var files = await CreateMainAsync();
+      await Git.Run(Main, "worktree", "add", "--quiet", "--detach", Linked);
+
+      foreach (var path in files.Where(it => it.StartsWith("Shop.Sales/", StringComparison.Ordinal)))
+         CopyTo(Linked, path);
+   }
+
+   public async Task<string[]> CreateMainAsync()
+   {
       var files = await Git.Run(IndexedShop.Folder, "ls-files", "-z", "--", ".");
       var paths = files.Split('\0', StringSplitOptions.RemoveEmptyEntries);
       foreach (var path in paths) CopyTo(Main, path);
@@ -34,17 +43,14 @@ sealed class TemporaryShopWorktrees : IDisposable
       await Git.Run(Main, "add", ".");
       await Git.Run(Main, "-c", "user.name=Shop", "-c", "user.email=shop@example.invalid",
                     "commit", "--quiet", "-m", "Set up Shop", "-m", "Leave Shop.Sales to its own repository.");
-      await Git.Run(Main, "worktree", "add", "--quiet", "--detach", Linked);
+      return paths;
+   }
 
-      foreach (var path in paths.Where(it => it.StartsWith("Shop.Sales/", StringComparison.Ordinal)))
-         CopyTo(Linked, path);
-
-      static void CopyTo(string worktree, string path)
-      {
-         var target = Path.Combine(worktree, path);
-         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-         File.Copy(IndexedShop.File(path), target);
-      }
+   static void CopyTo(string worktree, string path)
+   {
+      var target = Path.Combine(worktree, path);
+      Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+      File.Copy(IndexedShop.File(path), target);
    }
 
    public async Task MoveMethodInLinkedWorktree()

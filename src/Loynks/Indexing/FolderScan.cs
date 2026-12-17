@@ -42,7 +42,9 @@ sealed class FolderScan(IndexedSources previous, Dictionary<string, CSharpDeclar
    void ReadRoot(DirectoryInfo directory, CancellationToken cancellationToken)
    {
       using var checkout = Checkout.Containing(directory.FullName);
-      if (checkout != null) _checkouts.Add(checkout.Root);
+      // Git rules can come from an ancestor above the watched root. That ancestor
+      // must not widen a view's scope to include an independently watched sibling.
+      if (checkout != null) _checkouts.Add(directory.FullName);
       ReadDirectory(directory, checkout, cancellationToken);
    }
 

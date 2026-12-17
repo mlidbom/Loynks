@@ -7,11 +7,12 @@ internal sealed class Checkout : IDisposable
 {
    readonly Repository _repository;
    readonly Lazy<HashSet<string>> _tracked;
+   readonly string _root;
 
    Checkout(Repository repository)
    {
       _repository = repository;
-      Root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(repository.Info.WorkingDirectory));
+      _root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(repository.Info.WorkingDirectory));
       _tracked = new Lazy<HashSet<string>>(TrackedFilesAndFolders);
    }
 
@@ -29,8 +30,6 @@ internal sealed class Checkout : IDisposable
       }
       return tracked;
    }
-
-   public string Root { get; }
 
    public static Checkout? Containing(string directory)
    {
@@ -53,7 +52,7 @@ internal sealed class Checkout : IDisposable
       return _tracked.Value.Contains(relative) || !_repository.Ignore.IsPathIgnored(entry is DirectoryInfo ? relative + "/" : relative);
    }
 
-   string RelativePath(FileSystemInfo entry) => Path.GetRelativePath(Root, entry.FullName).Replace('\\', '/');
+   string RelativePath(FileSystemInfo entry) => Path.GetRelativePath(_root, entry.FullName).Replace('\\', '/');
 
    public void Dispose() => _repository.Dispose();
 }
