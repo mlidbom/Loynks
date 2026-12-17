@@ -6,7 +6,8 @@ namespace Loynks.Indexing;
 static partial class TextReferences
 {
    const string WebAddress = @"(?i:https?://)[^\s<>""'`]+";
-   const string PathOrReference = @"(?:(?:(?i:file:///)?[a-zA-Z]:|%\w+%|\$(?i:env:)?\w+|~)?[\\/]|(?:\.\.?[\\/])+)?(?:\.?\w+)(?:[\\/]\.?\w+|[.-]\w+)*";
+   const string PathOrReference = @"(?:(?:(?i:file:///)?[a-zA-Z]:|" + PathVariables.Pattern +
+                                  @"|~)?[\\/]|(?:\.\.?[\\/])+)?(?:\.?\w+)(?:[\\/]\.?\w+|[.-]\w+)*";
 
    [GeneratedRegex(WebAddress + "|" + PathOrReference)]
    private static partial Regex Candidates();

@@ -43,7 +43,10 @@ sealed class LinkContext(FolderIndex index, string? directory, IReadOnlyDictiona
    IEnumerable<Destination> Matches(IndexedSources snapshot, SearchScope? scope, string reference)
    {
       var position = PositionSuffix.Read(reference, out var path);
-      var matches = snapshot.Matches(_variables.Expand(path), scope, _index.ExternalFiles);
+      var expanded = _variables.Expand(path);
+      if (expanded == null) return [];
+      var matches = snapshot.Matches(expanded, scope, _index.ExternalFiles);
+      if (expanded != path) matches = matches.Where(it => it.Kind is LinkKind.File);
       return position == null ? matches : matches.Where(it => it.Kind is LinkKind.File)
                                                 .Select(it => it with { Position = position });
    }
