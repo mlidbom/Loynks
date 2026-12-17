@@ -18,7 +18,7 @@ sealed class FolderIndex : SourceIndex
    internal ExternalFiles ExternalFiles { get; }
 
    public static Task<SourceIndex> StartAsync(SourceIndexConfig config, CancellationToken cancellationToken) =>
-      Task.Run<SourceIndex>(() =>
+      Task.Run<SourceIndex>(async () =>
       {
          foreach (var folder in config.Folders)
          {
@@ -28,7 +28,19 @@ sealed class FolderIndex : SourceIndex
          }
 
          cancellationToken.ThrowIfCancellationRequested();
-         return new FolderIndex(config);
+         var index = new FolderIndex(config);
+         try
+         {
+            await index._watcher.StartAsync(config, paths => _ = index.RequestScan(paths), index._stopping).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            _ = index.RequestScan();
+            return index;
+         }
+         catch
+         {
+            index.Dispose();
+            throw;
+         }
       }, cancellationToken);
 
    FolderIndex(SourceIndexConfig config)
@@ -37,16 +49,6 @@ sealed class FolderIndex : SourceIndex
       _cache = new DeclarationCache(config);
       _stopping = _lifetime.Token;
       ExternalFiles = new ExternalFiles(Subscriptions, _stopping);
-      try
-      {
-         _watcher.Start(config, paths => _ = RequestScan(paths), () => _ = RequestScan(), _stopping);
-         _ = RequestScan();
-      }
-      catch
-      {
-         Dispose();
-         throw;
-      }
    }
 
    /// <summary>

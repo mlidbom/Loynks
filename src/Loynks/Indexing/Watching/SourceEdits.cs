@@ -19,6 +19,12 @@ sealed class SourceEdits
       foreach (var path in _paths)
       {
          cancellationToken.ThrowIfCancellationRequested();
+         // A watcher that lost notifications contributed its own root for reconciliation.
+         if (config.Folders.Any(it => it.FullPath.Equals(path, StringComparison.OrdinalIgnoreCase)))
+         {
+            folders.Include(path);
+            continue;
+         }
          var parent = Path.GetDirectoryName(path)!;
          var filename = Path.GetFileName(path);
          if (filename.Equals(".git", StringComparison.OrdinalIgnoreCase))

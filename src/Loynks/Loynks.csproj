@@ -4,6 +4,7 @@
         Loynks.Git. -->
    <PropertyGroup>
       <PackageId>Loynks</PackageId>
+      <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
       <Authors>Lidbom Solutions AB</Authors>
       <Description>Find links to files and C# declarations in text and resolve them against live Git worktrees and ordinary folders.</Description>
       <PackageReadmeFile>README.md</PackageReadmeFile>
