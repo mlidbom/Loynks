@@ -1,0 +1,12 @@
+{"mode":"startup","pass":1,"count":1,"ready":16.156,"first":7500.9993,"complete":7502.3833,"cpuMs":8203.125,"managed":80689744,"working":193343488}
+{"mode":"startup","pass":1,"count":2,"ready":21.2973,"first":10120.5745,"complete":10122.0388,"cpuMs":11984.375,"managed":119883672,"working":241655808}
+{"mode":"startup","pass":1,"count":3,"ready":23.7174,"first":10184.0961,"complete":10184.9478,"cpuMs":12546.875,"managed":133111608,"working":264642560}
+{"mode":"startup","pass":1,"count":4,"ready":17.4128,"first":9901.6546,"complete":9902.3413,"cpuMs":12140.625,"managed":144847424,"working":294465536}
+{"mode":"startup","pass":2,"count":2,"ready":15.5432,"first":7268.0326,"complete":7268.8749,"cpuMs":9296.875,"managed":120121104,"working":241741824}
+{"mode":"startup","pass":2,"count":3,"ready":15.409,"first":7851.2415,"complete":7852.3381,"cpuMs":9859.375,"managed":133059400,"working":258666496}
+{"mode":"startup","pass":2,"count":4,"ready":15.3547,"first":8122.1169,"complete":8122.6762,"cpuMs":10546.875,"managed":144953160,"working":291647488}
+{"mode":"startup","pass":2,"count":1,"ready":15.3629,"first":4456.6299,"complete":4457.7057,"cpuMs":5234.375,"managed":80636216,"working":186638336}
+{"mode":"startup","pass":3,"count":3,"ready":15.6877,"first":7314.5146,"complete":7315.2892,"cpuMs":9515.625,"managed":132992552,"working":260055040}
+{"mode":"startup","pass":3,"count":4,"ready":16.0967,"first":7645.7449,"complete":7646.9497,"cpuMs":9640.625,"managed":144823504,"working":293621760}
+{"mode":"startup","pass":3,"count":1,"ready":18.31,"first":5831.5346,"complete":5832.899,"cpuMs":6984.375,"managed":80714152,"working":186888192}
+{"mode":"startup","pass":3,"count":2,"ready":14.7494,"first":6764.0429,"complete":6764.8872,"cpuMs":8437.5,"managed":119826544,"working":239411200}
