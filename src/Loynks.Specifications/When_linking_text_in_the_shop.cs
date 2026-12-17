@@ -99,6 +99,19 @@ public abstract partial class When_linking_text_in_the_shop(IndexedShop shop, st
       [XF] public void none_of_them_link() => _spans.Must().BeEmpty();
    }
 
+   public class a_long_transcript_with_repeated_and_recased_references(IndexedShop shop)
+      : When_linking_text_in_the_shop(shop, string.Concat(Enumerable.Repeat(Message, 500)))
+   {
+      const string Message = "Order order Terms.md:2 terms.md:7\n";
+
+      [XF] public void each_occurrence_has_its_own_range_and_spelling() =>
+         _spans.Select(it => _text[it.Range]).Must().SequenceEqual(
+            Enumerable.Repeat(new[] { "Order", "Terms.md:2", "terms.md:7" }, 500).SelectMany(it => it));
+
+      [XF] public void a_later_position_does_not_change_the_first_link() =>
+         _spans[1].Link.Resolve().Select(it => it.Position).Distinct().Single().Must().Be(new FilePosition(2));
+   }
+
    public class the_fixture_and_its_build_outputs(IndexedShop shop)
       : When_linking_text_in_the_shop(shop, "Shop.slnx Shop.Sales.csproj Shop.Sales.AssemblyInfo.cs Shop.Sales.dll")
    {

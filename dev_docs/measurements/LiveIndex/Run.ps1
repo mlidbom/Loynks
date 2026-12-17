@@ -1,6 +1,6 @@
 param(
    [Parameter(Mandatory)][string]$Directory,
-   [Parameter(Mandatory)][ValidateSet("startup", "edits", "build")][string]$Mode,
+   [Parameter(Mandatory)][ValidateSet("startup", "edits", "transcript", "build")][string]$Mode,
    [int]$Passes = 3
 )
 $ErrorActionPreference = 'Stop'

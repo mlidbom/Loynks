@@ -39,6 +39,8 @@ for (var i = 0; i < roots.Length; i++)
 
 if (mode == "startup")
    Report(new { mode, pass, count, ready, first, complete, cpuMs, managed, working });
+else if (mode == "transcript")
+   await Transcript.MeasureAsync(context, roots[0], directory);
 else if (mode == "edits")
 {
    var link = (await context.FindLinksAsync(method)).Single().Link;

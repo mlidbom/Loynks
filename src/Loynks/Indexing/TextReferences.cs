@@ -18,6 +18,10 @@ static partial class TextReferences
                                               CancellationToken cancellationToken)
    {
       var links = new List<LinkSpan>();
+      // Repeated words share the work of resolving their kinds for this snapshot.
+      // Bound the dictionary even when the input consists entirely of distinct words.
+      const int capacity = 4096;
+      var known = text.Length > capacity ? new Dictionary<string, ILink?>(StringComparer.Ordinal) : null;
       foreach (var candidate in Candidates().EnumerateMatches(text))
       {
          cancellationToken.ThrowIfCancellationRequested();
@@ -76,11 +80,21 @@ static partial class TextReferences
       {
          var end = start + length;
          var suffix = PositionSuffix.LengthAt(text.AsSpan(end));
-         var link = suffix > 0 ? linkFor(text[start..(end + suffix)]) : null;
-         link ??= linkFor(text[start..end]);
+         var link = suffix > 0 ? Lookup(text.AsSpan(start, length + suffix)) : null;
+         link ??= Lookup(text.AsSpan(start, length));
          if (link == null) return false;
          links.Add(new LinkSpan(start..(start + link.Text.Length), link));
          return true;
+      }
+
+      ILink? Lookup(ReadOnlySpan<char> spelling)
+      {
+         if (known == null) return linkFor(spelling.ToString());
+         if (known.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(spelling, out var link)) return link;
+         var reference = spelling.ToString();
+         link = linkFor(reference);
+         if (known.Count < capacity) known.Add(reference, link);
+         return link;
       }
    }
 }
