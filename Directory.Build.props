@@ -12,5 +12,6 @@
            not checked: the code standards decide which members get one. -->
       <GenerateDocumentationFile>true</GenerateDocumentationFile>
       <NoWarn>$(NoWarn);CS1591</NoWarn>
+      <MinVerTagPrefix>v</MinVerTagPrefix>
    </PropertyGroup>
 </Project>

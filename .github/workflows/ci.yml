@@ -1,0 +1,16 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['.aigents/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    uses: ./.github/workflows/build-and-test.yml

@@ -2,9 +2,28 @@
    <!-- The library a GUI references: the links to files and C# symbols in a text, where each leads, and the files and C#
         symbols they are found among, in the folders it walks and watches. What git says about a folder, it asks
         Loynks.Git. -->
+   <PropertyGroup>
+      <PackageId>Loynks</PackageId>
+      <Authors>Lidbom Solutions AB</Authors>
+      <Description>Find links to files and C# declarations in text and resolve them against live Git worktrees and ordinary folders.</Description>
+      <PackageReadmeFile>README.md</PackageReadmeFile>
+      <PackageProjectUrl>https://github.com/mlidbom/Loynks</PackageProjectUrl>
+      <RepositoryUrl>https://github.com/mlidbom/Loynks</RepositoryUrl>
+      <PackageTags>csharp;git;worktrees;symbols;navigation</PackageTags>
+      <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);PackLoynksGit</TargetsForTfmSpecificBuildOutput>
+   </PropertyGroup>
    <ItemGroup>
+      <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+      <PackageReference Include="MinVer" PrivateAssets="all" />
       <PackageReference Include="Compze.Threading" />
       <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
-      <ProjectReference Include="..\Loynks.Git\Loynks.Git.csproj" />
+      <!-- Ship the Git reader in this package. Consumers still need LibGit2Sharp and its native assets. -->
+      <ProjectReference Include="..\Loynks.Git\Loynks.Git.csproj" PrivateAssets="all" />
+      <PackageReference Include="LibGit2Sharp" />
    </ItemGroup>
+   <Target Name="PackLoynksGit">
+      <ItemGroup>
+         <BuildOutputInPackage Include="$(TargetDir)Loynks.Git.dll;$(TargetDir)Loynks.Git.xml" />
+      </ItemGroup>
+   </Target>
 </Project>

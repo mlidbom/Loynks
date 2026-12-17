@@ -1,0 +1,58 @@
+name: Build, test and verify the package
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # MinVer reads the version from Git tags.
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Build the solution
+        run: dotnet build -maxCpuCount:8 -lowPriority Loynks.slnx -c Release -warnaserror
+
+      - name: Run the specifications
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          dotnet test -maxCpuCount:8 Loynks.slnx -c Release --no-build --logger trx
+          $results = Get-ChildItem -Path src/Loynks.Specifications/TestResults/*.trx
+          $passed = foreach ($result in $results) {
+            ([xml](Get-Content -Raw $result.FullName)).TestRun.ResultSummary.Counters.passed
+          }
+          if (($passed | Measure-Object -Sum).Sum -lt 1) { throw 'No Loynks specifications passed.' }
+
+      - name: Pack Loynks
+        run: dotnet pack -maxCpuCount:8 -lowPriority src/Loynks/Loynks.csproj -c Release --no-build --output packages
+
+      - name: Restore and run an isolated consumer
+        run: ./.github/scripts/Test-Package.ps1 -PackageDirectory packages
+
+      - name: Check the release commit, package version and changelog
+        if: github.ref_type == 'tag'
+        run: ./.github/scripts/Write-ReleaseNotes.ps1 -Tag $env:GITHUB_REF_NAME -PackageDirectory packages
+
+      - uses: actions/upload-artifact@v7
+        if: github.ref_type == 'tag'
+        with:
+          name: packages
+          path: packages/*.nupkg
+          if-no-files-found: error
+          compression-level: 0
+
+      - uses: actions/upload-artifact@v7
+        if: github.ref_type == 'tag'
+        with:
+          name: release-notes
+          path: release-notes.md
+          if-no-files-found: error

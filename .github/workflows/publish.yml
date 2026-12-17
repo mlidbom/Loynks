@@ -1,0 +1,67 @@
+name: Publish Loynks
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-loynks
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    uses: ./.github/workflows/build-and-test.yml
+
+  shared-feed:
+    needs: verify
+    uses: mlidbom/nuget-feed/.github/workflows/publish.yml@7f030ef9cdb0cb28e14c2392f334aa8098c42aaf
+    with:
+      artifact: packages
+    secrets:
+      deploy-key: ${{ secrets.NUGET_FEED_DEPLOY_KEY }}
+
+  verify-published:
+    needs: shared-feed
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '11.0.x'
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: packages
+      - name: Verify the published bytes and run a clean consumer
+        run: ./.github/scripts/Test-Package.ps1 -PackageDirectory packages -Published
+
+  github-release:
+    needs: verify-published
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: release
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-notes
+          path: release
+      - name: Create the release from the tested artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          flags=()
+          if [[ "$version" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" release/*.nupkg \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "$version" \
+            --notes-file release/release-notes.md "${flags[@]}"
