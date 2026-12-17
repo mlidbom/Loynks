@@ -32,7 +32,11 @@ public abstract class When_one_index_covers_two_shop_worktrees(ShopWorktrees sho
             _purchases, new FilePosition(7, 16), PurchasingSave + "()"));
 
       [XF] public void the_ignored_folder_without_a_repository_contributes_no_links() =>
-         _links.Select(it => it.Link.Text).Must().SequenceEqual([PurchasingSave, "Purchases.cs", "Order"]);
+         _links.Select(it => it.Link.Text).Must().SequenceEqual([PurchasingSave, "Purchases.cs", "Shop", "Order"]);
+
+      [XF] public void the_outer_namespace_in_the_fallback_has_no_sales_destinations() =>
+         LinkFor("Shop").Resolve().Select(it => Path.GetDirectoryName(it.FilePath)).Distinct().Single()
+            .Must().Be(Path.GetDirectoryName(_purchases));
 
       [XF] public void the_unmatched_sales_reference_falls_back_to_the_local_purchasing_class() =>
          OnlyDestinationOf("Order").FilePath.Must().Be(_purchases);
@@ -70,8 +74,13 @@ public abstract class When_one_index_covers_two_shop_worktrees(ShopWorktrees sho
    public class from_inside_the_nested_repository(ShopWorktrees shop)
       : When_one_index_covers_two_shop_worktrees(shop, shop.Nested)
    {
-      [XF] public void only_the_nested_files_and_classes_link() =>
-         _links.Select(it => it.Link.Text).Must().SequenceEqual(["Order", "Save", "Orders.cs", "Shop.Sales.Order", "When.cs", "When"]);
+      readonly string _sales = shop.Nested;
+
+      [XF] public void only_the_nested_files_and_symbols_link() =>
+         _links.Select(it => it.Link.Text).Must().SequenceEqual(["Shop", "Order", "Save", "Orders.cs", "Shop.Sales.Order", "When.cs", "When"]);
+
+      [XF] public void the_outer_namespace_in_the_fallback_has_no_purchasing_destinations() =>
+         LinkFor("Shop").Resolve().Select(it => Path.GetDirectoryName(it.FilePath)).Distinct().Single().Must().Be(_sales);
 
       [XF] public void the_parent_file_is_out_of_scope() => _context.Resolve("Purchases.cs").Must().BeEmpty();
       [XF] public void the_parent_property_is_out_of_scope() => _context.Resolve("IsSaved").Must().BeEmpty();

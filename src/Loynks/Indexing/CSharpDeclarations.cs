@@ -58,15 +58,20 @@ sealed class CSharpDeclarations
             switch (member)
             {
                case BaseNamespaceDeclarationSyntax ns:
-                  ReadMembers(ns.Members, prefix + NamespaceOf(ns) + ".");
+                  ReadMembers(ns.Members, ReadNamespace(ns.Name, prefix));
                   break;
                case ExtensionBlockDeclarationSyntax block:
                   ReadMembers(block.Members, prefix);
                   break;
                case TypeDeclarationSyntax type:
-                  if (type is ClassDeclarationSyntax)
-                     Add(type.Identifier, prefix, new LinkKind.Symbol.Type.Class());
+                  Add(type.Identifier, prefix, KindOf(type));
                   ReadMembers(type.Members, prefix + type.Identifier.ValueText + ".");
+                  break;
+               case EnumDeclarationSyntax enumeration:
+                  Add(enumeration.Identifier, prefix, new LinkKind.Symbol.Type.Enum());
+                  break;
+               case DelegateDeclarationSyntax callback:
+                  Add(callback.Identifier, prefix, new LinkKind.Symbol.Type.Delegate());
                   break;
                case MethodDeclarationSyntax method:
                   Add(method.Identifier, prefix, new LinkKind.Symbol.Member.Method(), ParametersOf(method));
@@ -76,6 +81,16 @@ sealed class CSharpDeclarations
                   break;
             }
          }
+      }
+
+      string ReadNamespace(NameSyntax name, string prefix)
+      {
+         foreach (var identifier in name.DescendantTokens().Where(it => it.IsKind(SyntaxKind.IdentifierToken)))
+         {
+            Add(identifier, prefix, new LinkKind.Namespace());
+            prefix += identifier.ValueText + ".";
+         }
+         return prefix;
       }
 
       void Add(SyntaxToken identifier, string prefix, LinkKind kind, string parameters = "")
@@ -88,8 +103,16 @@ sealed class CSharpDeclarations
       }
    }
 
-   static string NamespaceOf(BaseNamespaceDeclarationSyntax ns) =>
-      string.Join('.', ns.Name.DescendantTokens().Where(it => it.IsKind(SyntaxKind.IdentifierToken)).Select(it => it.ValueText));
+   static LinkKind.Symbol.Type KindOf(TypeDeclarationSyntax type) => type.Kind() switch
+   {
+      SyntaxKind.ClassDeclaration => new LinkKind.Symbol.Type.Class(),
+      SyntaxKind.StructDeclaration => new LinkKind.Symbol.Type.Struct(),
+      SyntaxKind.InterfaceDeclaration => new LinkKind.Symbol.Type.Interface(),
+      SyntaxKind.RecordDeclaration => new LinkKind.Symbol.Type.RecordClass(),
+      SyntaxKind.RecordStructDeclaration => new LinkKind.Symbol.Type.RecordStruct(),
+      SyntaxKind.UnionDeclaration => new LinkKind.Symbol.Type.Union(),
+      _ => throw new InvalidOperationException($"Unexpected C# type declaration {type.Kind()}.")
+   };
 
    static string ParametersOf(MethodDeclarationSyntax method)
    {

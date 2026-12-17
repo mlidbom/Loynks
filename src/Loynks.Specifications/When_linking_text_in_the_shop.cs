@@ -102,7 +102,14 @@ public abstract partial class When_linking_text_in_the_shop(IndexedShop shop, st
    public class the_fixture_and_its_build_outputs(IndexedShop shop)
       : When_linking_text_in_the_shop(shop, "Shop.slnx Shop.Sales.csproj Shop.Sales.AssemblyInfo.cs Shop.Sales.dll")
    {
-      [XF] public void only_the_solution_and_csproj_link() =>
-         _spans.Select(it => it.Link.Text).Must().SequenceEqual(["Shop.slnx", "Shop.Sales.csproj"]);
+      [XF] public void only_the_solution_and_csproj_link_as_files() =>
+         _spans.Where(it => it.Link.Kinds.Contains(new LinkKind.File())).Select(it => it.Link.Text)
+            .Must().SequenceEqual(["Shop.slnx", "Shop.Sales.csproj"]);
+
+      [XF] public void the_ignored_build_outputs_fall_back_to_the_matching_namespace_words() =>
+         _spans.Skip(2).Select(it => it.Link.Text).Must().SequenceEqual(["Shop", "Sales", "Shop", "Sales"]);
+
+      [XF] public void those_words_are_only_namespace_links() =>
+         _spans.Skip(2).SelectMany(it => it.Link.Kinds).Distinct().Single().Must().BeExactType<LinkKind.Namespace>();
    }
 }
