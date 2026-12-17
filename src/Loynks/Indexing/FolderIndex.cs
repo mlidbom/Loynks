@@ -1,4 +1,5 @@
 using Compze.Threading.ResourceAccess;
+using Loynks.Indexing.Watching;
 
 namespace Loynks.Indexing;
 
@@ -8,10 +9,11 @@ sealed class FolderIndex : SourceIndex
    readonly SourceIndexConfig _config;
    readonly CancellationTokenSource _lifetime = new();
    readonly CancellationToken _stopping;
+   readonly CSharpFileWatcher _watcher = new();
    readonly IAwaitableThreadShared<ScanSchedule> _scans = IAwaitableThreadShared.New(new ScanSchedule());
    volatile IndexedSources _current = IndexedSources.Empty;
 
-   internal event Action? Changed;
+   internal LinkSubscriptions Subscriptions { get; } = new();
 
    public static Task<SourceIndex> StartAsync(SourceIndexConfig config, CancellationToken cancellationToken) =>
       Task.Run<SourceIndex>(() =>
@@ -31,28 +33,49 @@ sealed class FolderIndex : SourceIndex
    {
       _config = config;
       _stopping = _lifetime.Token;
-      // wip: After startup, only CatchUpAsync requests a scan. Automatic updates on file changes are still to come.
-      _ = RequestScan();
+      try
+      {
+         _watcher.Start(config, IsIndexed, paths => _ = RequestScan(paths), () => _ = RequestScan(), _stopping);
+         _ = RequestScan();
+      }
+      catch
+      {
+         Dispose();
+         throw;
+      }
+   }
+
+   // wip: Edits to known C# paths update automatically. Changes to the set of paths still require a folder scan.
+   bool IsIndexed(string path)
+   {
+      var snapshot = _current;
+      return snapshot == IndexedSources.Empty || snapshot.Sources.At(path) != null;
    }
 
    /// <summary>
    /// Callers can share a pending scan. A scan already reading files might have passed the caller's edit.
    /// </summary>
-   Task<IndexedSources> RequestScan() =>
-      _scans.Update(it => it.Pending ??= Task.Run(ScanAsync, _stopping));
+   Task<IndexedSources> RequestScan(IReadOnlySet<string>? editedPaths = null) =>
+      _scans.Update(it =>
+      {
+         it.Include(editedPaths);
+         return it.Pending ??= Task.Run(ScanAsync, _stopping);
+      });
 
    async Task<IndexedSources> ScanAsync()
    {
-      await _scans.UpdateWhenAsync(it => !it.Running, it => it.Start(), _stopping).ConfigureAwait(false);
+      var edits = await _scans.UpdateWhenAsync(it => !it.Running, it => it.Start(), _stopping).ConfigureAwait(false);
       IndexedSources snapshot;
       Action? notify;
       try
       {
          var previous = _current;
-         snapshot = new FolderScan(previous).Read(_config, _stopping);
+         snapshot = edits == null
+            ? new FolderScan(previous).Read(_config, _stopping)
+            : await edits.ApplyAsync(previous, _stopping).ConfigureAwait(false);
          _stopping.ThrowIfCancellationRequested();
          _current = snapshot;
-         notify = snapshot.MatchesSameReferencesAs(previous) ? null : Changed;
+         notify = Subscriptions.ForChanges(previous, snapshot, edits?.Paths);
       }
       finally
       {
@@ -67,11 +90,21 @@ sealed class FolderIndex : SourceIndex
    {
       public Task<IndexedSources>? Pending { get; set; }
       public bool Running { get; set; }
+      SourceEdits? _edits = new();
 
-      public void Start()
+      public void Include(IReadOnlySet<string>? paths)
+      {
+         if (paths == null) _edits = null;
+         else _edits?.Include(paths);
+      }
+
+      public SourceEdits? Start()
       {
          Pending = null;
          Running = true;
+         var edits = _edits;
+         _edits = new SourceEdits();
+         return edits;
       }
    }
 
@@ -112,6 +145,7 @@ sealed class FolderIndex : SourceIndex
    {
       if (_stopping.IsCancellationRequested) return;
       _lifetime.Cancel();
+      _watcher.Dispose();
       _lifetime.Dispose();
    }
 }

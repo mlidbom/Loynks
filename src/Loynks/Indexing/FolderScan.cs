@@ -9,14 +9,14 @@ sealed class FolderScan(IndexedSources previous)
    readonly HashSet<string> _visited = new(StringComparer.OrdinalIgnoreCase);
    readonly HashSet<string> _checkouts = new(StringComparer.OrdinalIgnoreCase);
    readonly List<IndexingIssue> _issues = [];
-   readonly SourceFiles _files = new();
+   readonly SourceFiles.Builder _files = new(previous.Sources);
 
    public IndexedSources Read(SourceIndexConfig config, CancellationToken cancellationToken)
    {
       foreach (var folder in config.Folders)
          ReadRoot(new DirectoryInfo(folder.FullPath), cancellationToken);
 
-      return _previous.UpdatedWith(_files, _checkouts, _issues.AsReadOnly());
+      return _previous.UpdatedWith(_files.Build(), _checkouts, _issues.AsReadOnly());
    }
 
    void ReadRoot(DirectoryInfo directory, CancellationToken cancellationToken)
@@ -58,7 +58,7 @@ sealed class FolderScan(IndexedSources previous)
    {
       try
       {
-         _files.Read(file, _previous.Sources, cancellationToken);
+         _files.Read(file, cancellationToken);
       }
       catch (Exception error) when (error is IOException or UnauthorizedAccessException)
       {

@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -11,8 +12,29 @@ sealed class CSharpDeclarations
    readonly record struct Declaration(string Fname, LinkKind Kind, FilePosition Position, string Signature);
    readonly List<Declaration> _declarations = [];
 
+   public IEnumerable<string> Fnames => _declarations.Select(it => it.Fname);
+
    public static CSharpDeclarations Empty { get; } = new();
    CSharpDeclarations() {}
+
+   public string? ContentHash { get; }
+
+   public static CSharpDeclarations Read(string path, Func<string, CSharpDeclarations?> reuse, CancellationToken cancellationToken)
+   {
+      var bytes = ReadBytes(path);
+      var hash = Convert.ToHexString(SHA256.HashData(bytes));
+      if (reuse(hash) is { } known) return known;
+      using var reader = new StreamReader(new MemoryStream(bytes, writable: false));
+      return new CSharpDeclarations(hash, reader.ReadToEnd(), cancellationToken);
+   }
+
+   static byte[] ReadBytes(string path)
+   {
+      using var file = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+      var bytes = GC.AllocateUninitializedArray<byte>(checked((int)file.Length));
+      file.ReadExactly(bytes);
+      return bytes;
+   }
 
    public IEnumerable<DeclaredSymbol> In(string file) =>
       _declarations.Select(it => new DeclaredSymbol(it.Fname, new Destination(it.Kind, file, it.Position, it.Signature)));
@@ -22,12 +44,13 @@ sealed class CSharpDeclarations
 
    IEnumerable<(string, LinkKind)> References => _declarations.Select(it => (it.Fname, it.Kind));
 
-   public CSharpDeclarations(string source, CancellationToken cancellationToken)
+   CSharpDeclarations(string hash, string source, CancellationToken cancellationToken)
    {
+      ContentHash = hash;
       var root = ParseAllBranches(source, cancellationToken);
-      Read(root.Members, "");
+      ReadMembers(root.Members, "");
 
-      void Read(SyntaxList<MemberDeclarationSyntax> members, string prefix)
+      void ReadMembers(SyntaxList<MemberDeclarationSyntax> members, string prefix)
       {
          foreach (var member in members)
          {
@@ -35,15 +58,15 @@ sealed class CSharpDeclarations
             switch (member)
             {
                case BaseNamespaceDeclarationSyntax ns:
-                  Read(ns.Members, prefix + NamespaceOf(ns) + ".");
+                  ReadMembers(ns.Members, prefix + NamespaceOf(ns) + ".");
                   break;
                case ExtensionBlockDeclarationSyntax block:
-                  Read(block.Members, prefix);
+                  ReadMembers(block.Members, prefix);
                   break;
                case TypeDeclarationSyntax type:
                   if (type is ClassDeclarationSyntax)
                      Add(type.Identifier, prefix, new LinkKind.Symbol.Type.Class());
-                  Read(type.Members, prefix + type.Identifier.ValueText + ".");
+                  ReadMembers(type.Members, prefix + type.Identifier.ValueText + ".");
                   break;
                case MethodDeclarationSyntax method:
                   Add(method.Identifier, prefix, new LinkKind.Symbol.Member.Method(), ParametersOf(method));

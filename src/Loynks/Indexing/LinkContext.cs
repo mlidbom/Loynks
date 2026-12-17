@@ -3,25 +3,25 @@ namespace Loynks.Indexing;
 sealed class LinkContext(FolderIndex index, string directory, IReadOnlyDictionary<string, string>? variables) : ILinkContext
 {
    readonly FolderIndex _index = index;
-   readonly string _directory = directory;
+   internal string WorkingDirectory { get; } = directory;
    readonly Dictionary<string, string> _variables = variables == null ? [] : new(variables, StringComparer.OrdinalIgnoreCase);
 
    public event Action Changed
    {
-      add => _index.Changed += value;
-      remove => _index.Changed -= value;
+      add => _index.Subscriptions.Add(this, value);
+      remove => _index.Subscriptions.Remove(this, value);
    }
 
    public IReadOnlyList<Destination> Resolve(string reference)
    {
       var snapshot = _index.Current;
-      return Matches(snapshot, snapshot.ScopeOf(_directory), reference).ToArray();
+      return Matches(snapshot, snapshot.ScopeOf(WorkingDirectory), reference).ToArray();
    }
 
    public ValueTask<IReadOnlyList<LinkSpan>> FindLinksAsync(string text, CancellationToken cancellationToken = default)
    {
       var snapshot = _index.Current;
-      var scope = snapshot.ScopeOf(_directory);
+      var scope = snapshot.ScopeOf(WorkingDirectory);
       return new(Task.Run(() => TextReferences.Find(text, LinkFor, cancellationToken), cancellationToken));
 
       ILink? LinkFor(string reference)
@@ -32,7 +32,7 @@ sealed class LinkContext(FolderIndex index, string directory, IReadOnlyDictionar
    }
 
    IEnumerable<Destination> Matches(IndexedSources snapshot, string scope, string reference) =>
-      snapshot.Matches(ExpandVariable(reference), _directory, scope);
+      snapshot.Matches(ExpandVariable(reference), WorkingDirectory, scope);
 
    string ExpandVariable(string reference)
    {
