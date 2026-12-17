@@ -2,9 +2,18 @@
 
 ## [Unreleased]
 
+## [0.2.1-alpha] - 2026-12-17
+
+This preview keeps the public API and declaration cache format from 0.2.0-alpha.
+Install `Loynks` from the [shared feed](https://nuget.deskmancer.com/index.json).
+
 ### Changed
 
-- Share C# declarations and their lookup keys across worktree copies. Text scans read the link kinds directly. Resolving a symbol creates its destinations on demand, reducing startup pauses at the cost of more allocation for large pickers.
+- Share C# declarations and their lookup keys across worktree copies. Text scans read link kinds directly.
+- Create symbol destinations on demand. This reduces startup pauses at the cost of more allocation when opening large pickers.
+
+In four paired cached starts of an Avalonia window, the median longest UI timer gap fell from
+201 ms to 87 ms. See the [measurements and trade-offs](https://github.com/mlidbom/Loynks/blob/v0.2.1-alpha/dev_docs/measurements/StartupPauses/README.md).
 
 ## [0.2.0-alpha] - 2026-12-17
 
