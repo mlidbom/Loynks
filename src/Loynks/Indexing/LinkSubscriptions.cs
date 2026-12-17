@@ -31,8 +31,7 @@ sealed class LinkSubscriptions
       Action? notify = null;
       foreach (var (context, handler) in _handlers.Locked(it => it.ToArray()))
       {
-         var scope = after.ScopeOf(context.WorkingDirectory);
-         if (changed == null || changed.Any(path => IndexedSources.ContainsPath(scope, path))) notify += handler;
+         if (changed == null || context.ScopeIn(after) is { } scope && changed.Any(scope.Contains)) notify += handler;
       }
       return notify;
    }

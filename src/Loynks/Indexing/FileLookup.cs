@@ -45,23 +45,29 @@ sealed class FileLookup
    public IEnumerable<Destination> this[string filename] => _groups.GetValueOrDefault(filename, []);
 
    /// <summary>Only a path rooted explicitly or containing a dot segment is anchored to a single location.</summary>
-   public IEnumerable<Destination> MatchingPath(string reference, string directory, string scope, ExternalFiles externalFiles)
+   public IEnumerable<Destination> MatchingPath(string reference, SearchScope? scope, ExternalFiles externalFiles)
    {
       if (reference is ['/' or '\\', '/' or '\\', ..] || reference.Contains('\0', StringComparison.Ordinal)) yield break;
       var files = this[Path.GetFileName(reference)];
       var relative = reference.Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar);
-      if (!Path.IsPathRooted(relative) && !relative.Split(Path.DirectorySeparatorChar).Any(part => part is "." or ".."))
+      if (scope is { } search && !Path.IsPathRooted(relative) && !relative.Split(Path.DirectorySeparatorChar).Any(part => part is "." or ".."))
       {
          var suffix = Path.DirectorySeparatorChar + relative;
          foreach (var file in files)
-            if (file.FilePath.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) && IndexedSources.ContainsPath(scope, file.FilePath))
+            if (file.FilePath.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) && search.Contains(file.FilePath))
                yield return file;
          yield break;
       }
 
       var absolute = Path.IsPathFullyQualified(reference);
-      var path = Path.GetFullPath(reference, directory);
-      if (!absolute && !IndexedSources.ContainsPath(scope, path)) yield break;
+      string path;
+      if (absolute) path = Path.GetFullPath(reference);
+      else
+      {
+         if (scope is not { } anchored) yield break;
+         path = Path.GetFullPath(reference, anchored.Directory);
+         if (!anchored.Contains(path)) yield break;
+      }
       var found = false;
       foreach (var file in files)
       {

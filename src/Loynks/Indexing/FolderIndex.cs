@@ -151,6 +151,12 @@ sealed class FolderIndex : SourceIndex
       return new LinkContext(this, directory, variables);
    }
 
+   public override ILinkContext ForAbsolutePaths(IReadOnlyDictionary<string, string>? variables = null)
+   {
+      ObjectDisposedException.ThrowIf(_stopping.IsCancellationRequested, this);
+      return new LinkContext(this, null, variables);
+   }
+
    public override void Dispose()
    {
       if (_stopping.IsCancellationRequested) return;

@@ -100,6 +100,13 @@ public abstract class SourceIndex : IDisposable
       string workingDirectory,
       IReadOnlyDictionary<string, string>? variables = null);
 
+   /// <summary>
+   /// Links only absolute local paths, including paths starting with a variable such as <c>%TEMP%</c>.
+   /// Use this when the message has no known working directory. An index with no watched roots
+   /// can serve these messages and <see cref="CatchUpAsync"/> includes their file checks.
+   /// </summary>
+   public abstract ILinkContext ForAbsolutePaths(IReadOnlyDictionary<string, string>? variables = null);
+
    /// <summary>Stops watching and ends the lifetime of all contexts and links from this index.</summary>
    public abstract void Dispose();
 }

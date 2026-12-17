@@ -1,7 +1,8 @@
 namespace Loynks;
 
 /// <summary>
-/// Interprets references in one working directory. File paths ignore case. C# namespaces,
+/// Interprets references in a working directory, or only absolute paths with
+/// <see cref="SourceIndex.ForAbsolutePaths"/>. File paths ignore case. C# namespaces,
 /// types and members match case exactly, including ordinary words such as <c>When</c>.
 /// Declarations in every <c>#if</c>, <c>#elif</c> and <c>#else</c> branch count,
 /// regardless of the active build configuration.

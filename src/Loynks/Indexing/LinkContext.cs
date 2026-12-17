@@ -1,9 +1,9 @@
 namespace Loynks.Indexing;
 
-sealed class LinkContext(FolderIndex index, string directory, IReadOnlyDictionary<string, string>? variables) : ILinkContext
+sealed class LinkContext(FolderIndex index, string? directory, IReadOnlyDictionary<string, string>? variables) : ILinkContext
 {
    readonly FolderIndex _index = index;
-   internal string WorkingDirectory { get; } = directory;
+   readonly string? _directory = directory;
    readonly PathVariables _variables = new(variables);
 
    public event Action Changed
@@ -15,19 +15,19 @@ sealed class LinkContext(FolderIndex index, string directory, IReadOnlyDictionar
    public IReadOnlyList<Destination> Resolve(string reference)
    {
       var snapshot = _index.Current;
-      return Matches(snapshot, snapshot.ScopeOf(WorkingDirectory), reference).ToArray();
+      return Matches(snapshot, ScopeIn(snapshot), reference).ToArray();
    }
 
    public IReadOnlyList<Destination> TypesInNamespace(string reference)
    {
       var snapshot = _index.Current;
-      return snapshot.TypesInNamespace(reference, snapshot.ScopeOf(WorkingDirectory));
+      return ScopeIn(snapshot) is { } scope ? snapshot.TypesInNamespace(reference, scope.Root) : [];
    }
 
    public ValueTask<IReadOnlyList<LinkSpan>> FindLinksAsync(string text, CancellationToken cancellationToken = default)
    {
       var snapshot = _index.Current;
-      var scope = snapshot.ScopeOf(WorkingDirectory);
+      var scope = ScopeIn(snapshot);
       return new(Task.Run(() => TextReferences.Find(text, LinkFor, snapshot, cancellationToken), cancellationToken));
 
       ILink? LinkFor(string reference)
@@ -37,10 +37,13 @@ sealed class LinkContext(FolderIndex index, string directory, IReadOnlyDictionar
       }
    }
 
-   IEnumerable<Destination> Matches(IndexedSources snapshot, string scope, string reference)
+   internal SearchScope? ScopeIn(IndexedSources snapshot) =>
+      _directory == null ? null : new SearchScope(_directory, snapshot.ScopeOf(_directory));
+
+   IEnumerable<Destination> Matches(IndexedSources snapshot, SearchScope? scope, string reference)
    {
       var position = PositionSuffix.Read(reference, out var path);
-      var matches = snapshot.Matches(_variables.Expand(path), WorkingDirectory, scope, _index.ExternalFiles);
+      var matches = snapshot.Matches(_variables.Expand(path), scope, _index.ExternalFiles);
       return position == null ? matches : matches.Where(it => it.Kind is LinkKind.File)
                                                 .Select(it => it with { Position = position });
    }
