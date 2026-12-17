@@ -1,17 +1,33 @@
 namespace Loynks.Indexing;
 
 /// <summary>Expands a leading path variable using the environment of the view that owns the text.</summary>
-sealed class PathVariables(IReadOnlyDictionary<string, string>? variables)
+sealed class PathVariables
 {
    public const string Pattern = @"%\w+%|\$\{\w+\}|\$(?i:env:)?\w+";
-   readonly Dictionary<string, string> _variables = variables == null ? [] : new(variables, StringComparer.OrdinalIgnoreCase);
+   public readonly record struct Expansion(string[] Paths, VariableResolution Resolution = VariableResolution.AllMatches);
+   readonly Dictionary<string, Expansion> _variables;
 
-   public string? Expand(string reference)
+   public PathVariables(IReadOnlyDictionary<string, string>? variables)
+   {
+      _variables = new(StringComparer.OrdinalIgnoreCase);
+      if (variables != null)
+         foreach (var (key, value) in variables) _variables.Add(key, new Expansion([value]));
+   }
+
+   PathVariables(Dictionary<string, Expansion> variables) => _variables = variables;
+
+   public PathVariables WithVariable(string key, IEnumerable<string> values, VariableResolution resolution) =>
+      new(new Dictionary<string, Expansion>(_variables, StringComparer.OrdinalIgnoreCase)
+      {
+         [key] = new Expansion(values.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(), resolution)
+      });
+
+   public Expansion? Expand(string reference)
    {
       if (reference.StartsWith("file:///", StringComparison.OrdinalIgnoreCase))
-         return Uri.UnescapeDataString(reference[8..]);
+         return new Expansion([Uri.UnescapeDataString(reference[8..])]);
       if (reference is ['/', var drive, '/', ..] && char.IsAsciiLetter(drive))
-         return drive + ":" + reference[2..];
+         return new Expansion([drive + ":" + reference[2..]]);
       if (reference.StartsWith("/tmp/", StringComparison.Ordinal)) return FromVariable("TEMP", 4);
       if (reference is ['~', '/' or '\\', ..]) return FromVariable("HOME", 1);
 
@@ -29,17 +45,19 @@ sealed class PathVariables(IReadOnlyDictionary<string, string>? variables)
             return FromVariable(reference[2..(end - 1)], end);
          if (end > start) return FromVariable(reference[start..end], end);
       }
-      return reference;
+      return null;
 
-      string? FromVariable(string key, int end)
+      Expansion FromVariable(string key, int end)
       {
-         var value = _variables.GetValueOrDefault(key) ?? Environment.GetEnvironmentVariable(key);
+         if (_variables.TryGetValue(key, out var supplied))
+            return new Expansion(supplied.Paths.Select(folder => folder + reference[end..]).ToArray(), supplied.Resolution);
+         var value = Environment.GetEnvironmentVariable(key);
          if (key == "HOME" && value == null) value = Environment.GetEnvironmentVariable("USERPROFILE");
-         if (value != null) return value + reference[end..];
+         if (value != null) return new Expansion([value + reference[end..]]);
          // A script-local variable can leave a useful checkout suffix. Never turn it
          // into an absolute path or guess a value outside the supplied search scope.
          var suffix = reference[(end + 1)..];
-         return Path.IsPathRooted(suffix) ? null : suffix;
+         return new Expansion(Path.IsPathRooted(suffix) ? [] : [suffix]);
       }
    }
 }

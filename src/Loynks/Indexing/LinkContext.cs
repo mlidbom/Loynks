@@ -1,10 +1,17 @@
 namespace Loynks.Indexing;
 
-sealed class LinkContext(ILinkSource index, string? directory, IReadOnlyDictionary<string, string>? variables) : ILinkContext
+sealed class LinkContext(ILinkSource index, string? directory, PathVariables variables) : ILinkContext
 {
    readonly ILinkSource _index = index;
    readonly string? _directory = directory;
-   readonly PathVariables _variables = new(variables);
+   readonly PathVariables _variables = variables;
+
+   public LinkContext(ILinkSource index, string? directory, IReadOnlyDictionary<string, string>? variables)
+      : this(index, directory, new PathVariables(variables)) {}
+
+   public ILinkContext WithVariable(string variable, IEnumerable<string> values,
+                                    VariableResolution resolution = VariableResolution.AllMatches) =>
+      new LinkContext(_index, _directory, _variables.WithVariable(variable, values, resolution));
 
    public event Action Changed
    {
@@ -47,12 +54,20 @@ sealed class LinkContext(ILinkSource index, string? directory, IReadOnlyDictiona
    IEnumerable<Destination> Matches(IndexedSources snapshot, SearchScope? scope, string reference)
    {
       var position = PositionSuffix.Read(reference, out var path);
-      var expanded = _variables.Expand(path);
-      if (expanded == null) return [];
-      var matches = snapshot.Matches(expanded, scope, _index.ExternalFiles);
-      if (expanded != path) matches = matches.Where(it => it.Kind is LinkKind.File);
+      var matches = _variables.Expand(path) is { } expansion
+         ? ExpandedFiles(expansion, snapshot, scope)
+         : snapshot.Matches(path, scope, _index.ExternalFiles);
       return position == null ? matches : matches.Where(it => it.Kind is LinkKind.File)
                                                 .Select(it => it with { Position = position });
+   }
+
+   IEnumerable<Destination> ExpandedFiles(PathVariables.Expansion expansion, IndexedSources snapshot, SearchScope? scope)
+   {
+      // Request every candidate before returning. Catch-up must cover the fallback even
+      // if the first file still existed when the client last asked.
+      var files = expansion.Paths.SelectMany(path => snapshot.Matches(path, scope, _index.ExternalFiles))
+                           .Where(it => it.Kind is LinkKind.File).Distinct().ToArray();
+      return expansion.Resolution == VariableResolution.FirstExisting ? files.Take(1) : files;
    }
 
    sealed class Link(ILinkContext context, string text, IReadOnlyList<LinkKind> kinds) : ILink

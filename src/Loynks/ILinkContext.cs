@@ -18,6 +18,14 @@ namespace Loynks;
 public interface ILinkContext
 {
    /// <summary>
+   /// Returns a new context with a copy of the possible folder values for a path variable.
+   /// Use the key alone, such as <c>TEMP</c>. It also supplies the folder for <c>/tmp/</c>.
+   /// Call again for a different key to keep both overrides.
+   /// </summary>
+   ILinkContext WithVariable(string variable, IEnumerable<string> values,
+                             VariableResolution resolution = VariableResolution.AllMatches);
+
+   /// <summary>
    /// Finds references with at least one known destination. Returns non-overlapping spans
    /// in display order. Loynks runs the entire text scan on a background worker.
    /// </summary>
