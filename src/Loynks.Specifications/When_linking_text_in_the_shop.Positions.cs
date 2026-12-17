@@ -56,6 +56,31 @@ public abstract partial class When_linking_text_in_the_shop
       [XF] public void a_number_in_prose_does_not_override_a_declaration_position() => OnlyLink.Text.Must().Be("Order");
    }
 
+   public class a_single_line_fragment(IndexedShop shop)
+      : When_linking_text_in_the_shop(shop, "See Shop Docs/Return Policy.md#L42.")
+   {
+      [XF] public void the_fragment_belongs_to_the_link() => OnlyLink.Text.Must().Be(Policy + "#L42");
+      [XF] public void the_line_has_no_end_or_column() => At(new FilePosition(42));
+   }
+
+   public class a_colon_range_on_a_partial_path(IndexedShop shop)
+      : When_linking_text_in_the_shop(shop, "Read Manual/Basics.md:63-71, please.")
+   {
+      [XF] public void the_end_is_clickable() => OnlyLink.Text.Must().Be("Manual/Basics.md:63-71");
+      [XF] public void both_files_get_the_inclusive_range()
+      {
+         OnlyLink.Resolve().Count.Must().Be(2);
+         At(new FilePosition(63, LastLine: 71));
+      }
+   }
+
+   public class invalid_ranges(IndexedShop shop)
+      : When_linking_text_in_the_shop(shop, "Terms.md:9-7 Terms.md#L0 Terms.md:7-0 Terms.md#L3-L999999999999")
+   {
+      [XF] public void no_partial_position_survives() =>
+         _spans.Select(it => it.Link.Text).Must().SequenceEqual(["Terms.md", "Terms.md", "Terms.md", "Terms.md"]);
+   }
+
    void At(FilePosition position)
    {
       var destinations = OnlyLink.Resolve();

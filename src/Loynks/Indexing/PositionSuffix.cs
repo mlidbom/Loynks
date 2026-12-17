@@ -8,9 +8,13 @@ static partial class PositionSuffix
 {
    const string Line = @"(?<line>[0-9]+)";
    const string Column = @"(?<column>[0-9]+)";
-   const string Suffix = "(?::" + Line + "(?::" + Column + ")?|#L" + Line + @"-L(?<last>[0-9]+)|\(" + Line + "," + Column + @"\))";
+   const string Last = @"(?<last>[0-9]+)";
+   const string Colon = ":" + Line + "(?::" + Column + "|-" + Last + ")?";
+   const string Fragment = "#L" + Line + "(?:-L?" + Last + ")?";
+   const string Compiler = @"\(" + Line + "," + Column + @"\)";
+   const string Suffix = "(?:" + Colon + "|" + Fragment + "|" + Compiler + ")";
 
-   [GeneratedRegex(@"\A" + Suffix + @"(?!\w|:[0-9])")]
+   [GeneratedRegex(@"\A" + Suffix + @"(?!\w|:[0-9]|-L?[0-9])")]
    private static partial Regex InText();
 
    [GeneratedRegex(Suffix + @"\z")]

@@ -27,7 +27,7 @@ public interface ILinkContext
    /// <c>Order</c> and <c>Save</c> can each make a link. An ambiguous reference gets one
    /// link with all its <see cref="ILink.Kinds"/>.
    /// For paths with spaces the longest matching path wins at a given start.
-   /// File positions such as <c>:7</c>, <c>:7:16</c>, <c>#L7-L10</c> and <c>(7,16)</c>
+   /// File positions such as <c>:7</c>, <c>:7:16</c>, <c>:7-10</c>, <c>#L7</c>, <c>#L7-L10</c> and <c>(7,16)</c>
    /// are part of the link. See <see cref="FilePosition"/>.
    /// </remarks>
    /// <param name="text">The text to search, from a single message to an entire transcript.</param>
