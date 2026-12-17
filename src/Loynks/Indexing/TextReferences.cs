@@ -17,6 +17,13 @@ static partial class TextReferences
       foreach (var candidate in Candidates().EnumerateMatches(text))
       {
          cancellationToken.ThrowIfCancellationRequested();
+         if (links.Count > 0 && candidate.Index < links[^1].Range.End.Value) continue;
+
+         var start = candidate.Index;
+         if (start > 0 && text[start - 1] == '~') start--;
+         var special = SpecialMemberReferences.LengthAt(text.AsSpan(start));
+         if (special > 0 && TryLink(start, special)) continue;
+
          var token = text.AsSpan(candidate.Index, candidate.Length);
          if (TryLink(candidate.Index, candidate.Length)) continue;
          if (!token.ContainsAny('.', '-')) continue;

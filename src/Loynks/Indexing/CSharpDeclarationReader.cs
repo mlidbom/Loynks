@@ -31,7 +31,10 @@ static class CSharpDeclarationReader
                   break;
                case TypeDeclarationSyntax type:
                   Add(type.Identifier, prefix, KindOf(type));
-                  ReadMembers(type.Members, prefix + type.Identifier.ValueText + ".");
+                  var typeName = prefix + type.Identifier.ValueText;
+                  if (type is not UnionDeclarationSyntax && type.ParameterList != null)
+                     AddConstructor(type.Identifier, typeName, type.ParameterList);
+                  ReadMembers(type.Members, typeName + ".");
                   break;
                case EnumDeclarationSyntax enumeration:
                   Add(enumeration.Identifier, prefix, new LinkKind.Symbol.Type.Enum());
@@ -56,6 +59,31 @@ static class CSharpDeclarationReader
                case EventDeclarationSyntax @event:
                   Add(@event.Identifier, prefix, new LinkKind.Symbol.Member.Event());
                   break;
+               case ConstructorDeclarationSyntax constructor:
+                  var owner = prefix.TrimEnd('.');
+                  if (constructor.Modifiers.Any(SyntaxKind.StaticKeyword))
+                     Record(constructor.Identifier, new LinkKind.Symbol.Member.StaticConstructor(),
+                            SpecialMemberReferences.StaticConstructor(owner), $"static {owner}()");
+                  else
+                     AddConstructor(constructor.Identifier, owner, constructor.ParameterList);
+                  break;
+               case DestructorDeclarationSyntax finalizer:
+                  Record(finalizer.TildeToken, new LinkKind.Symbol.Member.Finalizer(),
+                         SpecialMemberReferences.Finalizer(prefix.TrimEnd('.')), $"{prefix}~{finalizer.Identifier.ValueText}()");
+                  break;
+               case IndexerDeclarationSyntax indexer:
+                  Record(indexer.ThisKeyword, new LinkKind.Symbol.Member.Indexer(),
+                         prefix + "this[]", $"{prefix}this[{Parameters(indexer.ParameterList)}]");
+                  break;
+               case OperatorDeclarationSyntax op:
+                  var operation = prefix + "operator " + Checked(op.CheckedKeyword) + op.OperatorToken.Text;
+                  Record(op.OperatorToken, new LinkKind.Symbol.Member.Operator(), operation, $"{operation}({Parameters(op.ParameterList)})");
+                  break;
+               case ConversionOperatorDeclarationSyntax conversion:
+                  var direction = conversion.ImplicitOrExplicitKeyword;
+                  var cast = $"{prefix}{direction.Text} operator {Checked(conversion.CheckedKeyword)}{conversion.Type}";
+                  Record(direction, new LinkKind.Symbol.Member.ConversionOperator(), cast, $"{cast}({Parameters(conversion.ParameterList)})");
+                  break;
             }
          }
       }
@@ -72,13 +100,23 @@ static class CSharpDeclarationReader
 
       void Add(SyntaxToken identifier, string prefix, LinkKind kind, string parameters = "")
       {
-         if (identifier.IsMissing) return;
          var fname = prefix + identifier.ValueText;
+         Record(identifier, kind, fname, fname + parameters);
+      }
+
+      void AddConstructor(SyntaxToken identifier, string owner, ParameterListSyntax parameters) =>
+         Record(identifier, new LinkKind.Symbol.Member.Constructor(), owner + "()", $"{owner}({Parameters(parameters)})");
+
+      void Record(SyntaxToken identifier, LinkKind kind, string fname, string signature)
+      {
+         if (identifier.IsMissing) return;
          var start = identifier.GetLocation().GetLineSpan().StartLinePosition;
          var position = new FilePosition(start.Line + 1, start.Character + 1);
-         declarations.Add(new Declaration(fname, kind, position, fname + parameters));
+         declarations.Add(new Declaration(fname, kind, position, signature));
       }
    }
+
+   static string Checked(SyntaxToken keyword) => keyword.IsKind(SyntaxKind.CheckedKeyword) ? "checked " : "";
 
    static LinkKind.Symbol.Member KindOf(BaseFieldDeclarationSyntax field) => field switch
    {
@@ -103,8 +141,12 @@ static class CSharpDeclarationReader
       var generic = method.TypeParameterList is { } types
          ? $"<{string.Join(", ", types.Parameters.Select(it => it.Identifier.Text))}>"
          : "";
-      var parameters = method.ParameterList.Parameters.Select(Describe);
-      return $"{generic}({string.Join(", ", parameters)})";
+      return $"{generic}({Parameters(method.ParameterList)})";
+   }
+
+   static string Parameters(BaseParameterListSyntax list)
+   {
+      return string.Join(", ", list.Parameters.Select(Describe));
 
       static string Describe(ParameterSyntax parameter)
       {

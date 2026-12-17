@@ -90,7 +90,7 @@ sealed class IndexedSources(
    public IEnumerable<Destination> Matches(string reference, string directory, string scope)
    {
       var filename = Path.GetFileName(reference);
-      if (filename.Length != reference.Length)
+      if (filename.Length > 0 && filename.Length != reference.Length)
       {
          var path = Path.GetFullPath(reference, directory);
          if (!Path.IsPathFullyQualified(reference) && !ContainsPath(scope, path)) yield break;

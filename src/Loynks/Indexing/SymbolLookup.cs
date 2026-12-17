@@ -14,6 +14,7 @@ sealed class SymbolLookup
 
    public IEnumerable<Destination> Matches(string reference, string scope)
    {
+      reference = SpecialMemberReferences.LookupKey(reference);
       if (!_groups.TryGetValue(Sname(reference), out var symbols)) yield break;
       foreach (var symbol in symbols)
          if (symbol.Matches(reference) && IndexedSources.ContainsPath(scope, symbol.Destination.FilePath))
