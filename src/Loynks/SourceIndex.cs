@@ -1,3 +1,5 @@
+using Loynks.Indexing;
+
 namespace Loynks;
 
 /// <summary>
@@ -51,9 +53,8 @@ public abstract class SourceIndex : IDisposable
    /// A nested checkout contributes its own files even when its parent ignores it.
    /// An ignored directory that isn't itself a checkout is skipped along with its contents.
    /// </remarks>
-   // wip: Only the public API is drafted.
-   public static Task<SourceIndex> WatchAsync(SourceIndexConfig config, CancellationToken cancellationToken = default)
-      => throw new NotImplementedException();
+   public static Task<SourceIndex> WatchAsync(SourceIndexConfig config, CancellationToken cancellationToken = default) =>
+      FolderIndex.StartAsync(config, cancellationToken);
 
    /// <summary>
    /// Returns a snapshot of outstanding indexing issues from memory. If a subfolder is

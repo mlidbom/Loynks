@@ -3,6 +3,7 @@
         symbols they are found among, in the folders it walks and watches. What git says about a folder, it asks
         Loynks.Git. -->
    <ItemGroup>
+      <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
       <ProjectReference Include="..\Loynks.Git\Loynks.Git.csproj" />
    </ItemGroup>
 </Project>

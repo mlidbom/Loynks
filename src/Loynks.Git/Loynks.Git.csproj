@@ -1,4 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-   <!-- What git says about a folder, read from git's own files: whether it is a repository, where a repository nested in
-        it begins, its ignore rules, and the content identity of its tracked files. It knows nothing of links or C#. -->
+   <ItemGroup>
+      <PackageReference Include="LibGit2Sharp" />
+      <InternalsVisibleTo Include="Loynks" />
+   </ItemGroup>
 </Project>
