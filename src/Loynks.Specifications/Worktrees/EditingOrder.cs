@@ -23,54 +23,30 @@ public sealed class EditingOrder : IAsyncLifetime
       using var index = await SourceIndex.WatchAsync(worktrees.Config);
       await index.CatchUpAsync();
 
-      var main = index.ForDirectory(worktrees.Main);
-      var linked = index.ForDirectory(worktrees.Linked);
-      main.Changed += () => MainRefreshRequested = true;
-      Initially = (await LinkIn(linked)).Text;
-      MainLinks.Add((await LinkIn(main)).Text);
+      var mainContext = index.ForDirectory(worktrees.Main);
+      var linkedContext = index.ForDirectory(worktrees.Linked);
+      var main = new OpenMessage(mainContext, Message);
+      var linked = new OpenMessage(linkedContext, Message);
+      mainContext.Changed += () => MainRefreshRequested = true;
+      Initially = (await linked.LinksAsync()).Single().Text;
+      MainLinks.Add((await main.LinksAsync()).Single().Text);
 
       Purchases = Path.Combine(worktrees.Linked, "Shop.Purchasing", "Purchases.cs");
       var original = await File.ReadAllTextAsync(Purchases);
       var edited = original.Replace("public void Save", "public void Cancel() => IsSaved = false;\n\n   public void Save", StringComparison.Ordinal);
-      var methodLink = await RefreshAfter(() => File.WriteAllTextAsync(Purchases, edited), expectMethod: true);
+      var withMethod = await linked.RefreshAfter(() => File.WriteAllText(Purchases, edited), () => linkedContext.Resolve(Message).Any());
+      var methodLink = withMethod.Single();
       WithMethod = methodLink.Text;
       Method = methodLink.Resolve().Single();
-      MainLinks.Add((await LinkIn(main)).Text);
+      MainLinks.Add((await main.LinksAsync()).Single().Text);
 
       var replacement = Purchases + ".tmp";
       await File.WriteAllTextAsync(replacement, original);
-      WithoutMethod = (await RefreshAfter(ReplaceFile, expectMethod: false)).Text;
+      var withoutMethod = await linked.RefreshAfter(() => File.Move(replacement, Purchases, overwrite: true),
+                                                   () => !linkedContext.Resolve(Message).Any());
+      WithoutMethod = withoutMethod.Single().Text;
       OldLinkAfterRemoval = methodLink.Resolve();
-      MainLinks.Add((await LinkIn(main)).Text);
-
-      Task ReplaceFile()
-      {
-         File.Move(replacement, Purchases, overwrite: true);
-         return Task.CompletedTask;
-      }
-
-      async Task<ILink> RefreshAfter(Func<Task> save, bool expectMethod)
-      {
-         var refreshed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-         linked.Changed += OnChange;
-         try
-         {
-            await save();
-            await refreshed.Task.WaitAsync(TimeSpan.FromSeconds(10));
-            return await LinkIn(linked);
-         }
-         finally
-         {
-            linked.Changed -= OnChange;
-         }
-
-         void OnChange()
-         {
-            if (linked.Resolve(Message).Any() == expectMethod) refreshed.TrySetResult();
-         }
-      }
-
-      static async Task<ILink> LinkIn(ILinkContext context) => (await context.FindLinksAsync(Message)).Single().Link;
+      MainLinks.Add((await main.LinksAsync()).Single().Text);
    }
 
    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
