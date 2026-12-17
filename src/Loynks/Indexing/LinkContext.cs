@@ -1,8 +1,8 @@
 namespace Loynks.Indexing;
 
-sealed class LinkContext(FolderIndex index, string? directory, IReadOnlyDictionary<string, string>? variables) : ILinkContext
+sealed class LinkContext(ILinkSource index, string? directory, IReadOnlyDictionary<string, string>? variables) : ILinkContext
 {
-   readonly FolderIndex _index = index;
+   readonly ILinkSource _index = index;
    readonly string? _directory = directory;
    readonly PathVariables _variables = new(variables);
 
@@ -27,6 +27,10 @@ sealed class LinkContext(FolderIndex index, string? directory, IReadOnlyDictiona
    public ValueTask<IReadOnlyList<LinkSpan>> FindLinksAsync(string text, CancellationToken cancellationToken = default)
    {
       var snapshot = _index.Current;
+      if (_index.ExternalFiles == null && snapshot.Sources.IsEmpty)
+         return cancellationToken.IsCancellationRequested
+            ? ValueTask.FromCanceled<IReadOnlyList<LinkSpan>>(cancellationToken)
+            : ValueTask.FromResult<IReadOnlyList<LinkSpan>>([]);
       var scope = ScopeIn(snapshot);
       return new(Task.Run(() => TextReferences.Find(text, LinkFor, snapshot, scope, cancellationToken), cancellationToken));
 

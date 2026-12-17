@@ -50,3 +50,20 @@ foreach (var (range, link) in await context.FindLinksAsync(message))
 
 Loynks stores a disposable declaration cache in the user's temporary folder.
 It checks working file contents and rebuilds the set of paths at each start.
+
+## Client specifications
+
+Supply an `InMemorySourceIndex` wherever the application normally takes a `SourceIndex`.
+Leave it empty in unrelated scenarios. It only sees data you supply, even for absolute paths.
+
+```csharp
+using var index = new InMemorySourceIndex();
+index.AddFile(@"C:\Shop\Terms.md");
+index.AddMethod("Shop.Order.Save", @"C:\Shop\Order.cs", line: 7);
+var context = index.ForDirectory(@"C:\Shop");
+var link = (await context.FindLinksAsync("Order.Save")).Single().Link;
+```
+
+`AddType` supplies a class and its namespace. Use `AddSymbol` for other declaration kinds.
+`RemoveFile` removes the file and its declarations. Changes take effect immediately,
+including on previously drawn links. No Git checkout or source parsing is required.

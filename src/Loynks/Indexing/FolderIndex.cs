@@ -4,7 +4,7 @@ using Loynks.Indexing.Watching;
 namespace Loynks.Indexing;
 
 /// <summary>Publishes each completed scan to all link contexts at once. Clicks can keep using the previous scan.</summary>
-sealed class FolderIndex : SourceIndex
+sealed class FolderIndex : SourceIndex, ILinkSource
 {
    readonly SourceIndexConfig _config;
    readonly DeclarationCache _cache;
@@ -14,8 +14,8 @@ sealed class FolderIndex : SourceIndex
    readonly IAwaitableThreadShared<ScanSchedule> _scans = IAwaitableThreadShared.New(new ScanSchedule());
    volatile IndexedSources _current = IndexedSources.Empty;
 
-   internal LinkSubscriptions Subscriptions { get; } = new();
-   internal ExternalFiles ExternalFiles { get; }
+   public LinkSubscriptions Subscriptions { get; } = new();
+   public ExternalFiles ExternalFiles { get; }
 
    public static Task<SourceIndex> StartAsync(SourceIndexConfig config, CancellationToken cancellationToken) =>
       Task.Run<SourceIndex>(async () =>
@@ -115,7 +115,7 @@ sealed class FolderIndex : SourceIndex
       }
    }
 
-   internal IndexedSources Current
+   public IndexedSources Current
    {
       get
       {
