@@ -13,14 +13,14 @@ public interface ILink
    IReadOnlyList<LinkKind> Kinds { get; }
 
    /// <summary>
-   /// Looks up every current destination of <see cref="Text"/>. Call this on click so a
-   /// declaration that moved opens at its new position. Each <see cref="Destination.Kind"/>
-   /// reflects the current match, which may have changed since the link was drawn.
+   /// Returns every destination of <see cref="Text"/> in the latest available index.
+   /// Call this on each click. Once an edit is indexed, the same link sees the new
+   /// positions and kinds without waiting for the view to redraw.
    /// </summary>
    /// <remarks>
-   /// Returns an empty list if the whole reference no longer matches. All exact matches are
-   /// included without ranking, even when a file and a symbol share the same spelling.
-   /// Absolute paths such as <c>%TEMP%\trace.log</c> are checked directly, even outside the index.
+   /// Includes all known exact matches without ranking, even when a file and a symbol share
+   /// the same spelling. Returns an empty list if none are known. For edits saved just before
+   /// a lookup, <see cref="SourceIndex.CatchUpAsync"/> provides an explicit way to wait.
    /// </remarks>
-   ValueTask<IReadOnlyList<Destination>> ResolveAsync(CancellationToken cancellationToken = default);
+   IReadOnlyList<Destination> Resolve();
 }

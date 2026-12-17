@@ -3,26 +3,36 @@ namespace Loynks;
 /// <summary>
 /// Interprets references in one working directory. File paths ignore case. C# namespaces,
 /// types and members match case exactly, including ordinary words such as <c>When</c>.
-/// Lookups wait for the relevant files to be indexed without blocking the UI thread.
 /// </summary>
+/// <remarks>
+/// Lookups can run concurrently. Each uses the latest available index without waiting for
+/// indexing, even during startup. To include edits already saved, first await
+/// <see cref="SourceIndex.CatchUpAsync"/>.<br/>
+/// An unknown absolute path outside the watched folders, such as <c>%TEMP%\trace.log</c>,
+/// queues a background check. If it exists, <see cref="Changed"/> signals that it can now link.
+/// </remarks>
 public interface ILinkContext
 {
    /// <summary>
-   /// Finds references with at least one current destination. Returns non-overlapping
-   /// spans in display order, with one link per occurrence even for ambiguous references.
+   /// Finds references with at least one known destination. Returns non-overlapping spans
+   /// in display order. Loynks runs the entire text scan on a background worker.
    /// </summary>
    /// <remarks>
+   /// The work done synchronously before returning to the caller is independent of text length.<br/>
    /// A matching <c>Order.Save</c> makes one link. If the full reference doesn't match,
-   /// <c>Order</c> and <c>Save</c> can each make a link.
+   /// <c>Order</c> and <c>Save</c> can each make a link. An ambiguous reference gets one
+   /// link with all its <see cref="ILink.Kinds"/>.
    /// </remarks>
+   /// <param name="text">The text to search, from a single message to an entire transcript.</param>
+   /// <param name="cancellationToken">Cancels this scan without interrupting indexing or other scans.</param>
    ValueTask<IReadOnlyList<LinkSpan>> FindLinksAsync(string text, CancellationToken cancellationToken = default);
 
    /// <summary>
    /// Resolves one whole reference, such as the <see cref="ILink.Text"/> kept by a text-only
-   /// control. Returns the same destinations as <see cref="ILink.ResolveAsync"/> without
+   /// control. Returns the same destinations as <see cref="ILink.Resolve"/> without
    /// splitting an unmatched reference into parts.
    /// </summary>
-   ValueTask<IReadOnlyList<Destination>> ResolveAsync(string reference, CancellationToken cancellationToken = default);
+   IReadOnlyList<Destination> Resolve(string reference);
 
    /// <summary>
    /// Signals that links may have appeared, disappeared or changed kind in previously scanned text.
