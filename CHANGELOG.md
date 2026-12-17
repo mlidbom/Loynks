@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.2.0-alpha] - 2026-12-17
+
+This preview targets .NET 11 on Windows. Install `Loynks` from the [shared feed](https://nuget.deskmancer.com/index.json).
+Consumers using Compze.Threading should use the 0.29 minor line.
+
 ### Added
 
 - Use `InMemorySourceIndex` in client specifications to supply files and C# declarations without touching the disk.
