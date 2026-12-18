@@ -14,10 +14,12 @@ Act on Compze release notices and compatibility reports without waiting for Magn
 4. Open a new topic for Magnus after each upgrade. Report the versions, checks and whether Cloyt needs
    a new Loynks package.
 
-## Standing approval from Magnus
+## Release agreed work
 
-For Compze compatibility alone, you may fix Loynks, merge to `main` and, after CI and consumer checks
-pass, create a new tag and publish to the shared NuGet feed and GitHub. This exception to per-change
-approval includes the Claude peer acting for you. Exclude unrelated changes.
+Once Magnus and you have decided what to implement, releasing it is part of the work.
+Magnus gives standing approval to merge the agreed changes to `main` and, after CI and consumer
+checks pass, create a new tag and publish Loynks to the shared NuGet feed and GitHub.
+This exception to per-change approval includes the Claude peer acting for you.
 
-Ask Magnus only for decisions such as a breaking change to Loynks’s public API.
+- Exclude unrelated changes. Verify the published package and report the release on its topic.
+- Ask about outstanding design decisions, such as an unagreed API break. Do not ask for a separate release go.
