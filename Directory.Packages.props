@@ -6,8 +6,10 @@
       <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
    </PropertyGroup>
    <ItemGroup>
-      <!-- Minor versions before 1.0 can change binary signatures. Rebuild Loynks when changing the minor. -->
-      <PackageVersion Include="Compze.Threading" Version="[0.29.0,0.30.0)" />
+      <PackageVersion Include="Compze.Threading" Version="[0.30.0,0.31.0)" />
+      <!-- Build the published assembly against the oldest API we promise. NuGet also puts this
+           range into the package. Verify each minor before admitting it, since 0.29 broke 0.28. -->
+      <PackageVersion Update="Compze.Threading" Version="[0.29.0,0.31.0)" Condition="'$(BuildForPackage)' == 'true'" />
       <PackageVersion Include="LibGit2Sharp" Version="0.32.0" />
       <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
       <PackageVersion Include="MinVer" Version="8.0.0" />

@@ -54,16 +54,21 @@ try {
    $config.Save("$work/NuGet.Config")
 
    $consumer = "$app/Consumer.csproj"
-   # The live feed may have just gained this version. Local candidates use the normal HTTP index cache.
-   $restoreOptions = @(if ($Published) { '--no-http-cache' })
-   dotnet restore $consumer --configfile "$work/NuGet.Config" --packages "$work/packages" @restoreOptions "-p:LoynksVersion=$version"
-   $installed = "$work/packages/loynks/$version/loynks.$version.nupkg"
-   if ((Get-FileHash -LiteralPath $installed).Hash -ne (Get-FileHash -LiteralPath $package.FullName).Hash) {
-      throw 'The restored package differs from the tested artifact.'
+   # Test NuGet's default resolution first, then the explicit dependency used by Cloyt.
+   foreach ($threading in '', '0.30.0') {
+      $properties = @("-p:LoynksVersion=$version", "-p:ThreadingVersion=$threading")
+      dotnet restore $consumer --configfile "$work/NuGet.Config" --packages "$work/packages" @properties -p:TreatWarningsAsErrors=true
+      $installed = "$work/packages/loynks/$version/loynks.$version.nupkg"
+      if ((Get-FileHash -LiteralPath $installed).Hash -ne (Get-FileHash -LiteralPath $package.FullName).Hash) {
+         throw 'The restored package differs from the tested artifact.'
+      }
+      dotnet build -maxCpuCount:8 -lowPriority $consumer --configuration Release --no-restore @properties -warnaserror
+      $expected = if ($threading) { $threading } else { '0.29.0' }
+      $dependencies = Get-Content -Raw "$app/bin/Release/net11.0/Consumer.deps.json" | ConvertFrom-Json
+      if (!$dependencies.libraries."Compze.Threading/$expected") { throw "Expected Compze.Threading $expected." }
+      dotnet "$app/bin/Release/net11.0/Consumer.dll" $checkout
+      Write-Host "Verified Loynks $version from $source with Compze.Threading $expected."
    }
-   dotnet build -maxCpuCount:8 -lowPriority $consumer --configuration Release --no-restore "-p:LoynksVersion=$version" -warnaserror
-   dotnet "$app/bin/Release/net11.0/Consumer.dll" $checkout
-   Write-Host "Verified Loynks $version from $source."
 } finally {
    $temporary = [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetTempPath())
    if ([IO.Path]::GetDirectoryName((Resolve-Path -LiteralPath $work).Path) -ne $temporary) {

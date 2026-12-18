@@ -19,21 +19,21 @@ jobs:
         with:
           dotnet-version: '11.0.x'
 
-      - name: Build the solution
-        run: dotnet build -maxCpuCount:8 -lowPriority Loynks.slnx -c Release -warnaserror
-
-      - name: Run the specifications
+      - name: Build and run the specifications against current and minimum Compze.Threading
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          dotnet test -maxCpuCount:8 Loynks.slnx -c Release --no-build --logger trx
-          $results = Get-ChildItem -Path src/Loynks.Specifications/TestResults/*.trx
-          $passed = foreach ($result in $results) {
-            ([xml](Get-Content -Raw $result.FullName)).TestRun.ResultSummary.Counters.passed
+          # Pack the second build so the assembly can only use APIs available to both.
+          foreach ($forPackage in 'false', 'true') {
+            $option = "-p:BuildForPackage=$forPackage"
+            dotnet build -maxCpuCount:8 -lowPriority Loynks.slnx -c Release -warnaserror $option
+            $report = "Loynks-$forPackage.trx"
+            dotnet test -maxCpuCount:8 Loynks.slnx -c Release --no-build $option --logger "trx;LogFileName=$report"
+            $result = [xml](Get-Content -Raw "src/Loynks.Specifications/TestResults/$report")
+            if ([int]$result.TestRun.ResultSummary.Counters.passed -lt 1) { throw 'No Loynks specifications passed.' }
           }
-          if (($passed | Measure-Object -Sum).Sum -lt 1) { throw 'No Loynks specifications passed.' }
 
       - name: Pack Loynks
-        run: dotnet pack -maxCpuCount:8 -lowPriority src/Loynks/Loynks.csproj -c Release --no-build --output packages
+        run: dotnet pack -maxCpuCount:8 -lowPriority src/Loynks/Loynks.csproj -c Release --no-build -p:BuildForPackage=true --output packages
 
       - name: Restore and run an isolated consumer
         run: ./.github/scripts/Test-Package.ps1 -PackageDirectory packages

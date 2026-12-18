@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [0.2.2-alpha] - 2026-12-18
+
+### Fixed
+
+- Applications can now use Compze.Threading 0.30.0 without a NuGet dependency warning.
+  Loynks still supports 0.29.x, so applications can update Loynks before upgrading Compze.
+  The public API and declaration cache format are unchanged.
+
+Install `Loynks` from the [shared feed](https://nuget.deskmancer.com/index.json).
+
 ## [0.2.1-alpha] - 2026-12-17
 
 This preview keeps the public API and declaration cache format from 0.2.0-alpha.

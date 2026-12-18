@@ -6,5 +6,6 @@
    </PropertyGroup>
    <ItemGroup>
       <PackageReference Include="Loynks" Version="[$(LoynksVersion)]" />
+      <PackageReference Include="Compze.Threading" Version="[$(ThreadingVersion)]" Condition="'$(ThreadingVersion)' != ''" />
    </ItemGroup>
 </Project>
