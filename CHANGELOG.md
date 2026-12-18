@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+## [0.3.0-alpha] - 2026-12-18
+
+Install `Loynks` from the [shared feed](https://nuget.deskmancer.com/index.json).
+
+### Breaking changes
+
+- `ILinkContext.FindLinksAsync` now returns `Loynks.IReference` occurrences across all folders of the index.
+  Use `IReference.LocalLinks` for the previous checkout-specific spans. Use `IReference.ResolveAll()` for
+  current destinations grouped by original text range, checkout or folder, and locality.
+- `ILinkContext.Changed` can now fire for changes outside the current checkout.
+- Removed `ILinkContext.TypesInNamespace`. A namespace opens at one declaration per checkout.
+  The shortest relative path wins, then ordinal path and source position.
+- Existing declaration caches rebuild once on startup.
+
+See the [migration example](https://github.com/mlidbom/Loynks/blob/v0.3.0-alpha/README.md#read-a-reference-across-worktrees)
+and [timings](https://github.com/mlidbom/Loynks/blob/v0.3.0-alpha/dev_docs/measurements/2026-12-18-references-across-folders.md).
+
 ## [0.2.2-alpha] - 2026-12-18
 
 ### Fixed
