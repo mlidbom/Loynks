@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+## [0.3.1-alpha] - 2026-12-18
+
+Install `Loynks` from the [shared feed](https://nuget.deskmancer.com/index.json).
+The public API and declaration cache format are unchanged from 0.3.0-alpha.
+
+### Changed
+
+- Apply changes from a watcher batch together. Single saves reuse unchanged blocks of large symbol groups.
+- Reuse directory lookups within a click that resolves many declarations.
+
+In [four paired trials](https://github.com/mlidbom/Loynks/blob/v0.3.1-alpha/dev_docs/measurements/BatchedEdits/README.md)
+across 13 generated worktrees, median allocations for moving, renaming and removing a folder
+of 120 files fell from 300 MiB to 8.9 MiB. Ten saves fell from 7.2 MiB to 0.8 MiB.
+
 ## [0.3.0-alpha] - 2026-12-18
 
 Install `Loynks` from the [shared feed](https://nuget.deskmancer.com/index.json).

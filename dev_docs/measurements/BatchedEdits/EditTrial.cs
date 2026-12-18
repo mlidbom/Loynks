@@ -93,6 +93,19 @@ sealed class EditTrial : Application
       var local = link.LocalLinks.Single().Link;
       if (link.ResolveAll().Count != copies || local.Resolve().Single().Position?.Line != 1)
          throw new InvalidOperationException("Unexpected original locations");
+      // Warm both the save and folder paths before counting allocations. Each pass
+      // starts from the same directory layout and the same method position.
+      await Task.Run(async () =>
+      {
+         await SaveTwice();
+         var empty = Path.Combine(main, "Warmup");
+         var outside = Directory.CreateDirectory(Path.Combine(folder, "outside")).FullName;
+         await File.WriteAllTextAsync(Path.Combine(outside, "Warmup.cs"), "namespace Warming; class Ready {}");
+         Directory.Move(outside, empty);
+         await Until(() => context.Resolve("Warming.Ready").Any());
+         Directory.Move(empty, outside);
+         await Until(() => !context.Resolve("Warming.Ready").Any());
+      });
       var heap = GC.GetTotalMemory(true);
       var results = new List<object>();
       using var process = Process.GetCurrentProcess();
@@ -100,12 +113,7 @@ sealed class EditTrial : Application
 
       await Sample("single", async () =>
       {
-         for (var i = 0; i < 10; i++)
-         {
-            var shifted = i % 2 == 0;
-            await File.WriteAllTextAsync(item, shifted ? "\n" + original : original);
-            await Until(() => local.Resolve().SingleOrDefault()?.Position?.Line == (shifted ? 2 : 1));
-         }
+         for (var i = 0; i < 5; i++) await SaveTwice();
       });
       await Sample("arrival", async () =>
       {
@@ -124,6 +132,9 @@ sealed class EditTrial : Application
       });
 
       var clicks = new List<object>();
+      // Keep early clicks as well as a second series on the same process. The faster
+      // updater reaches the first series several seconds earlier in the JIT's lifetime.
+      foreach (var series in new[] { "early", "repeated" })
       foreach (var spelling in new[] { "Item1.Save", "Store.Sales", "Save" })
       {
          var reference = (await context.FindLinksAsync(spelling)).Single();
@@ -139,12 +150,20 @@ sealed class EditTrial : Application
                throw new InvalidOperationException("Wrong number of destinations for " + spelling);
          }
          calls.Sort();
-         clicks.Add(new { spelling, medianMs = (calls[9] + calls[10]) / 2, maxMs = calls[^1] });
+         clicks.Add(new { series, spelling, medianMs = (calls[9] + calls[10]) / 2, maxMs = calls[^1] });
       }
 
       timer.Stop();
       if (index.GetDiagnostics().Count != 0) throw new InvalidOperationException("Indexing issues");
       File.WriteAllText(output, JsonSerializer.Serialize(new { mode, copies, files, moved, heap, results, clicks }));
+
+      async Task SaveTwice()
+      {
+         await File.WriteAllTextAsync(item, "\n" + original);
+         await Until(() => local.Resolve().SingleOrDefault()?.Position?.Line == 2);
+         await File.WriteAllTextAsync(item, original);
+         await Until(() => local.Resolve().SingleOrDefault()?.Position?.Line == 1);
+      }
 
       bool At(string directory) =>
          context.Resolve("Incoming" + moved + ".Save").SingleOrDefault()?.FilePath ==
