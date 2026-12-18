@@ -18,12 +18,10 @@ readonly record struct ReferenceMatches(IEnumerable<Destination> Files, IEnumera
       }
    }
 
-   public IReadOnlyList<Destination> Destinations(Func<string, string?> rootOf)
+   public IEnumerable<Destination> Destinations(Func<string, string?> rootOf)
    {
-      var found = new List<Destination>();
-      foreach (var file in Files) found.Add(file);
+      foreach (var file in Files) yield return file;
       foreach (var symbol in NamespaceLocations.Select(Symbols, rootOf))
-         found.Add(symbol.Declaration.At(symbol.FilePath));
-      return found;
+         yield return symbol.Declaration.At(symbol.FilePath);
    }
 }

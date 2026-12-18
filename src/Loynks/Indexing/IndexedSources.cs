@@ -46,12 +46,12 @@ sealed partial class IndexedSources(
       return (false, declarations);
    }
 
-   public string? CheckoutOf(string path) => CheckoutOf(_checkouts, path);
+   public string? CheckoutOf(ReadOnlySpan<char> directory) => CheckoutOf(_checkouts, directory);
 
-   internal static string? CheckoutOf(HashSet<string> checkouts, string path)
+   internal static string? CheckoutOf(HashSet<string> checkouts, ReadOnlySpan<char> directory)
    {
       var roots = checkouts.GetAlternateLookup<ReadOnlySpan<char>>();
-      for (var candidate = path.AsSpan(); !candidate.IsEmpty; candidate = Path.GetDirectoryName(candidate))
+      for (var candidate = directory; !candidate.IsEmpty; candidate = Path.GetDirectoryName(candidate))
          if (roots.TryGetValue(candidate, out var root)) return root;
       return null;
    }

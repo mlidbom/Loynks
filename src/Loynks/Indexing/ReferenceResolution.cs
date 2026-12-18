@@ -10,6 +10,7 @@ sealed class ReferenceResolution(LinkContext context, IndexedSources snapshot, I
    readonly IReadOnlyCollection<WatchFolderConfig> _folders = folders;
    readonly SearchScope? _local = context.ScopeIn(snapshot);
    readonly List<ReferenceMatch> _matches = [];
+   readonly Dictionary<string, (string? Root, bool IsLocal)> _origins = new(StringComparer.Ordinal);
 
    public IReadOnlyList<ReferenceMatch> Resolve(IReference reference)
    {
@@ -20,15 +21,15 @@ sealed class ReferenceResolution(LinkContext context, IndexedSources snapshot, I
    void ResolveSpan(string text, int start, SearchScope? scope, IReadOnlyList<LinkSpan> localLinks)
    {
       var range = start..(start + text.Length);
-      var destinations = _context.Matches(_snapshot, scope, text).Destinations(RootOf);
+      var destinations = _context.Matches(_snapshot, scope, text).Destinations(path => IndexedOrigin(path).Root);
       foreach (var span in localLinks)
       {
          if (span.Range.Equals(range) && span.Link is MessageFiles.Sibling sibling)
-            destinations = destinations.Union(sibling.Resolve(_snapshot)).ToArray();
+            destinations = destinations.Union(sibling.Resolve(_snapshot));
       }
 
       var first = _matches.Count;
-      foreach (var group in destinations.GroupBy(it => OriginOf(it.FilePath)))
+      foreach (var group in destinations.GroupBy(OriginOf))
          _matches.Add(new ReferenceMatch(range, group.Key.Root, group.Key.IsLocal, group.ToArray()));
 
       if (scope == null || !CanSplit(text)) return;
@@ -46,7 +47,7 @@ sealed class ReferenceResolution(LinkContext context, IndexedSources snapshot, I
       bool InRemainingRoots(string path)
       {
          if (!scope.Value.Contains(path)) return false;
-         var origin = OriginOf(path);
+         var origin = IndexedOrigin(path);
          for (var i = first; i < limit; i++)
             if (_matches[i].Root == origin.Root && _matches[i].IsLocal == origin.IsLocal) return false;
          return true;
@@ -60,12 +61,30 @@ sealed class ReferenceResolution(LinkContext context, IndexedSources snapshot, I
       !text.StartsWith("file:///", StringComparison.OrdinalIgnoreCase) &&
       text.AsSpan().ContainsAny(Separators);
 
-   (string? Root, bool IsLocal) OriginOf(string path) => (RootOf(path), _local?.IsLocal(path) == true);
+   // Symbol matches and candidates for a shorter spelling already came from the index.
+   // Only an explicit file or its sibling could have been found by an external check.
+   (string? Root, bool IsLocal) OriginOf(Destination destination) =>
+      destination.Kind is LinkKind.File && _snapshot.Sources.At(destination.FilePath) == null
+         ? (null, _local?.IsLocal(destination.FilePath) == true)
+         : IndexedOrigin(destination.FilePath);
 
-   string? RootOf(string path)
+   // An ambiguous symbol can occur in thousands of files. A directory has the same
+   // checkout and locality for all of them during this one resolution.
+   (string? Root, bool IsLocal) IndexedOrigin(string path)
    {
-      if (_snapshot.Sources.At(path) == null) return null;
-      if (_snapshot.CheckoutOf(path) is { } checkout) return checkout;
+      var directory = Path.GetDirectoryName(path.AsSpan());
+      var origins = _origins.GetAlternateLookup<ReadOnlySpan<char>>();
+      if (origins.TryGetValue(directory, out var origin)) return origin;
+      origin = (RootOf(directory, path), _local?.IsLocal(path) == true);
+      // Bound the per-click scratch space even when every file has a different directory.
+      const int maxDirectories = 64;
+      if (_origins.Count < maxDirectories) origins[directory] = origin;
+      return origin;
+   }
+
+   string? RootOf(ReadOnlySpan<char> directory, string path)
+   {
+      if (_snapshot.CheckoutOf(directory) is { } checkout) return checkout;
       string? root = null;
       foreach (var folder in _folders)
          if ((root == null || folder.FullPath.Length > root.Length) && IndexedSources.ContainsPath(folder.FullPath, path))

@@ -22,7 +22,9 @@ sealed class LinkContext(ILinkSource index, string? directory, PathVariables var
    public IReadOnlyList<Destination> Resolve(string reference)
    {
       var snapshot = _index.Current;
-      return Matches(snapshot, ScopeIn(snapshot), reference).Destinations(path => snapshot.CheckoutOf(path) ?? _directory);
+      return Matches(snapshot, ScopeIn(snapshot), reference).Destinations(RootOf).ToArray();
+
+      string? RootOf(string path) => snapshot.CheckoutOf(Path.GetDirectoryName(path.AsSpan())) ?? _directory;
    }
 
    public ValueTask<IReadOnlyList<IReference>> FindLinksAsync(string text, CancellationToken cancellationToken = default)
