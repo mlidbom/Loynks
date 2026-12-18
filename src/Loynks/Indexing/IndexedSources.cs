@@ -5,12 +5,12 @@ sealed class IndexedSources(
    SourceFiles sources,
    FileLookup files,
    SymbolLookup symbols,
-   IReadOnlySet<string> checkouts,
+   HashSet<string> checkouts,
    IReadOnlyList<IndexingIssue> issues)
 {
-   public static IndexedSources Empty { get; } = new(SourceFiles.Empty, new HashSet<string>(), []);
+   public static IndexedSources Empty { get; } = new(SourceFiles.Empty, new HashSet<string>(StringComparer.OrdinalIgnoreCase), []);
 
-   IndexedSources(SourceFiles sources, IReadOnlySet<string> checkouts, IReadOnlyList<IndexingIssue> issues)
+   IndexedSources(SourceFiles sources, HashSet<string> checkouts, IReadOnlyList<IndexingIssue> issues)
       : this(sources, new FileLookup(sources.Paths), new SymbolLookup(sources.Symbols), checkouts, issues) {}
 
    readonly FileLookup _files = files;
@@ -18,7 +18,7 @@ sealed class IndexedSources(
    public int QualifiedSuffixLength(ReadOnlySpan<char> reference, SearchScope? scope) =>
       scope is { } search ? _symbols.QualifiedSuffixLength(reference, search) : 0;
    readonly SymbolLookup _symbols = symbols;
-   readonly IReadOnlySet<string> _checkouts = checkouts;
+   readonly HashSet<string> _checkouts = checkouts;
 
    public SourceFiles Sources { get; } = sources;
    public IReadOnlyList<IndexingIssue> Issues { get; } = issues;
@@ -26,12 +26,12 @@ sealed class IndexedSources(
    public IEnumerable<string> SpellingsOf(string path) =>
       _files[Path.GetFileName(path)].Select(it => it.FilePath).Where(it => it.Equals(path, StringComparison.OrdinalIgnoreCase));
 
-   public IndexedSources UpdatedWith(SourceFiles newFiles, IReadOnlySet<string> newCheckouts, IReadOnlyList<IndexingIssue> newIssues) =>
+   public IndexedSources UpdatedWith(SourceFiles newFiles, HashSet<string> newCheckouts, IReadOnlyList<IndexingIssue> newIssues) =>
       _checkouts.SetEquals(newCheckouts) && Issues.SequenceEqual(newIssues) && Sources.HasSameContentsAs(newFiles)
          ? this
          : new IndexedSources(newFiles, newCheckouts, newIssues);
 
-   public IndexedSources Replacing(ChangedFolders changes, SourceFiles current, IReadOnlySet<string> currentCheckouts,
+   public IndexedSources Replacing(ChangedFolders changes, SourceFiles current, HashSet<string> currentCheckouts,
                                    IReadOnlyList<IndexingIssue> currentIssues)
    {
       // Creating an ignored build folder leaves nothing to add or remove.
@@ -83,11 +83,12 @@ sealed class IndexedSources(
       return changed;
    }
 
-   public string ScopeOf(string directory)
+   public string? CheckoutOf(string path)
    {
-      for (var candidate = directory; candidate != null; candidate = Path.GetDirectoryName(candidate))
-         if (_checkouts.Contains(candidate)) return candidate;
-      return directory;
+      var roots = _checkouts.GetAlternateLookup<ReadOnlySpan<char>>();
+      for (var candidate = path.AsSpan(); !candidate.IsEmpty; candidate = Path.GetDirectoryName(candidate))
+         if (roots.TryGetValue(candidate, out var root)) return root;
+      return null;
    }
 
    public IEnumerable<Destination> FilesMatching(string reference, SearchScope? scope, ExternalFiles? externalFiles)
@@ -107,19 +108,6 @@ sealed class IndexedSources(
 
    public IEnumerable<DeclaredSymbol> SymbolsMatching(string reference, SearchScope? scope) =>
       scope is { } search ? _symbols.Matches(reference, search.Root) : [];
-
-   public IReadOnlyList<Destination> TypesInNamespace(string reference, string scope)
-   {
-      // Each namespace segment has a declaration in every file that contributes types to it.
-      // Reading just those files' cached declarations also handles several namespaces in one file.
-      var matches = _symbols.Matches(reference, scope).Where(it => it.Declaration.Kind is LinkKind.Namespace);
-      return matches.GroupBy(it => it.FilePath)
-         .SelectMany(group => Sources.At(group.Key)!.TypesIn(group.Key, group.Select(it => it.Declaration.Fname).Distinct().ToArray()))
-         .OrderBy(it => it.InChild)
-         .ThenBy(it => it.Type.Declaration, StringComparer.Ordinal)
-         .ThenBy(it => it.Type.FilePath, StringComparer.Ordinal)
-         .Select(it => it.Type).ToArray();
-   }
 
    public static bool ContainsPath(string root, string path) =>
       path.StartsWith(root, StringComparison.OrdinalIgnoreCase) &&

@@ -18,7 +18,8 @@ public interface ILink
    /// positions and kinds without waiting for the view to redraw.
    /// </summary>
    /// <remarks>
-   /// Includes all known exact matches without ranking, even when a file and a symbol share
+   /// Each namespace opens at its first occurrence in the shortest file path per checkout.
+   /// Ties use ordinal path order. Other declarations retain every exact match, even when a file and a symbol share
    /// the same spelling. Returns an empty list if none are known. For edits saved just before
    /// a lookup, <see cref="SourceIndex.CatchUpAsync"/> provides an explicit way to wait.
    /// </remarks>

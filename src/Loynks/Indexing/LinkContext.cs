@@ -22,13 +22,7 @@ sealed class LinkContext(ILinkSource index, string? directory, PathVariables var
    public IReadOnlyList<Destination> Resolve(string reference)
    {
       var snapshot = _index.Current;
-      return Matches(snapshot, ScopeIn(snapshot), reference).Destinations();
-   }
-
-   public IReadOnlyList<Destination> TypesInNamespace(string reference)
-   {
-      var snapshot = _index.Current;
-      return ScopeIn(snapshot) is { } scope ? snapshot.TypesInNamespace(reference, scope.Root) : [];
+      return Matches(snapshot, ScopeIn(snapshot), reference).Destinations(snapshot);
    }
 
    public ValueTask<IReadOnlyList<LinkSpan>> FindLinksAsync(string text, CancellationToken cancellationToken = default)
@@ -66,7 +60,7 @@ sealed class LinkContext(ILinkSource index, string? directory, PathVariables var
    }
 
    internal SearchScope? ScopeIn(IndexedSources snapshot) =>
-      _directory == null ? null : new SearchScope(_directory, snapshot.ScopeOf(_directory));
+      _directory == null ? null : new SearchScope(_directory, snapshot.CheckoutOf(_directory) ?? _directory);
 
    ReferenceMatches Matches(IndexedSources snapshot, SearchScope? scope, string reference)
    {

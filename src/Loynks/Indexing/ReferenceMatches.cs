@@ -18,11 +18,27 @@ readonly record struct ReferenceMatches(IEnumerable<Destination> Files, IEnumera
       }
    }
 
-   public IReadOnlyList<Destination> Destinations()
+   public IReadOnlyList<Destination> Destinations(IndexedSources snapshot)
    {
       var found = new List<Destination>();
       foreach (var file in Files) found.Add(file);
-      foreach (var symbol in Symbols) found.Add(symbol.Declaration.At(symbol.FilePath));
+      Dictionary<(string? Checkout, string Fname), DeclaredSymbol>? namespaces = null;
+      foreach (var symbol in Symbols)
+      {
+         if (symbol.Declaration.Kind is not LinkKind.Namespace)
+         {
+            found.Add(symbol.Declaration.At(symbol.FilePath));
+            continue;
+         }
+
+         namespaces ??= [];
+         var key = (snapshot.CheckoutOf(symbol.FilePath), symbol.Declaration.Fname);
+         if (!namespaces.TryGetValue(key, out var previous) || symbol.Precedes(previous))
+            namespaces[key] = symbol;
+      }
+
+      if (namespaces != null)
+         foreach (var symbol in namespaces.Values) found.Add(symbol.Declaration.At(symbol.FilePath));
       return found;
    }
 }

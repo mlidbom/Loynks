@@ -6,8 +6,7 @@ namespace Loynks.Indexing;
 sealed class CSharpDeclarations
 {
    /// <summary>One declaration shared by every path with the same working bytes.</summary>
-   internal sealed record Declaration(string Fname, LinkKind Kind, FilePosition Position, string Signature,
-                                      int NamespaceLength = 0)
+   internal sealed record Declaration(string Fname, LinkKind Kind, FilePosition Position, string Signature)
    {
       public string Sname { get; } = SymbolLookup.Sname(Fname);
       public Destination At(string path) => new(Kind, path, Position, Signature);
@@ -37,18 +36,6 @@ sealed class CSharpDeclarations
 
    public IEnumerable<DeclaredSymbol> In(string file) =>
       Declarations.Select(it => new DeclaredSymbol(file, it));
-
-   public IEnumerable<(Destination Type, bool InChild)> TypesIn(string file, string[] namespaces)
-   {
-      foreach (var declaration in Declarations)
-      {
-         if (declaration.Kind is not LinkKind.Symbol.Type) continue;
-         var owner = declaration.Fname[..declaration.NamespaceLength];
-         var direct = namespaces.Contains(owner, StringComparer.Ordinal);
-         if (!direct && !namespaces.Any(ns => owner.StartsWith(ns + ".", StringComparison.Ordinal))) continue;
-         yield return (declaration.At(file), !direct);
-      }
-   }
 
    public bool MatchesSameReferencesAs(CSharpDeclarations other) =>
       this == other || References.SequenceEqual(other.References);

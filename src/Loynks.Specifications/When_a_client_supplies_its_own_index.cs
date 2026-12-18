@@ -51,11 +51,11 @@ public class When_a_client_supplies_its_own_index : IDisposable
          ["Shop.Order.Save()", "Shop.Order.Save(string reason)"]);
    }
 
-   [XF] public void clients_can_supply_namespace_types_and_members_for_a_picker()
+   [XF] public void clients_can_supply_namespaces_types_and_members()
    {
       _index.AddType("Shop.Sales.Order", Orders, line: 3);
       _index.AddSymbol("Shop.Sales.Order.Id", Orders, new LinkKind.Symbol.Member.Property(), new FilePosition(6, 14));
-      Context.TypesInNamespace("Sales").Single().Declaration.Must().Be("Shop.Sales.Order");
+      Context.Resolve("Sales").Single().Must().Be(new Destination(new LinkKind.Namespace(), Orders, new FilePosition(3, 1), "Shop.Sales"));
       Context.Resolve("Order.Id").Single().Kind.Must().BeExactType<LinkKind.Symbol.Member.Property>();
    }
 

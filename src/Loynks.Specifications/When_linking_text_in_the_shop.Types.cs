@@ -43,19 +43,16 @@ public abstract partial class When_linking_text_in_the_shop
       [XF] public void both_declarations_give_one_namespace_icon() =>
          OnlyLink.Kinds.Single().Must().BeExactType<LinkKind.Namespace>();
 
-      [XF] public void the_file_scoped_and_block_scoped_declarations_both_open_at_pricing() =>
-         OnlyLink.Resolve().Must().ContainExactlyInAnyOrder(
-         [
-            new Destination(new LinkKind.Namespace(), Pricing, new FilePosition(1, 16), "Shop.Pricing"),
-            new Destination(new LinkKind.Namespace(), Quotes, new FilePosition(1, 16), "Shop.Pricing")
-         ]);
+      [XF] public void the_shorter_path_wins() =>
+         OnlyLink.Resolve().Single().Must().Be(
+            new Destination(new LinkKind.Namespace(), Quotes, new FilePosition(1, 16), "Shop.Pricing"));
 
-      [XF] public void the_namespace_sname_also_offers_both_declarations() =>
-         _context.Resolve("Pricing").Must().ContainExactlyInAnyOrder(OnlyLink.Resolve());
+      [XF] public void the_namespace_sname_opens_the_same_file() =>
+         _context.Resolve("Pricing").Single().Must().Be(OnlyLink.Resolve().Single());
 
       [XF] public void the_outer_namespace_has_its_own_position() =>
-         _context.Resolve("Shop").Single(it => it.FilePath == Pricing).Must().Be(
-            new Destination(new LinkKind.Namespace(), Pricing, new FilePosition(1, 11), "Shop"));
+         _context.Resolve("Shop").Single().Must().Be(
+            new Destination(new LinkKind.Namespace(), IndexedShop.File("Shop.Sales/When.cs"), new FilePosition(1, 11), "Shop"));
    }
 
    public class a_nested_namespace(IndexedShop shop) : When_linking_text_in_the_shop(shop, "Pricing.Campaigns")

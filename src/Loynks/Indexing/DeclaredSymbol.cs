@@ -8,6 +8,17 @@ readonly record struct DeclaredSymbol(string FilePath, CSharpDeclarations.Declar
 {
    string Fname => Declaration.Fname;
 
+   /// <summary>Within one root, comparing full paths gives the same order as comparing relative paths.</summary>
+   public bool Precedes(DeclaredSymbol other)
+   {
+      if (FilePath.Length != other.FilePath.Length) return FilePath.Length < other.FilePath.Length;
+      var order = string.CompareOrdinal(FilePath, other.FilePath);
+      if (order != 0) return order < 0;
+      var position = Declaration.Position;
+      var previous = other.Declaration.Position;
+      return position.Line != previous.Line ? position.Line < previous.Line : position.Column < previous.Column;
+   }
+
    public bool Matches(string reference)
    {
       if (!Fname.EndsWith(reference, StringComparison.Ordinal)) return false;

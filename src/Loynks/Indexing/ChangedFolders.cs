@@ -19,7 +19,7 @@ sealed class ChangedFolders
       return false;
    }
 
-   public IReadOnlySet<string> Replacing(IEnumerable<string> previous, IEnumerable<string> current)
+   public HashSet<string> Replacing(IEnumerable<string> previous, IEnumerable<string> current)
    {
       var result = previous.Where(it => !Covers(it)).ToHashSet(StringComparer.OrdinalIgnoreCase);
       result.UnionWith(current);

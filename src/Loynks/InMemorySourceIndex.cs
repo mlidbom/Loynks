@@ -64,10 +64,9 @@ public sealed class InMemorySourceIndex : SourceIndex, ILinkSource
       Edit(filePath, before =>
       {
          var items = before?.Declarations.ToList() ?? [];
-         var namespaceLength = 0;
          if (kind is LinkKind.Symbol.Type)
          {
-            namespaceLength = declaringNamespace?.Length ?? Math.Max(0, fname.LastIndexOf('.', StringComparison.Ordinal));
+            var namespaceLength = declaringNamespace?.Length ?? Math.Max(0, fname.LastIndexOf('.', StringComparison.Ordinal));
             for (var i = 1; i <= namespaceLength; i++)
             {
                if (fname[i] != '.') continue;
@@ -76,7 +75,7 @@ public sealed class InMemorySourceIndex : SourceIndex, ILinkSource
                   items.Add(new Declaration(prefix, new LinkKind.Namespace(), position, prefix));
             }
          }
-         items.Add(new Declaration(fname, kind, position, signature ?? fname, namespaceLength));
+         items.Add(new Declaration(fname, kind, position, signature ?? fname));
          return new CSharpDeclarations(null, items);
       });
    }

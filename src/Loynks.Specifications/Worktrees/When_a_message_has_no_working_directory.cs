@@ -19,7 +19,7 @@ public class When_a_message_has_no_working_directory
       context.Resolve(link.Text).Single().Must().Be(link.Resolve().Single());
    }
 
-   [XF] public async Task a_watched_checkout_contributes_no_relative_paths_symbols_or_namespace_types()
+   [XF] public async Task a_watched_checkout_contributes_no_relative_paths_symbols_or_namespaces()
    {
       using var index = await SourceIndex.WatchAsync(new SourceIndexConfig([new(IndexedShop.Folder)]));
       await index.CatchUpAsync();
@@ -28,7 +28,7 @@ public class When_a_message_has_no_working_directory
       var links = await context.FindLinksAsync($"Shop.Purchasing/Purchases.cs Order.Save Purchases.cs {path}");
       links.Single().Link.Resolve().Single().FilePath.Must().Be(path);
       context.Resolve("Order").Must().BeEmpty();
-      context.TypesInNamespace("Pricing").Must().BeEmpty();
+      context.Resolve("Pricing").Must().BeEmpty();
    }
 
    [XF] public async Task catching_up_covers_full_paths_with_no_watched_folders()
