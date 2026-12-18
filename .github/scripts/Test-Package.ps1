@@ -54,8 +54,8 @@ try {
    $config.Save("$work/NuGet.Config")
 
    $consumer = "$app/Consumer.csproj"
-   # Test NuGet's default resolution first, then the explicit dependency used by Cloyt.
-   foreach ($threading in '', '0.30.0') {
+   # Test NuGet's default resolution and each newer supported minor explicitly.
+   foreach ($threading in '', '0.30.0', '0.31.0') {
       $properties = @("-p:LoynksVersion=$version", "-p:ThreadingVersion=$threading")
       dotnet restore $consumer --configfile "$work/NuGet.Config" --packages "$work/packages" @properties -p:TreatWarningsAsErrors=true
       $installed = "$work/packages/loynks/$version/loynks.$version.nupkg"
