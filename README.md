@@ -10,6 +10,10 @@ Use .NET 11 on Windows. Add the [shared NuGet feed](https://nuget.deskmancer.com
 alongside nuget.org. If you use package source mapping, map `Loynks` to the shared feed
 and `Compze.*` to both sources. Add a single package reference to `Loynks`.
 
+The package includes its own Windows build of libgit2. Relative worktrees work
+without configuring Git in the application. An application that also uses
+LibGit2Sharp can keep its own version and settings.
+
 ## Find links
 
 ```csharp
@@ -93,3 +97,13 @@ var localLink = reference.LocalLinks.Single().Link;
 `InMemorySourceIndex.AddType` supplies a class and its namespace. Use `InMemorySourceIndex.AddSymbol` for other declaration kinds.
 `InMemorySourceIndex.RemoveFile` removes the file and its declarations. Changes take effect immediately,
 including on previously drawn links. No Git checkout or source parsing is required.
+
+## Building Loynks from source
+
+The first build needs PowerShell 7 and the Visual Studio C++ tools with CMake.
+`Build-Git.ps1` downloads the pinned upstream libgit2 source, checks its SHA-256
+and builds the local architecture. Later builds reuse the result under `obj`.
+CI builds x64, x86 and ARM64 for the release package. The package includes the
+corresponding source and license in `libgit2/`.
+
+The specifications create real worktrees with Git 2.48 or later.

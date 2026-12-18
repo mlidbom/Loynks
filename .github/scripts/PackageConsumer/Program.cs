@@ -1,7 +1,31 @@
 using Loynks;
 
-// Run outside the solution. A real Git checkout exercises LibGit2Sharp's native runtime as well.
-var folder = Path.GetFullPath(args.Single());
+var folder = Path.GetFullPath(args[0]);
+var linked = Path.GetFullPath(args[1]);
+
+#if WITH_LIBGIT2SHARP
+// The host has both a custom extension and an explicit exclusion. Reading and
+// rewriting just the visible extensions silently re-enables the excluded one.
+LibGit2Sharp.GlobalSettings.SetExtensions("hostextension", "!noop");
+var before = LibGit2Sharp.GlobalSettings.GetExtensions().ToArray();
+if (!before.Contains("hostextension") || before.Contains("noop") || before.Contains("relativeworktrees"))
+   throw new InvalidOperationException("The host's custom extension settings were not established.");
+#endif
+
+using var index = await SourceIndex.WatchAsync(new SourceIndexConfig([new(folder), new(linked)]));
+await index.CatchUpAsync();
+await VerifyCheckout(folder);
+await VerifyCheckout(linked);
+if (index.ForDirectory(folder).Resolve("LinkedOnly").Count != 0 ||
+    index.ForDirectory(linked).Resolve("LinkedOnly").Single().FilePath != Path.Combine(linked, "LinkedOnly.cs"))
+   throw new InvalidOperationException("The untracked class must be local to the linked worktree.");
+
+#if WITH_LIBGIT2SHARP
+if (!before.SequenceEqual(LibGit2Sharp.GlobalSettings.GetExtensions()))
+   throw new InvalidOperationException("Loynks changed the host's Git extension settings.");
+Console.WriteLine("Verified the host's LibGit2Sharp settings.");
+#endif
+
 using (var supplied = new InMemorySourceIndex())
 {
    var view = supplied.ForDirectory(folder);
@@ -16,23 +40,24 @@ using (var supplied = new InMemorySourceIndex())
    if (click.Resolve().Single().Position?.Line != 42) throw new InvalidOperationException("Lost the supplied position.");
 }
 
-using var index = await SourceIndex.WatchAsync(new SourceIndexConfig([new WatchFolderConfig(folder)]));
-await index.CatchUpAsync();
-var context = index.ForDirectory(folder);
-// Exercise the actual subscription calls across the package boundary, including the Compze return type.
-context.Changed += OnChange;
-context.Changed -= OnChange;
+async Task VerifyCheckout(string root)
+{
+   var context = index.ForDirectory(root);
+   // Exercise the actual subscription calls across the package boundary, including the Compze return type.
+   context.Changed += OnChange;
+   context.Changed -= OnChange;
 
-var reference = (await context.FindLinksAsync("See Order.Save.")).Single();
-var target = reference.ResolveAll().Single(it => it.IsLocal).Destinations.Single();
-if (target.Kind is not LinkKind.Symbol.Member.Method ||
-    target.FilePath != Path.Combine(folder, "Purchases.cs") ||
-    target.Declaration != "Shop.Purchasing.Order.Save()")
-   throw new InvalidOperationException($"Unexpected destination for {reference.Text}: {target}");
+   var reference = (await context.FindLinksAsync("See Order.Save.")).Single();
+   var target = reference.ResolveAll().Single(it => it.IsLocal).Destinations.Single();
+   if (target.Kind is not LinkKind.Symbol.Member.Method ||
+       target.FilePath != Path.Combine(root, "Purchases.cs") ||
+       target.Declaration != "Shop.Purchasing.Order.Save()")
+      throw new InvalidOperationException($"Unexpected destination for {reference.Text}: {target}");
 
-if (context.Resolve("Ignored.cs").Count != 0 || context.Resolve("Ignored").Count != 0)
-   throw new InvalidOperationException("The consumer found a Git-ignored file or declaration.");
+   if (context.Resolve("Ignored.cs").Count != 0 || context.Resolve("Ignored").Count != 0)
+      throw new InvalidOperationException("The consumer found a Git-ignored file or declaration.");
 
-Console.WriteLine($"Verified {reference.Text} in {target.FilePath} and the checkout's ignore rules.");
+   Console.WriteLine($"Verified {reference.Text} in {target.FilePath} and the checkout's ignore rules.");
+}
 
 static void OnChange() => Console.WriteLine("Links changed.");

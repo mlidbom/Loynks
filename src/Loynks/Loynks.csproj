@@ -12,16 +12,24 @@
       <RepositoryUrl>https://github.com/mlidbom/Loynks</RepositoryUrl>
       <PackageTags>csharp;git;worktrees;symbols;navigation</PackageTags>
       <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);PackLoynksGit</TargetsForTfmSpecificBuildOutput>
+      <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackGitRuntime</TargetsForTfmSpecificContentInPackage>
    </PropertyGroup>
    <ItemGroup>
       <None Include="..\..\README.md" Pack="true" PackagePath="\" />
       <PackageReference Include="MinVer" PrivateAssets="all" />
       <PackageReference Include="Compze.Threading" />
       <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
-      <!-- Ship the Git reader in this package. Consumers still need LibGit2Sharp and its native assets. -->
+      <!-- Keep the Git reader and its private native runtime in the same package. -->
       <ProjectReference Include="..\Loynks.Git\Loynks.Git.csproj" PrivateAssets="all" />
-      <PackageReference Include="LibGit2Sharp" />
    </ItemGroup>
+   <Target Name="PackGitRuntime">
+      <ItemGroup>
+         <GitRuntime Include="../Loynks.Git/obj/native/**/loynks-git2-1-9-8.dll" />
+         <TfmSpecificPackageFile Include="@(GitRuntime)" PackagePath="runtimes/%(GitRuntime.RecursiveDir)native/%(GitRuntime.Filename)%(GitRuntime.Extension)" />
+         <TfmSpecificPackageFile Include="../Loynks.Git/obj/native/COPYING;../Loynks.Git/obj/native/AUTHORS;../Loynks.Git/obj/native/libgit2-source.tar.gz"
+                                 PackagePath="libgit2/" />
+      </ItemGroup>
+   </Target>
    <Target Name="PackLoynksGit">
       <ItemGroup>
          <BuildOutputInPackage Include="$(TargetDir)Loynks.Git.dll;$(TargetDir)Loynks.Git.xml" />

@@ -4,8 +4,12 @@
       <TargetFramework>net11.0</TargetFramework>
       <ImplicitUsings>enable</ImplicitUsings>
    </PropertyGroup>
+   <PropertyGroup Condition="'$(WithLibGit2Sharp)' == 'true'">
+      <DefineConstants>$(DefineConstants);WITH_LIBGIT2SHARP</DefineConstants>
+   </PropertyGroup>
    <ItemGroup>
       <PackageReference Include="Loynks" Version="[$(LoynksVersion)]" />
+      <PackageReference Include="LibGit2Sharp" Version="[0.32.0]" Condition="'$(WithLibGit2Sharp)' == 'true'" />
       <PackageReference Include="Compze.Threading" Version="[$(ThreadingVersion)]" Condition="'$(ThreadingVersion)' != ''" />
    </ItemGroup>
 </Project>

@@ -14,6 +14,15 @@ try {
    foreach ($file in 'Loynks.dll', 'Loynks.xml', 'Loynks.Git.dll', 'Loynks.Git.xml') {
       if (!$archive.GetEntry("lib/net11.0/$file")) { throw "Missing $file." }
    }
+   foreach ($file in 'COPYING', 'AUTHORS', 'libgit2-source.tar.gz') {
+      if (!$archive.GetEntry("libgit2/$file")) { throw "Missing libgit2 $file." }
+   }
+   # A local build only needs the developer's architecture. CI builds the complete package.
+   if ($env:GITHUB_ACTIONS -or $Published) {
+      foreach ($platform in 'x64', 'x86', 'arm64') {
+         if (!$archive.GetEntry("runtimes/win-$platform/native/loynks-git2-1-9-8.dll")) { throw "Missing Git for $platform." }
+      }
+   }
    $reader = [IO.StreamReader]::new($archive.GetEntry('Loynks.nuspec').Open())
    try { $metadata = ([xml]$reader.ReadToEnd()).package.metadata }
    finally { $reader.Dispose() }
@@ -30,10 +39,19 @@ try {
    $app = [IO.Directory]::CreateDirectory("$work/Consumer").FullName
    Copy-Item -Path "$PSScriptRoot/PackageConsumer/*" -Destination $app
    $checkout = [IO.Directory]::CreateDirectory("$work/Shop").FullName
+   $linked = "$work/Shop-linked"
    git -C $checkout init --quiet
    Copy-Item -LiteralPath "$root/src/Loynks.Specifications/FixtureSolutions/Shop/Shop.Purchasing/Purchases.cs" -Destination $checkout
-   'Ignored.cs' | Set-Content -LiteralPath "$checkout/.gitignore"
-   'class Ignored {}' | Set-Content -LiteralPath "$checkout/Ignored.cs"
+   git -C $checkout add -- Purchases.cs
+   git -C $checkout -c user.name=Shop -c user.email=shop@example.invalid commit --quiet --no-gpg-sign -m 'Create Shop'
+   git -C $checkout worktree add --quiet --detach --relative-paths $linked
+   if ((git -C $checkout config --bool extensions.relativeWorktrees) -ne 'true') { throw 'Expected relative worktrees.' }
+   foreach ($folder in $checkout, $linked) {
+      # Tracked files remain visible even if a later rule ignores them.
+      'Purchases.cs', 'Ignored.cs' | Set-Content -LiteralPath "$folder/.gitignore"
+      'class Ignored {}' | Set-Content -LiteralPath "$folder/Ignored.cs"
+   }
+   'class LinkedOnly {}' | Set-Content -LiteralPath "$linked/LinkedOnly.cs"
 
    # An exact mapping keeps Loynks on the source under test. Other packages use the usual feeds.
    $config = [xml](Get-Content -Raw -LiteralPath "$root/NuGet.Config")
@@ -54,9 +72,10 @@ try {
    $config.Save("$work/NuGet.Config")
 
    $consumer = "$app/Consumer.csproj"
-   # Test NuGet's default resolution and each newer supported minor explicitly.
-   foreach ($threading in '', '0.30.0', '0.31.0') {
-      $properties = @("-p:LoynksVersion=$version", "-p:ThreadingVersion=$threading")
+   # Start each consumer in a fresh process. The first references only Loynks.
+   foreach ($case in @{}, @{ Threading = '0.30.0' }, @{ Threading = '0.31.0' }, @{ WithLibGit2Sharp = 'true' }) {
+      $threading = $case.Threading
+      $properties = @("-p:LoynksVersion=$version", "-p:ThreadingVersion=$threading", "-p:WithLibGit2Sharp=$($case.WithLibGit2Sharp)")
       dotnet restore $consumer --configfile "$work/NuGet.Config" --packages "$work/packages" @properties -p:TreatWarningsAsErrors=true
       $installed = "$work/packages/loynks/$version/loynks.$version.nupkg"
       if ((Get-FileHash -LiteralPath $installed).Hash -ne (Get-FileHash -LiteralPath $package.FullName).Hash) {
@@ -66,7 +85,7 @@ try {
       $expected = if ($threading) { $threading } else { '0.29.0' }
       $dependencies = Get-Content -Raw "$app/bin/Release/net11.0/Consumer.deps.json" | ConvertFrom-Json
       if (!$dependencies.libraries."Compze.Threading/$expected") { throw "Expected Compze.Threading $expected." }
-      dotnet "$app/bin/Release/net11.0/Consumer.dll" $checkout
+      dotnet "$app/bin/Release/net11.0/Consumer.dll" $checkout $linked
       Write-Host "Verified Loynks $version from $source with Compze.Threading $expected."
    }
 } finally {
