@@ -29,9 +29,16 @@ sealed class FolderScan(IndexedSources previous, Dictionary<string, CSharpDeclar
          var parent = new DirectoryInfo(siblings.Key);
          if (!parent.Exists) continue;
          var wanted = siblings.ToHashSet(StringComparer.OrdinalIgnoreCase);
-         using var checkout = Checkout.Containing(parent.FullName);
-         foreach (var entry in EntriesIn(parent))
-            if (wanted.Contains(entry.FullName)) ReadEntry(entry, checkout, cancellationToken);
+         try
+         {
+            using var checkout = Checkout.Containing(parent.FullName);
+            foreach (var entry in EntriesIn(parent))
+               if (wanted.Contains(entry.FullName)) ReadEntry(entry, checkout, cancellationToken);
+         }
+         catch (GitReadException error)
+         {
+            foreach (var path in wanted) _issues.Add(new(path, error.Message));
+         }
       }
 
       foreach (var root in config.Folders)
@@ -42,11 +49,20 @@ sealed class FolderScan(IndexedSources previous, Dictionary<string, CSharpDeclar
 
    void ReadRoot(DirectoryInfo directory, CancellationToken cancellationToken)
    {
-      using var checkout = Checkout.Containing(directory.FullName);
-      // Git rules can come from an ancestor above the watched root. That ancestor
-      // must not widen a view's scope to include an independently watched sibling.
-      if (checkout != null) _checkouts.Add(directory.FullName);
-      ReadDirectory(directory, checkout, cancellationToken);
+      try
+      {
+         using var checkout = Checkout.Containing(directory.FullName);
+         // Git rules can come from an ancestor above the watched root. That ancestor
+         // must not widen a view's scope to include an independently watched sibling.
+         if (checkout != null) _checkouts.Add(directory.FullName);
+         ReadDirectory(directory, checkout, cancellationToken);
+      }
+      catch (GitReadException error)
+      {
+         // An unsupported repository format affects just this walk. Never treat a
+         // failed open as an ordinary folder and publish its ignored files.
+         _issues.Add(new(directory.FullName, error.Message));
+      }
    }
 
    void ReadDirectory(DirectoryInfo directory, Checkout? checkout, CancellationToken cancellationToken)

@@ -61,12 +61,19 @@ sealed class SourceEdits
          cancellationToken.ThrowIfCancellationRequested();
          var files = folder.Select(it => new FileInfo(it)).ToArray();
          var added = files.Any(it => update.At(it.FullName) == null && it.Exists);
-         using var checkout = added ? Checkout.Containing(folder.Key) : null;
-
-         foreach (var file in files)
+         try
          {
-            cancellationToken.ThrowIfCancellationRequested();
-            await ApplyFileAsync(update, file, checkout, cancellationToken).ConfigureAwait(false);
+            using var checkout = added ? Checkout.Containing(folder.Key) : null;
+            foreach (var file in files)
+            {
+               cancellationToken.ThrowIfCancellationRequested();
+               await ApplyFileAsync(update, file, checkout, cancellationToken).ConfigureAwait(false);
+            }
+         }
+         catch (GitReadException error)
+         {
+            foreach (var file in files)
+               update.SetFile(file.FullName, update.At(file.FullName), new IndexingIssue(file.FullName, error.Message));
          }
       }
    }

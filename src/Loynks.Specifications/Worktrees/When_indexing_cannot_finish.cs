@@ -6,6 +6,31 @@ namespace Loynks.Specifications.Worktrees;
 
 public class When_indexing_cannot_finish
 {
+   [XF] public async Task an_unsupported_repository_is_reported_without_hiding_healthy_checkouts()
+   {
+      using var shop = new TemporaryShopWorktrees();
+      await shop.CreateMainAsync();
+      Directory.CreateDirectory(shop.Linked);
+      await Git.Run(shop.Linked, "init", "--quiet");
+      var config = Path.Combine(shop.Linked, ".git", "config");
+      var original = await File.ReadAllTextAsync(config);
+      await Git.Run(shop.Linked, "config", "core.repositoryformatversion", "1");
+      await Git.Run(shop.Linked, "config", "extensions.unknownToLoynks", "true");
+      await File.WriteAllTextAsync(Path.Combine(shop.Linked, "Unseen.cs"), "class Unseen {}");
+
+      using var index = await SourceIndex.WatchAsync(shop.Config);
+      var error = await Record.ExceptionAsync(() => index.CatchUpAsync());
+      error.Must().BeExactType<IOException>();
+      index.GetDiagnostics().Single().Path.Must().Be(shop.Linked);
+      index.ForDirectory(shop.Main).Resolve("Order.Save").Single().Position.Must().Be(new FilePosition(7, 16));
+      index.ForDirectory(shop.Linked).Resolve("Unseen").Must().BeEmpty();
+
+      await File.WriteAllTextAsync(config, original);
+      await index.CatchUpAsync();
+      index.GetDiagnostics().Must().BeEmpty();
+      index.ForDirectory(shop.Linked).Resolve("Unseen").Single().Declaration.Must().Be("Unseen");
+   }
+
    [XF] public async Task even_one_missing_configured_root_fails_startup()
    {
       using var shop = new TemporaryShopWorktrees();
