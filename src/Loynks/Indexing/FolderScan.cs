@@ -19,7 +19,8 @@ sealed class FolderScan(IndexedSources previous, Dictionary<string, CSharpDeclar
       return _previous.UpdatedWith(_files.Build(_visited), _checkouts, _issues.AsReadOnly());
    }
 
-   public IndexedSources ReadChanges(ChangedFolders changes, SourceIndexConfig config, CancellationToken cancellationToken)
+   public void ReadChanges(ChangedFolders changes, SourceIndexConfig config, IndexedSources.Update update,
+                           CancellationToken cancellationToken)
    {
       var children = changes.Roots.Except(config.Folders.Select(it => it.FullPath), StringComparer.OrdinalIgnoreCase);
       foreach (var siblings in children.GroupBy(it => Path.GetDirectoryName(it)!, StringComparer.OrdinalIgnoreCase))
@@ -36,7 +37,7 @@ sealed class FolderScan(IndexedSources previous, Dictionary<string, CSharpDeclar
       foreach (var root in config.Folders)
          if (changes.Covers(root.FullPath)) ReadRoot(new DirectoryInfo(root.FullPath), cancellationToken);
 
-      return _previous.Replacing(changes, _files.Build(_visited), _checkouts, _issues);
+      update.ReplaceFolders(changes, _files.Build(_visited), _checkouts, _issues);
    }
 
    void ReadRoot(DirectoryInfo directory, CancellationToken cancellationToken)

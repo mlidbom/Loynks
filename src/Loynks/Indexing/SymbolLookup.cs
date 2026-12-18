@@ -52,22 +52,34 @@ sealed class SymbolLookup
       return longest > sname.Length ? longest : 0;
    }
 
-   public SymbolLookup AfterEdit(string path, CSharpDeclarations before, CSharpDeclarations after, HashSet<string> checkouts)
+   public SymbolLookup AfterEdits(IEnumerable<string> paths, SourceFiles before, SourceFiles after,
+                                  HashSet<string> checkouts)
    {
-      if (before == after) return this;
-      var original = before.In(path).ToLookup(it => it.Declaration.Sname);
-      var replacements = after.In(path).ToLookup(it => it.Declaration.Sname);
-      var affected = original.Select(it => it.Key).Union(replacements.Select(it => it.Key));
-      var groups = _groups.ToBuilder();
-      foreach (var sname in affected)
+      var edits = new Dictionary<string, SymbolGroupEdit>(StringComparer.Ordinal);
+      foreach (var path in paths)
       {
-         if (original[sname].SequenceEqual(replacements[sname])) continue;
-         var previous = _groups.TryGetValue(sname, out var group) ? group.All : [];
-         var updated = previous.Where(it => it.FilePath != path).Concat(replacements[sname]).ToArray();
+         var oldFile = before.At(path) ?? CSharpDeclarations.Empty;
+         var newFile = after.At(path) ?? CSharpDeclarations.Empty;
+         if (oldFile == newFile) continue;
+
+         var original = oldFile.In(path).ToLookup(it => it.Declaration.Sname);
+         var replacements = newFile.In(path).ToLookup(it => it.Declaration.Sname);
+         foreach (var sname in original.Select(it => it.Key).Union(replacements.Select(it => it.Key)))
+         {
+            if (original[sname].SequenceEqual(replacements[sname])) continue;
+            if (!edits.TryGetValue(sname, out var edit)) edits.Add(sname, edit = new SymbolGroupEdit());
+            edit.Replace(path, original[sname], replacements[sname]);
+         }
+      }
+
+      if (edits.Count == 0) return this;
+      var groups = _groups.ToBuilder();
+      foreach (var (sname, edit) in edits)
+      {
+         var updated = edit.Apply(_groups.TryGetValue(sname, out var group) ? group.All : []);
          if (updated.Length == 0) groups.Remove(sname);
          else groups[sname] = Group.Create(updated, checkouts);
       }
-
       return new SymbolLookup(groups.ToImmutable());
    }
 

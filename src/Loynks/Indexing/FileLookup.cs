@@ -44,6 +44,9 @@ sealed class FileLookup
 
    public IEnumerable<Destination> this[string filename] => _groups.GetValueOrDefault(filename, []);
 
+   public IEnumerable<string> SpellingsOf(string path) =>
+      this[Path.GetFileName(path)].Select(it => it.FilePath).Where(it => it.Equals(path, StringComparison.OrdinalIgnoreCase));
+
    /// <summary>Only a path rooted explicitly or containing a dot segment is anchored to a single location.</summary>
    public IEnumerable<Destination> MatchingPath(string reference, SearchScope? scope, ExternalFiles? externalFiles)
    {

@@ -88,8 +88,10 @@ public sealed class InMemorySourceIndex : SourceIndex, ILinkSource
       var notify = _state.Locked(state =>
       {
          var previous = state.Current;
-         var path = previous.SpellingsOf(fullPath).FirstOrDefault() ?? fullPath;
-         var next = previous.AfterEdit(path, change(previous.Sources.At(path)));
+         var update = new IndexedSources.Update(previous);
+         var path = update.SpellingsOf(fullPath).FirstOrDefault() ?? fullPath;
+         update.SetFile(path, change(update.At(path)));
+         var next = update.Complete();
          state.Snapshot = next;
          return _subscriptions.ForChanges(previous, next, [path]);
       });

@@ -1,7 +1,7 @@
 namespace Loynks.Indexing;
 
 /// <summary>One completed scan. Lookups can share it without coordinating with the folder walk.</summary>
-sealed class IndexedSources(
+sealed partial class IndexedSources(
    SourceFiles sources,
    FileLookup files,
    SymbolLookup symbols,
@@ -23,50 +23,10 @@ sealed class IndexedSources(
    public SourceFiles Sources { get; } = sources;
    public IReadOnlyList<IndexingIssue> Issues { get; } = issues;
 
-   public IEnumerable<string> SpellingsOf(string path) =>
-      _files[Path.GetFileName(path)].Select(it => it.FilePath).Where(it => it.Equals(path, StringComparison.OrdinalIgnoreCase));
-
    public IndexedSources UpdatedWith(SourceFiles newFiles, HashSet<string> newCheckouts, IReadOnlyList<IndexingIssue> newIssues) =>
       _checkouts.SetEquals(newCheckouts) && Issues.SequenceEqual(newIssues) && Sources.HasSameContentsAs(newFiles)
          ? this
          : new IndexedSources(newFiles, newCheckouts, newIssues);
-
-   public IndexedSources Replacing(ChangedFolders changes, SourceFiles current, HashSet<string> currentCheckouts,
-                                   IReadOnlyList<IndexingIssue> currentIssues)
-   {
-      // Creating an ignored build folder leaves nothing to add or remove.
-      if (current.IsEmpty && currentIssues.Count == 0 && Issues.Count == 0 &&
-          changes.Roots.All(it => !Sources.CoversFolder(it) && Sources.At(it) == null)) return this;
-
-      var checkoutsAfter = changes.Replacing(_checkouts, currentCheckouts);
-      var issuesAfter = Issues.Where(it => !changes.Covers(it.Path)).Concat(currentIssues).ToList().AsReadOnly();
-
-      // A repository boundary can change the namespace representative even for unchanged files.
-      // Choose once for the new layout, instead of once for each file of a new worktree.
-      if (!_checkouts.SetEquals(checkoutsAfter))
-         return new IndexedSources(Sources.Replacing(changes, current), checkoutsAfter, issuesAfter);
-
-      var updated = this;
-      foreach (var path in Sources.Paths.Where(changes.Covers).Union(current.Paths, StringComparer.Ordinal))
-         updated = updated.AfterEdit(path, current.At(path));
-
-      var sourcesAfter = updated.Sources.WithFolders(changes, current);
-      return new IndexedSources(sourcesAfter, updated._files, updated._symbols, checkoutsAfter, issuesAfter);
-   }
-
-   public IndexedSources AfterEdit(string path, CSharpDeclarations? declarations, IndexingIssue? issue = null)
-   {
-      var before = Sources.At(path);
-      if (before == declarations && issue == null && !Issues.Any(it => it.Path == path)) return this;
-
-      var filesAfter = _files;
-      if (declarations == null) filesAfter = _files.Removing(path);
-      else if (before == null) filesAfter = _files.Adding(path);
-      var symbolsAfter = _symbols.AfterEdit(path, before ?? CSharpDeclarations.Empty, declarations ?? CSharpDeclarations.Empty, _checkouts);
-      var remaining = Issues.Where(it => it.Path != path).ToList();
-      if (issue != null) remaining.Add(issue);
-      return new IndexedSources(Sources.WithEdit(path, declarations), filesAfter, symbolsAfter, _checkouts, remaining.AsReadOnly());
-   }
 
    /// <summary>Position changes alone need no redraw. Paths also affect absolute-only views.</summary>
    public (bool Paths, bool Declarations) ChangesSince(IndexedSources previous, IEnumerable<string>? editedPaths)

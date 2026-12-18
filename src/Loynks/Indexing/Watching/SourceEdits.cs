@@ -41,69 +41,76 @@ sealed class SourceEdits
          else files.Add(path);
       }
 
+      var update = new IndexedSources.Update(snapshot);
       if (folders.Roots.Any())
       {
-         snapshot = new FolderScan(snapshot).ReadChanges(folders, config, cancellationToken);
+         new FolderScan(snapshot).ReadChanges(folders, config, update, cancellationToken);
          files.RemoveAll(folders.Covers);
       }
       else EditedFiles = files;
 
-      return await ApplyFilesAsync(snapshot, files, cancellationToken).ConfigureAwait(false);
+      await ApplyFilesAsync(update, files, cancellationToken).ConfigureAwait(false);
+      return update.Complete();
    }
 
-   static async Task<IndexedSources> ApplyFilesAsync(IndexedSources snapshot, IEnumerable<string> paths,
-                                                     CancellationToken cancellationToken)
+   static async Task ApplyFilesAsync(IndexedSources.Update update, IEnumerable<string> paths,
+                                     CancellationToken cancellationToken)
    {
       foreach (var folder in paths.GroupBy(it => Path.GetDirectoryName(it)!, StringComparer.OrdinalIgnoreCase))
       {
          cancellationToken.ThrowIfCancellationRequested();
          var files = folder.Select(it => new FileInfo(it)).ToArray();
-         var added = files.Any(it => snapshot.Sources.At(it.FullName) == null && it.Exists);
+         var added = files.Any(it => update.At(it.FullName) == null && it.Exists);
          using var checkout = added ? Checkout.Containing(folder.Key) : null;
 
          foreach (var file in files)
          {
             cancellationToken.ThrowIfCancellationRequested();
-            snapshot = await ApplyFileAsync(snapshot, file, checkout, cancellationToken).ConfigureAwait(false);
+            await ApplyFileAsync(update, file, checkout, cancellationToken).ConfigureAwait(false);
          }
       }
-
-      return snapshot;
    }
 
-   static async Task<IndexedSources> ApplyFileAsync(IndexedSources snapshot, FileInfo file, Checkout? checkout,
-                                                    CancellationToken cancellationToken)
+   static async Task ApplyFileAsync(IndexedSources.Update update, FileInfo file, Checkout? checkout,
+                                    CancellationToken cancellationToken)
    {
       var path = file.FullName;
-      if (!file.Exists) return snapshot.AfterEdit(path, null);
-      var before = snapshot.Sources.At(path);
+      if (!file.Exists)
+      {
+         update.SetFile(path, null);
+         return;
+      }
+      var before = update.At(path);
       if (before == null)
       {
          // FileInfo.Exists can be true for both spellings of a case-only rename.
-         var spellings = snapshot.SpellingsOf(path).ToArray();
+         var spellings = update.SpellingsOf(path).ToArray();
          if (spellings.Length > 0)
          {
             var actual = Directory.GetFiles(file.DirectoryName!).ToHashSet(StringComparer.Ordinal);
-            if (!actual.Contains(path)) return snapshot;
-            foreach (var old in spellings.Where(it => !actual.Contains(it))) snapshot = snapshot.AfterEdit(old, null);
+            if (!actual.Contains(path)) return;
+            foreach (var old in spellings.Where(it => !actual.Contains(it))) update.SetFile(old, null);
          }
-         if (checkout != null && !checkout.IncludesFile(file)) return snapshot;
+         if (checkout != null && !checkout.IncludesFile(file)) return;
       }
       if (!file.Extension.Equals(".cs", StringComparison.OrdinalIgnoreCase))
-         return snapshot.AfterEdit(path, CSharpDeclarations.Empty);
+      {
+         update.SetFile(path, CSharpDeclarations.Empty);
+         return;
+      }
 
       try
       {
          var declarations = await ReadAsync(path, before ?? CSharpDeclarations.Empty, cancellationToken).ConfigureAwait(false);
-         return snapshot.AfterEdit(path, declarations);
+         update.SetFile(path, declarations);
       }
       catch (FileNotFoundException)
       {
-         return snapshot.AfterEdit(path, null);
+         update.SetFile(path, null);
       }
       catch (Exception error) when (error is IOException or UnauthorizedAccessException)
       {
-         return snapshot.AfterEdit(path, CSharpDeclarations.Empty, new IndexingIssue(path, error.Message));
+         update.SetFile(path, CSharpDeclarations.Empty, new IndexingIssue(path, error.Message));
       }
    }
 
