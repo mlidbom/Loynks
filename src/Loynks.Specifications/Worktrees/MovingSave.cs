@@ -31,7 +31,7 @@ public sealed class MovingSave : IAsyncLifetime
       await _index.CatchUpAsync();
 
       static async Task<ILink> LinkIn(ILinkContext context) =>
-         (await context.FindLinksAsync("Shop.Purchasing.Order.Save")).Single().Link;
+         (await context.LocalLinksInAsync("Shop.Purchasing.Order.Save")).Single().Link;
    }
 
    public ValueTask DisposeAsync()

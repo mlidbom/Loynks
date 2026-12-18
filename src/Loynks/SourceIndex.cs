@@ -21,8 +21,8 @@ namespace Loynks;
 /// async Task ShowLinksAsync(string message, CancellationToken token)
 /// {
 ///    var links = await context.FindLinksAsync(message, token);
-///    foreach (var (range, link) in links)
-///       view.AddLink(range, link.Kinds, () => view.ShowDestinations(link.Resolve()));
+///    foreach (var reference in links)
+///       view.AddLink(reference.Range, reference.Kinds, () => view.ShowMatches(reference.ResolveAll()));
 /// }
 ///
 /// context.Changed += view.RequestRefresh;
@@ -87,7 +87,7 @@ public abstract class SourceIndex : IDisposable
 
    /// <summary>
    /// Interprets explicit relative paths such as <c>./src/Order.cs</c> from <paramref name="workingDirectory"/>.
-   /// A partial path such as <c>src/Order.cs</c> matches every file ending in those path segments. Searches are confined
+   /// A partial path such as <c>src/Order.cs</c> matches every file ending in those path segments. Local matches are confined
    /// to the watched part of its checkout, including nested checkouts. Outside Git the search
    /// covers the directory and its descendants.
    /// </summary>

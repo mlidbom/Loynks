@@ -66,7 +66,7 @@ sealed class FileLookup
       {
          if (scope is not { } anchored) yield break;
          path = Path.GetFullPath(reference, anchored.Directory);
-         if (!anchored.Contains(path)) yield break;
+         if (!anchored.IsLocal(path) || !anchored.Contains(path)) yield break;
       }
       var found = false;
       foreach (var file in files)

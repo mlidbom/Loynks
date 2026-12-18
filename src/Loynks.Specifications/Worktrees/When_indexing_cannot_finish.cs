@@ -34,7 +34,7 @@ public class When_indexing_cannot_finish
          using var index = await SourceIndex.WatchAsync(shop.Config);
          await index.CatchUpAsync();
          var context = index.ForDirectory(shop.Main);
-         var link = (await context.FindLinksAsync("Order.Save")).Single().Link;
+         var link = (await context.LocalLinksInAsync("Order.Save")).Single().Link;
          _original = link.Resolve().Single();
          _file = _original.FilePath;
 

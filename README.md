@@ -24,30 +24,51 @@ var context = index.ForDirectory(folder);
 await index.CatchUpAsync();
 
 var message = "See Order.Save and Purchases.cs:7:16.";
-foreach (var (range, link) in await context.FindLinksAsync(message))
+foreach (var reference in await context.FindLinksAsync(message))
 {
-   Console.WriteLine(message[range]);
-   foreach (var target in link.Resolve())
-      Console.WriteLine(target.FilePath);
+   Console.WriteLine(message[reference.Range]);
+   foreach (var match in reference.ResolveAll())
+   {
+      Console.WriteLine($"{message[match.Range]} in {match.Root} (local: {match.IsLocal})");
+      foreach (var destination in match.Destinations)
+         Console.WriteLine(destination.FilePath);
+   }
 }
 ```
+
+## Read a reference across worktrees
+
+`ILinkContext.FindLinksAsync` returns the longest matches across the folders of one
+`Loynks.SourceIndex`. Suppose a message says `NewOrder.Save`. One checkout declares
+`NewOrder.Save` and the current checkout still declares `OldOrder.Save`.
+
+- `IReference.Text` covers the whole qname. `IReference.Kinds` describes its whole matches.
+- `IReference.LocalLinks` keeps the current checkout’s links. In this example that is the
+  method part alone. Flattening the local links in message order gives the previous scan result.
+- `IReference.ResolveAll()` returns both matches. Each `Loynks.ReferenceMatch` gives the
+  original message range, root, locality and destinations. All ranges use the original message,
+  including when a match covers only part of the reference.
+
+A namespace opens at one declaration per checkout. The shortest relative path wins, then
+ordinal path order and source position. Distinct namespaces sharing a suffix remain distinct.
 
 ## Keep a view current
 
 - Share one index across the folders you watch. Create a context for each working
   directory. A checkout includes its nested repositories, even when its own Git
   rules ignore them. An ordinary directory includes its descendants.
-- `WatchAsync` checks the roots and starts indexing in the background. A view can
-  scan text right away. Subscribe to `context.Changed` to schedule a rescan of
-  visible text. The notification can arrive on a background thread.
-- Draw the exact span using `link.Kinds`. On click, call `link.Resolve()` for the
-  latest known destinations. Offer every match when the reference is ambiguous.
+- `SourceIndex.WatchAsync` checks the roots and starts indexing in the background. A view can
+  scan text right away. Subscribe to `ILinkContext.Changed` to rescan visible text when any
+  watched folder changes what links. The notification can arrive on a background thread.
+- Keep the returned `Loynks.IReference` with the text. On click, use `IReference.ResolveAll()`
+  for all matches or `ILink.Resolve()` on a local link. `ILinkContext.Resolve` still looks up a
+  whole spelling locally. Offer every match when the reference is ambiguous.
   C# matches respect case. File matches ignore case.
-- Use `CatchUpAsync` when you need changes saved by the time of the call.
-  Use `GetDiagnostics()` to inspect any files or folders that couldn't be read.
+- Use `SourceIndex.CatchUpAsync` when you need changes saved by the time of the call.
+  Use `SourceIndex.GetDiagnostics()` to inspect any files or folders that couldn't be read.
 - A full local path outside the watched folders requests a background check.
-  Pass variable overrides to `ForDirectory` when a message has its own `%TEMP%`.
-- Use `ForAbsolutePaths()` when there is no working directory. Call `FindLinksAsync`
+  Pass variable overrides to `SourceIndex.ForDirectory` when a message has its own `%TEMP%`.
+- Use `SourceIndex.ForAbsolutePaths()` when there is no working directory. Call `ILinkContext.FindLinksAsync`
   once per message. A bare filename such as `after.png` can link beside an explicit
   `C:\Shots\before.png` in the same message. Keep the returned link for clicks.
   The filename alone lacks the folder supplied by the message.
@@ -57,7 +78,7 @@ It checks working file contents and rebuilds the set of paths at each start.
 
 ## Client specifications
 
-Supply an `InMemorySourceIndex` wherever the application normally takes a `SourceIndex`.
+Supply a `Loynks.InMemorySourceIndex` wherever the application normally takes a `Loynks.SourceIndex`.
 Leave it empty in unrelated scenarios. It only sees data you supply, even for absolute paths.
 
 ```csharp
@@ -65,9 +86,10 @@ using var index = new InMemorySourceIndex();
 index.AddFile(@"C:\Shop\Terms.md");
 index.AddMethod("Shop.Order.Save", @"C:\Shop\Order.cs", line: 7);
 var context = index.ForDirectory(@"C:\Shop");
-var link = (await context.FindLinksAsync("Order.Save")).Single().Link;
+var reference = (await context.FindLinksAsync("Order.Save")).Single();
+var localLink = reference.LocalLinks.Single().Link;
 ```
 
-`AddType` supplies a class and its namespace. Use `AddSymbol` for other declaration kinds.
-`RemoveFile` removes the file and its declarations. Changes take effect immediately,
+`InMemorySourceIndex.AddType` supplies a class and its namespace. Use `InMemorySourceIndex.AddSymbol` for other declaration kinds.
+`InMemorySourceIndex.RemoveFile` removes the file and its declarations. Changes take effect immediately,
 including on previously drawn links. No Git checkout or source parsing is required.

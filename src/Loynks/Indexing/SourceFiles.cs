@@ -20,6 +20,10 @@ sealed class SourceFiles(ImmutableDictionary<string, CSharpDeclarations> byPath,
    public SourceFiles WithFolders(ChangedFolders changes, SourceFiles current) =>
       new(_byPath, changes.Replacing(_folders, current._folders));
 
+   public SourceFiles Replacing(ChangedFolders changes, SourceFiles current) =>
+      new(_byPath.RemoveRange(Paths.Where(changes.Covers)).SetItems(current._byPath),
+          changes.Replacing(_folders, current._folders));
+
    public bool HasSameContentsAs(SourceFiles previous) =>
       _folders.SetEquals(previous._folders) && _byPath.Count == previous._byPath.Count &&
       _byPath.All(it => previous.At(it.Key) == it.Value);

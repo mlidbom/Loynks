@@ -14,6 +14,7 @@ sealed class FolderIndex : SourceIndex, ILinkSource
    readonly IAwaitableThreadShared<ScanSchedule> _scans = IAwaitableThreadShared.New(new ScanSchedule());
    volatile IndexedSources _current = IndexedSources.Empty;
 
+   public IReadOnlyCollection<WatchFolderConfig> Folders => _config.Folders;
    public LinkSubscriptions Subscriptions { get; } = new();
    public ExternalFiles ExternalFiles { get; }
 

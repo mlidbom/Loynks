@@ -33,7 +33,7 @@ public class When_a_variable_can_refer_to_several_folders
                          .WithVariable("TMP", [Third, First], VariableResolution.FirstExisting);
       index.AddFile(LastLog);
       const string message = @"%TEMP%\trace.log /tmp/trace.log $env:TEMP\trace.log $TMP/trace.log";
-      var links = (await context.FindLinksAsync(message)).Select(it => it.Link).ToArray();
+      var links = (await context.LocalLinksInAsync(message)).Select(it => it.Link).ToArray();
       links.Select(it => it.Resolve().Single().FilePath).Must().SequenceEqual([LastLog, LastLog, LastLog, LastLog]);
       index.AddFile(FirstLog);
       links.Select(it => it.Resolve().Single().FilePath).Must().SequenceEqual([FirstLog, FirstLog, FirstLog, LastLog]);
@@ -54,9 +54,9 @@ public class When_a_variable_can_refer_to_several_folders
       using var index = await SourceIndex.WatchAsync(new SourceIndexConfig([]));
       var context = index.ForAbsolutePaths().WithVariable("TEMP", [first.FullName, folders.OutsideBoth, third.FullName],
                                                          VariableResolution.FirstExisting);
-      await context.FindLinksAsync(Reference);
+      await context.LocalLinksInAsync(Reference);
       await index.CatchUpAsync();
-      var link = (await context.FindLinksAsync(Reference)).Single().Link;
+      var link = (await context.LocalLinksInAsync(Reference)).Single().Link;
       link.Resolve().Single().FilePath.Must().Be(file);
       File.Delete(file);
       await index.CatchUpAsync();

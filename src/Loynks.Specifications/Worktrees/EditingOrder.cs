@@ -2,7 +2,7 @@ using Xunit;
 
 namespace Loynks.Specifications.Worktrees;
 
-/// <summary>Two views of the same message. Only the linked worktree gains a Cancel method, then loses it.</summary>
+/// <summary>Two views of the same message. Only the linked worktree gains <c>Order.Cancel</c>, then loses it.</summary>
 public sealed class EditingOrder : IAsyncLifetime
 {
    const string Message = "Order.Cancel";
@@ -14,6 +14,7 @@ public sealed class EditingOrder : IAsyncLifetime
    internal string WithoutMethod { get; private set; } = null!;
    internal IReadOnlyList<Destination> OldLinkAfterRemoval { get; private set; } = null!;
    internal List<string> MainLinks { get; } = [];
+   internal IReference InMainWithMethod { get; private set; } = null!;
    internal bool MainRefreshRequested { get; private set; }
 
    public async ValueTask InitializeAsync()
@@ -37,6 +38,7 @@ public sealed class EditingOrder : IAsyncLifetime
       var withMethod = await linked.RefreshAfter(() => File.WriteAllText(Purchases, edited), () => linkedContext.Resolve(Message).Any());
       var methodLink = withMethod.Single();
       WithMethod = methodLink.Text;
+      InMainWithMethod = (await mainContext.FindLinksAsync(Message)).Single();
       Method = methodLink.Resolve().Single();
       MainLinks.Add((await main.LinksAsync()).Single().Text);
 

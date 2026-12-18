@@ -41,8 +41,8 @@ public class When_a_message_mentions_files_outside_the_watched_folders : IAsyncL
       var context = Index.ForDirectory(_shop.Main, variables);
       variables.Clear();
 
-      await _context.FindLinksAsync(Reference);
-      await context.FindLinksAsync(Reference);
+      await _context.LocalLinksInAsync(Reference);
+      await context.LocalLinksInAsync(Reference);
       await Index.CatchUpAsync();
       _context.Resolve(Reference).Single().FilePath.Must().Be(Trace);
       context.Resolve(Reference).Single().FilePath.Must().Be(second);
@@ -52,7 +52,7 @@ public class When_a_message_mentions_files_outside_the_watched_folders : IAsyncL
    {
       _context.Resolve(Trace);
       await Index.CatchUpAsync();
-      var links = await _context.FindLinksAsync($"Read {Trace}, then trace.log.");
+      var links = await _context.LocalLinksInAsync($"Read {Trace}, then trace.log.");
       links.Single().Link.Resolve().Single().FilePath.Must().Be(Trace);
       _context.Resolve("trace.log").Must().BeEmpty();
    }
@@ -60,10 +60,10 @@ public class When_a_message_mentions_files_outside_the_watched_folders : IAsyncL
    [XF] public async Task missing_files_and_directories_do_not_link()
    {
       const string text = @"%TEMP%\absent.log";
-      await _context.FindLinksAsync(text);
+      await _context.LocalLinksInAsync(text);
       _context.Resolve(_shop.OutsideBoth);
       await Index.CatchUpAsync();
-      (await _context.FindLinksAsync(text)).Must().BeEmpty();
+      (await _context.LocalLinksInAsync(text)).Must().BeEmpty();
       _context.Resolve(_shop.OutsideBoth).Must().BeEmpty();
    }
 
@@ -71,10 +71,16 @@ public class When_a_message_mentions_files_outside_the_watched_folders : IAsyncL
    {
       _context.Resolve(Trace);
       await Index.CatchUpAsync();
-      var original = (await _context.FindLinksAsync(Trace)).Single().Link;
+      var reference = (await _context.FindLinksAsync(Trace)).Single();
+      var original = reference.LocalLinks.Single().Link;
+      var match = reference.ResolveAll().Single();
+      match.Root.Must().BeNull();
+      match.IsLocal.Must().BeFalse();
+      match.Destinations.Single().FilePath.Must().Be(Trace);
       File.Delete(Trace);
       await Index.CatchUpAsync();
       original.Resolve().Must().BeEmpty();
+      reference.ResolveAll().Must().BeEmpty();
       await File.WriteAllTextAsync(Trace, "Recreated");
       await Index.CatchUpAsync();
       original.Resolve().Single().FilePath.Must().Be(Trace);
@@ -120,9 +126,9 @@ public class When_a_message_mentions_files_outside_the_watched_folders : IAsyncL
    [XF] public async Task the_background_check_receives_only_the_path()
    {
       const string text = Reference + ":7:16";
-      await _context.FindLinksAsync(text);
+      await _context.LocalLinksInAsync(text);
       await Index.CatchUpAsync();
-      var link = (await _context.FindLinksAsync(text)).Single().Link;
+      var link = (await _context.LocalLinksInAsync(text)).Single().Link;
       link.Text.Must().Be(text);
       link.Resolve().Single().Must().Be(new Destination(new LinkKind.File(), Trace, new FilePosition(7, 16), null));
       _context.Resolve(text).Single().Must().Be(link.Resolve().Single());
@@ -138,9 +144,9 @@ public class When_a_message_mentions_files_outside_the_watched_folders : IAsyncL
       string[] spellings = [forward, "file:///" + forward, "/" + forward[0] + forward[2..],
                             @"$env:TEMP\trace.log", "$HOME/trace.log", "~/trace.log", "/tmp/trace.log"];
       var text = string.Join(", ", spellings);
-      await context.FindLinksAsync(text);
+      await context.LocalLinksInAsync(text);
       await Index.CatchUpAsync();
-      var links = await context.FindLinksAsync(text);
+      var links = await context.LocalLinksInAsync(text);
       links.Select(it => it.Link.Text).Must().SequenceEqual(spellings);
       links.Select(it => it.Link.Resolve().Single().FilePath).Distinct().Single().Must().Be(Trace);
    }

@@ -25,5 +25,8 @@ public class When_a_method_appears_and_disappears_in_one_worktree(EditingOrder e
    [XF] public void only_the_class_ever_links_in_the_other_worktree() =>
       _edit.MainLinks.Must().SequenceEqual(["Order", "Order", "Order"]);
 
-   [XF] public void the_other_worktree_never_needs_a_redraw() => _edit.MainRefreshRequested.Must().BeFalse();
+   [XF] public void the_main_worktree_saw_the_whole_reference_elsewhere() =>
+      _edit.InMainWithMethod.Text.Must().Be("Order.Cancel");
+
+   [XF] public void the_other_worktree_can_refresh_its_global_match() => _edit.MainRefreshRequested.Must().BeTrue();
 }

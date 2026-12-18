@@ -22,47 +22,59 @@ sealed class LinkContext(ILinkSource index, string? directory, PathVariables var
    public IReadOnlyList<Destination> Resolve(string reference)
    {
       var snapshot = _index.Current;
-      return Matches(snapshot, ScopeIn(snapshot), reference).Destinations(snapshot);
+      return Matches(snapshot, ScopeIn(snapshot), reference).Destinations(path => snapshot.CheckoutOf(path) ?? _directory);
    }
 
-   public ValueTask<IReadOnlyList<LinkSpan>> FindLinksAsync(string text, CancellationToken cancellationToken = default)
+   public ValueTask<IReadOnlyList<IReference>> FindLinksAsync(string text, CancellationToken cancellationToken = default)
    {
       var snapshot = _index.Current;
       if (_index.ExternalFiles == null && snapshot.Sources.IsEmpty)
          return cancellationToken.IsCancellationRequested
-            ? ValueTask.FromCanceled<IReadOnlyList<LinkSpan>>(cancellationToken)
-            : ValueTask.FromResult<IReadOnlyList<LinkSpan>>([]);
-      var scope = ScopeIn(snapshot);
-      return new(Task.Run(Scan, cancellationToken));
-
-      IReadOnlyList<LinkSpan> Scan()
-      {
-         var message = new MessageFiles(_index, _variables);
-         var links = TextReferences.Find(text, FindOrdinaryLink, snapshot, scope, cancellationToken);
-         var siblings = message.Find(snapshot, cancellationToken);
-         if (siblings == null) return links;
-         return TextReferences.Find(text, reference => siblings.GetValueOrDefault(reference) ?? LinkFor(reference),
-                                    snapshot, scope, cancellationToken);
-
-         ILink? FindOrdinaryLink(string reference)
-         {
-            var link = LinkFor(reference);
-            message.Consider(reference, link != null);
-            return link;
-         }
-      }
-
-      ILink? LinkFor(string reference)
-      {
-         var kinds = Matches(snapshot, scope, reference).Kinds();
-         return kinds.Count == 0 ? null : new Link(this, reference, kinds);
-      }
+            ? ValueTask.FromCanceled<IReadOnlyList<IReference>>(cancellationToken)
+            : ValueTask.FromResult<IReadOnlyList<IReference>>([]);
+      return new(Task.Run(() => Find(text, snapshot, cancellationToken), cancellationToken));
    }
+
+   IReadOnlyList<IReference> Find(string text, IndexedSources snapshot, CancellationToken cancellationToken)
+   {
+      var scope = ScopeIn(snapshot);
+      var message = new MessageFiles(_index, _variables);
+      var local = TextReferences.Find(text, LocalLink, snapshot, scope, cancellationToken);
+      var siblings = message.Find(snapshot, cancellationToken);
+      if (siblings != null)
+         local = TextReferences.Find(text, spelling => siblings.GetValueOrDefault(spelling) ?? LinkFor(snapshot, scope, spelling),
+                                     snapshot, scope, cancellationToken);
+
+      // Scan the text once across all roots, regardless of how many worktrees the index watches.
+      var acrossFolders = scope?.Everywhere;
+      var all = acrossFolders == null ? local : TextReferences.Find(text, Everywhere, snapshot, acrossFolders, cancellationToken);
+      return Reference.Combine(this, all, local, cancellationToken);
+
+      ILink? LocalLink(string spelling)
+      {
+         var link = LinkFor(snapshot, scope, spelling);
+         message.Consider(spelling, link != null);
+         return link;
+      }
+
+      ILink? Everywhere(string spelling) =>
+         LinkFor(snapshot, acrossFolders, spelling) ?? siblings?.GetValueOrDefault(spelling);
+   }
+
+   internal bool IncludesSymbols => _directory != null;
 
    internal SearchScope? ScopeIn(IndexedSources snapshot) =>
       _directory == null ? null : new SearchScope(_directory, snapshot.CheckoutOf(_directory) ?? _directory);
 
-   ReferenceMatches Matches(IndexedSources snapshot, SearchScope? scope, string reference)
+   internal ReferenceResolution CurrentResolution() => new(this, _index.Current, _index.Folders);
+
+   internal ILink? LinkFor(IndexedSources snapshot, SearchScope? scope, string spelling)
+   {
+      var kinds = Matches(snapshot, scope, spelling).Kinds();
+      return kinds.Count == 0 ? null : new Link(this, spelling, kinds);
+   }
+
+   internal ReferenceMatches Matches(IndexedSources snapshot, SearchScope? scope, string reference)
    {
       var position = PositionSuffix.Read(reference, out var path);
       var expansion = _variables.Expand(path);
@@ -75,8 +87,6 @@ sealed class LinkContext(ILinkSource index, string? directory, PathVariables var
 
    IEnumerable<Destination> ExpandedFiles(PathVariables.Expansion expansion, IndexedSources snapshot, SearchScope? scope)
    {
-      // Request every candidate before returning. Catch-up must cover the fallback even
-      // if the first file still existed when the client last asked.
       var files = expansion.Paths.SelectMany(path => snapshot.FilesMatching(path, scope, _index.ExternalFiles)).Distinct().ToArray();
       return expansion.Resolution == VariableResolution.FirstExisting ? files.Take(1) : files;
    }

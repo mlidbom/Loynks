@@ -15,7 +15,7 @@ public class When_a_client_supplies_its_own_index : IDisposable
       SourceIndex client = _index;
       var real = IndexedShop.File("Shop.Purchasing/Purchases.cs");
       var context = client.ForAbsolutePaths();
-      (await context.FindLinksAsync(real)).Must().BeEmpty();
+      (await context.LocalLinksInAsync(real)).Must().BeEmpty();
       await client.CatchUpAsync();
       context.Resolve(real).Must().BeEmpty();
       client.GetDiagnostics().Must().BeEmpty();
@@ -25,7 +25,7 @@ public class When_a_client_supplies_its_own_index : IDisposable
    {
       var context = _index.ForAbsolutePaths(new Dictionary<string, string> { ["TEMP"] = Root });
       _index.AddFile(@"C:\Shop\Terms.md");
-      var span = (await context.FindLinksAsync(@"Read %TEMP%\Terms.md:7 or Terms.md.")).Single();
+      var span = (await context.LocalLinksInAsync(@"Read %TEMP%\Terms.md:7 or Terms.md.")).Single();
       span.Link.Resolve().Single().Must().Be(new Destination(new LinkKind.File(), @"C:\Shop\Terms.md", new FilePosition(7), null));
    }
 
@@ -33,7 +33,7 @@ public class When_a_client_supplies_its_own_index : IDisposable
    {
       _index.AddMethod("Shop.Order.Save", Orders, line: 7);
       var context = Context;
-      var span = (await context.FindLinksAsync("See Order.Save.")).Single();
+      var span = (await context.LocalLinksInAsync("See Order.Save.")).Single();
       span.Range.Must().Be(4..14);
       span.Link.Kinds.Single().Must().BeExactType<LinkKind.Symbol.Member.Method>();
       span.Link.Resolve().Single().Must().Be(new Destination(new LinkKind.Symbol.Member.Method(), Orders,
@@ -46,7 +46,7 @@ public class When_a_client_supplies_its_own_index : IDisposable
       _index.AddMethod("Shop.Order.Save", Orders, line: 7);
       _index.AddMethod("Shop.Order.Save", Orders, line: 10, signature: "Shop.Order.Save(string reason)");
       _index.AddMethod("Shop.Order.Save", @"D:\Elsewhere\Orders.cs", line: 42);
-      var span = (await Context.FindLinksAsync("Save")).Single();
+      var span = (await Context.LocalLinksInAsync("Save")).Single();
       span.Link.Resolve().Select(it => it.Declaration).Must().ContainExactlyInAnyOrder(
          ["Shop.Order.Save()", "Shop.Order.Save(string reason)"]);
    }
@@ -65,7 +65,7 @@ public class When_a_client_supplies_its_own_index : IDisposable
       var refreshes = 0;
       context.Changed += Refresh;
       _index.AddMethod("Order.Save", Orders, line: 7);
-      var link = (await context.FindLinksAsync("Order.Save")).Single().Link;
+      var link = (await context.LocalLinksInAsync("Order.Save")).Single().Link;
       _index.RemoveFile(Orders);
       link.Resolve().Must().BeEmpty();
       _index.AddMethod("Order.Save", Orders, line: 47, column: 16);

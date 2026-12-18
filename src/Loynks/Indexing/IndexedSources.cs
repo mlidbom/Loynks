@@ -11,7 +11,7 @@ sealed class IndexedSources(
    public static IndexedSources Empty { get; } = new(SourceFiles.Empty, new HashSet<string>(StringComparer.OrdinalIgnoreCase), []);
 
    IndexedSources(SourceFiles sources, HashSet<string> checkouts, IReadOnlyList<IndexingIssue> issues)
-      : this(sources, new FileLookup(sources.Paths), new SymbolLookup(sources.Symbols), checkouts, issues) {}
+      : this(sources, new FileLookup(sources.Paths), new SymbolLookup(sources.Symbols, checkouts), checkouts, issues) {}
 
    readonly FileLookup _files = files;
    public bool CanContinue(string component) => _files.CanContinue(component);
@@ -38,13 +38,19 @@ sealed class IndexedSources(
       if (current.IsEmpty && currentIssues.Count == 0 && Issues.Count == 0 &&
           changes.Roots.All(it => !Sources.CoversFolder(it) && Sources.At(it) == null)) return this;
 
+      var checkoutsAfter = changes.Replacing(_checkouts, currentCheckouts);
+      var issuesAfter = Issues.Where(it => !changes.Covers(it.Path)).Concat(currentIssues).ToList().AsReadOnly();
+
+      // A repository boundary can change the namespace representative even for unchanged files.
+      // Choose once for the new layout, instead of once for each file of a new worktree.
+      if (!_checkouts.SetEquals(checkoutsAfter))
+         return new IndexedSources(Sources.Replacing(changes, current), checkoutsAfter, issuesAfter);
+
       var updated = this;
       foreach (var path in Sources.Paths.Where(changes.Covers).Union(current.Paths, StringComparer.Ordinal))
          updated = updated.AfterEdit(path, current.At(path));
 
       var sourcesAfter = updated.Sources.WithFolders(changes, current);
-      var checkoutsAfter = changes.Replacing(_checkouts, currentCheckouts);
-      var issuesAfter = Issues.Where(it => !changes.Covers(it.Path)).Concat(currentIssues).ToList().AsReadOnly();
       return new IndexedSources(sourcesAfter, updated._files, updated._symbols, checkoutsAfter, issuesAfter);
    }
 
@@ -56,36 +62,35 @@ sealed class IndexedSources(
       var filesAfter = _files;
       if (declarations == null) filesAfter = _files.Removing(path);
       else if (before == null) filesAfter = _files.Adding(path);
-      var symbolsAfter = _symbols.AfterEdit(path, before ?? CSharpDeclarations.Empty, declarations ?? CSharpDeclarations.Empty);
+      var symbolsAfter = _symbols.AfterEdit(path, before ?? CSharpDeclarations.Empty, declarations ?? CSharpDeclarations.Empty, _checkouts);
       var remaining = Issues.Where(it => it.Path != path).ToList();
       if (issue != null) remaining.Add(issue);
       return new IndexedSources(Sources.WithEdit(path, declarations), filesAfter, symbolsAfter, _checkouts, remaining.AsReadOnly());
    }
 
-   /// <summary>
-   /// Returns the files whose declarations may change what links in a view. A change to the set of paths or
-   /// checkouts can affect absolute paths or scopes anywhere, so <see langword="null"/> means every view.
-   /// </summary>
-   public IReadOnlyList<string>? PathsWithChangedReferences(IndexedSources previous, IEnumerable<string>? editedPaths)
+   /// <summary>Position changes alone need no redraw. Paths also affect absolute-only views.</summary>
+   public (bool Paths, bool Declarations) ChangesSince(IndexedSources previous, IEnumerable<string>? editedPaths)
    {
       if (editedPaths == null && (!_checkouts.SetEquals(previous._checkouts) || !Sources.HasSamePathsAs(previous.Sources)))
-         return null;
+         return (true, true);
 
-      var changed = new List<string>();
+      var declarations = false;
       foreach (var path in editedPaths ?? Sources.Paths)
       {
          var before = previous.Sources.At(path);
          var after = Sources.At(path);
          if (before == after) continue;
-         if (before == null || after == null) return null;
-         if (!after.MatchesSameReferencesAs(before)) changed.Add(path);
+         if (before == null || after == null) return (true, true);
+         if (!after.MatchesSameReferencesAs(before)) declarations = true;
       }
-      return changed;
+      return (false, declarations);
    }
 
-   public string? CheckoutOf(string path)
+   public string? CheckoutOf(string path) => CheckoutOf(_checkouts, path);
+
+   internal static string? CheckoutOf(HashSet<string> checkouts, string path)
    {
-      var roots = _checkouts.GetAlternateLookup<ReadOnlySpan<char>>();
+      var roots = checkouts.GetAlternateLookup<ReadOnlySpan<char>>();
       for (var candidate = path.AsSpan(); !candidate.IsEmpty; candidate = Path.GetDirectoryName(candidate))
          if (roots.TryGetValue(candidate, out var root)) return root;
       return null;
@@ -107,7 +112,7 @@ sealed class IndexedSources(
    }
 
    public IEnumerable<DeclaredSymbol> SymbolsMatching(string reference, SearchScope? scope) =>
-      scope is { } search ? _symbols.Matches(reference, search.Root) : [];
+      scope is { } search ? _symbols.Matches(reference, search) : [];
 
    public static bool ContainsPath(string root, string path) =>
       path.StartsWith(root, StringComparison.OrdinalIgnoreCase) &&

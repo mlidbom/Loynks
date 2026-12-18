@@ -16,7 +16,7 @@ public class When_a_path_starts_with_a_shell_variable(ShopWorktrees shop)
       await index.CatchUpAsync();
       var context = index.ForAbsolutePaths(new Dictionary<string, string> { ["HOME"] = _shop.Nested });
       const string text = "${home}/Orders.cs:4 $HOME/Orders.cs:4";
-      var links = await context.FindLinksAsync(text);
+      var links = await context.LocalLinksInAsync(text);
       links.Select(it => text[it.Range]).Must().SequenceEqual(["${home}/Orders.cs:4", "$HOME/Orders.cs:4"]);
       foreach (var span in links)
       {
@@ -30,7 +30,7 @@ public class When_a_path_starts_with_a_shell_variable(ShopWorktrees shop)
    {
       var context = _shop.In(_shop.Linked);
       const string path = Unknown + "/Manual/Basics.md";
-      var link = (await context.FindLinksAsync(path)).Single().Link;
+      var link = (await context.LocalLinksInAsync(path)).Single().Link;
       link.Text.Must().Be(path);
       link.Resolve().Must().ContainExactlyInAnyOrder(context.Resolve("Manual/Basics.md"));
       context.Resolve(path).Count.Must().Be(2);

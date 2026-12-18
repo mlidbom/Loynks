@@ -25,13 +25,13 @@ sealed class LinkSubscriptions
    public Action? ForChanges(IndexedSources before, IndexedSources after, IEnumerable<string>? editedPaths)
    {
       if (before == after) return null;
-      var changed = after.PathsWithChangedReferences(before, editedPaths);
-      if (changed is { Count: 0 }) return null;
+      var changed = after.ChangesSince(before, editedPaths);
+      if (!changed.Paths && !changed.Declarations) return null;
 
       Action? notify = null;
       foreach (var (context, handler) in _handlers.Locked(it => it.ToArray()))
       {
-         if (changed == null || context.ScopeIn(after) is { } scope && changed.Any(scope.Contains)) notify += handler;
+         if (changed.Paths || context.IncludesSymbols) notify += handler;
       }
       return notify;
    }

@@ -15,18 +15,18 @@ public class When_a_message_mentions_sibling_files
       using var supplied = Pictures();
       var context = supplied.ForAbsolutePaths();
       var text = "after.png is new\nbeside " + Before;
-      var links = await context.FindLinksAsync(text);
+      var links = await context.LocalLinksInAsync(text);
       links.Select(it => text[it.Range]).Must().SequenceEqual(["after.png", Before]);
       links.First().Link.Resolve().Single().FilePath.Must().Be(After);
       context.Resolve("after.png").Must().BeEmpty();
-      (await context.FindLinksAsync("after.png")).Must().BeEmpty();
+      (await context.LocalLinksInAsync("after.png")).Must().BeEmpty();
    }
 
    [XF] public async Task a_path_that_names_the_folder_is_enough()
    {
       using var supplied = new InMemorySourceIndex();
       supplied.AddFile(After);
-      var links = await supplied.ForAbsolutePaths().FindLinksAsync(@"C:\Shots\ holds after.png");
+      var links = await supplied.ForAbsolutePaths().LocalLinksInAsync(@"C:\Shots\ holds after.png");
       links.Single().Link.Resolve().Single().FilePath.Must().Be(After);
    }
 
@@ -34,8 +34,8 @@ public class When_a_message_mentions_sibling_files
    {
       using var supplied = Pictures();
       var context = supplied.ForAbsolutePaths();
-      var first = (await context.FindLinksAsync(Before + ", after.png")).Last().Link;
-      var second = (await context.FindLinksAsync(OtherBefore + ", after.png")).Last().Link;
+      var first = (await context.LocalLinksInAsync(Before + ", after.png")).Last().Link;
+      var second = (await context.LocalLinksInAsync(OtherBefore + ", after.png")).Last().Link;
       first.Resolve().Single().FilePath.Must().Be(After);
       second.Resolve().Single().FilePath.Must().Be(OtherAfter);
       supplied.RemoveFile(After);
@@ -46,7 +46,7 @@ public class When_a_message_mentions_sibling_files
    [XF] public async Task every_matching_folder_in_the_same_message_is_offered_once()
    {
       using var supplied = Pictures();
-      var links = await supplied.ForAbsolutePaths().FindLinksAsync($"{Before}, {OtherBefore}, {Before} and after.png:2.");
+      var links = await supplied.ForAbsolutePaths().LocalLinksInAsync($"{Before}, {OtherBefore}, {Before} and after.png:2.");
       var expected = new[] { After, OtherAfter };
       var destinations = links.Last().Link.Resolve();
       destinations.Select(it => it.FilePath).Must().ContainExactlyInAnyOrder(expected);
@@ -57,7 +57,7 @@ public class When_a_message_mentions_sibling_files
    {
       using var supplied = Pictures();
       supplied.RemoveFile(OtherAfter);
-      var links = await supplied.ForAbsolutePaths().FindLinksAsync($"{Before}, {OtherBefore} and after.png");
+      var links = await supplied.ForAbsolutePaths().LocalLinksInAsync($"{Before}, {OtherBefore} and after.png");
       var link = links.Last().Link;
       link.Resolve().Single().FilePath.Must().Be(After);
       supplied.AddFile(OtherAfter);
@@ -69,8 +69,8 @@ public class When_a_message_mentions_sibling_files
       using var supplied = Pictures();
       supplied.AddFile(@"C:\Shots\LICENSE");
       var context = supplied.ForAbsolutePaths();
-      (await context.FindLinksAsync(@"C:\Shots\absent.png after.png")).Must().BeEmpty();
-      (await context.FindLinksAsync(Before + " LICENSE")).Single().Link.Text.Must().Be(Before);
+      (await context.LocalLinksInAsync(@"C:\Shots\absent.png after.png")).Must().BeEmpty();
+      (await context.LocalLinksInAsync(Before + " LICENSE")).Single().Link.Text.Must().Be(Before);
    }
 
    [XF] public async Task a_local_file_already_in_scope_keeps_its_meaning()
@@ -78,7 +78,7 @@ public class When_a_message_mentions_sibling_files
       using var supplied = Pictures();
       supplied.AddFile(@"C:\Shop\after.png");
       var context = supplied.ForDirectory(@"C:\Shop");
-      var links = await context.FindLinksAsync(Before + " and after.png");
+      var links = await context.LocalLinksInAsync(Before + " and after.png");
       links.Last().Link.Resolve().Single().FilePath.Must().Be(@"C:\Shop\after.png");
    }
 
@@ -92,9 +92,9 @@ public class When_a_message_mentions_sibling_files
       using var index = await SourceIndex.WatchAsync(new SourceIndexConfig([]));
       var context = index.ForAbsolutePaths(new Dictionary<string, string> { ["LOCALAPPDATA"] = folder });
       const string message = @"Picture: %LOCALAPPDATA%\before.png, another view, after.png.";
-      await context.FindLinksAsync(message);
+      await context.LocalLinksInAsync(message);
       await index.CatchUpAsync();
-      var links = await context.FindLinksAsync(message);
+      var links = await context.LocalLinksInAsync(message);
       links.Select(it => it.Link.Text).Must().SequenceEqual([@"%LOCALAPPDATA%\before.png", "after.png"]);
       links.Last().Link.Resolve().Single().FilePath.Must().Be(after);
    }

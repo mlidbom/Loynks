@@ -85,7 +85,7 @@ sealed class MessageFiles(ILinkSource source, PathVariables variables)
       return found;
    }
 
-   sealed class Sibling(ILinkSource source, string text, string[] paths, FilePosition? position) : ILink
+   internal sealed class Sibling(ILinkSource source, string text, string[] paths, FilePosition? position) : ILink
    {
       readonly ILinkSource _source = source;
       readonly string[] _paths = paths;
@@ -93,9 +93,10 @@ sealed class MessageFiles(ILinkSource source, PathVariables variables)
       public string Text { get; } = text;
       public IReadOnlyList<LinkKind> Kinds { get; } = [new LinkKind.File()];
 
-      public IReadOnlyList<Destination> Resolve()
+      public IReadOnlyList<Destination> Resolve() => Resolve(_source.Current);
+
+      internal IReadOnlyList<Destination> Resolve(IndexedSources snapshot)
       {
-         var snapshot = _source.Current;
          return _paths.SelectMany(path => snapshot.FilesMatching(path, null, _source.ExternalFiles))
                       .Select(it => it with { Position = _position }).ToArray();
       }

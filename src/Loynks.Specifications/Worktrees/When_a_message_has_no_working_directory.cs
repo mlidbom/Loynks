@@ -25,7 +25,7 @@ public class When_a_message_has_no_working_directory
       await index.CatchUpAsync();
       var context = index.ForAbsolutePaths();
       var path = IndexedShop.File("Shop.Purchasing/Purchases.cs");
-      var links = await context.FindLinksAsync($"Shop.Purchasing/Purchases.cs Order.Save Purchases.cs {path}");
+      var links = await context.LocalLinksInAsync($"Shop.Purchasing/Purchases.cs Order.Save Purchases.cs {path}");
       links.Single().Link.Resolve().Single().FilePath.Must().Be(path);
       context.Resolve("Order").Must().BeEmpty();
       context.Resolve("Pricing").Must().BeEmpty();
@@ -36,7 +36,7 @@ public class When_a_message_has_no_working_directory
       using var index = await SourceIndex.WatchAsync(new SourceIndexConfig([]));
       var context = index.ForAbsolutePaths();
       var path = IndexedShop.File("Shop Docs/Return Policy.md");
-      await context.FindLinksAsync(path);
+      await context.LocalLinksInAsync(path);
       await index.CatchUpAsync();
       context.Resolve(path).Single().FilePath.Must().Be(path);
    }

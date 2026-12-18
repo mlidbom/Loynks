@@ -42,7 +42,7 @@ public class When_opening_a_namespace(ShopWorktrees shop)
       using var index = await SourceIndex.WatchAsync(worktrees.Config);
       await index.CatchUpAsync();
       var context = index.ForDirectory(worktrees.Main);
-      var link = (await context.FindLinksAsync("Area")).Single().Link;
+      var link = (await context.LocalLinksInAsync("Area")).Single().Link;
       link.Resolve().Must().ContainExactlyInAnyOrder(
       [
          new Destination(new LinkKind.Namespace(), a, new FilePosition(1, 17), "First.Area"),

@@ -19,7 +19,7 @@ public class When_identical_sources_share_declarations
       await index.CatchUpAsync();
 
       var context = index.ForDirectory(shop.Main);
-      var link = (await context.FindLinksAsync(Reference)).Single().Link;
+      var link = (await context.LocalLinksInAsync(Reference)).Single().Link;
       link.Kinds.Single().Must().BeExactType<LinkKind.Symbol.Member.Method>();
       var before = link.Resolve();
       before.Must().ContainExactlyInAnyOrder([Save(original, 7), Save(copy, 7)]);
@@ -46,7 +46,7 @@ public class When_identical_sources_share_declarations
          index.AddMethod(Method, file, target.Position!.Value.Line, 4, target.Declaration);
 
       var context = index.ForDirectory(@"C:\Shop");
-      var links = await context.FindLinksAsync(string.Join(' ', Enumerable.Repeat(Reference, 1000)));
+      var links = await context.LocalLinksInAsync(string.Join(' ', Enumerable.Repeat(Reference, 1000)));
       links.Count.Must().Be(1000);
       links.SelectMany(it => it.Link.Kinds).Distinct().Single().Must().BeExactType<LinkKind.Symbol.Member.Method>();
       links.Last().Link.Resolve().Must().ContainExactlyInAnyOrder(expected);

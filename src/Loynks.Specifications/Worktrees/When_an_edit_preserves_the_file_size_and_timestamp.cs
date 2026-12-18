@@ -14,7 +14,7 @@ public class When_an_edit_preserves_the_file_size_and_timestamp : IAsyncLifetime
       await worktrees.CreateAsync();
       using var index = await SourceIndex.WatchAsync(worktrees.Config);
       await index.CatchUpAsync();
-      var links = await index.ForDirectory(worktrees.Linked).FindLinksAsync("Shop.Purchasing.Order.Save");
+      var links = await index.ForDirectory(worktrees.Linked).LocalLinksInAsync("Shop.Purchasing.Order.Save");
       var original = links.Single().Link;
 
       var path = Path.Combine(worktrees.Linked, "Shop.Purchasing", "Purchases.cs");

@@ -11,7 +11,7 @@ public abstract partial class When_linking_text_in_the_shop(IndexedShop shop, st
    IReadOnlyList<LinkSpan> _spans = null!;
    ILink OnlyLink => _spans.Single().Link;
 
-   public async ValueTask InitializeAsync() => _spans = await _context.FindLinksAsync(_text);
+   public async ValueTask InitializeAsync() => _spans = await _context.LocalLinksInAsync(_text);
    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
    public class a_file_in_prose(IndexedShop shop) : When_linking_text_in_the_shop(shop, "🛒 See `pUrChAsEs.cs`.")

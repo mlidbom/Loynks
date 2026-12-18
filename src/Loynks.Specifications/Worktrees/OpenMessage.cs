@@ -9,7 +9,7 @@ sealed class OpenMessage(ILinkContext context, string text)
    readonly string _text = text;
 
    public async Task<ILink[]> LinksAsync() =>
-      (await _context.FindLinksAsync(_text)).Select(it => it.Link).ToArray();
+      (await _context.LocalLinksInAsync(_text)).Select(it => it.Link).ToArray();
 
    public Task<ILink[]> RefreshAfter(Action change, Func<bool> ready) =>
       RefreshAfterAsync(() =>

@@ -13,7 +13,7 @@ public abstract class When_one_index_covers_two_shop_worktrees(ShopWorktrees sho
    readonly ILinkContext _context = shop.In(directory);
    IReadOnlyList<LinkSpan> _links = null!;
 
-   public async ValueTask InitializeAsync() => _links = await _context.FindLinksAsync(Message);
+   public async ValueTask InitializeAsync() => _links = await _context.LocalLinksInAsync(Message);
    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
    ILink LinkFor(string text) => _links.Single(it => it.Link.Text == text).Link;
@@ -86,7 +86,7 @@ public abstract class When_one_index_covers_two_shop_worktrees(ShopWorktrees sho
       [XF] public void the_parent_property_is_out_of_scope() => _context.Resolve("IsSaved").Must().BeEmpty();
       [XF] public void the_parent_method_is_out_of_scope() => _context.Resolve(PurchasingSave).Must().BeEmpty();
       [XF] public async Task the_parent_cannot_contribute_a_second_order() =>
-         (await _context.FindLinksAsync("Order")).Single().Link.Resolve().Single().Declaration.Must().Be("Shop.Sales.Order");
+         (await _context.LocalLinksInAsync("Order")).Single().Link.Resolve().Single().Declaration.Must().Be("Shop.Sales.Order");
 
       [XF] public void the_fallback_for_save_offers_only_the_two_sales_overloads() =>
          LinkFor("Order.Save").Resolve().Select(it => it.Declaration).Must().ContainExactlyInAnyOrder(

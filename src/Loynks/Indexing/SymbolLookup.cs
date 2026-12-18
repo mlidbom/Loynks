@@ -5,19 +5,33 @@ namespace Loynks.Indexing;
 /// <summary>Groups declarations by sname so an edit replaces only the groups the file contributed to or now joins.</summary>
 sealed class SymbolLookup
 {
-   readonly ImmutableDictionary<string, DeclaredSymbol[]> _groups;
+   readonly ImmutableDictionary<string, Group> _groups;
 
-   public SymbolLookup(IEnumerable<DeclaredSymbol> symbols) =>
-      _groups = symbols.GroupBy(it => it.Declaration.Sname).ToImmutableDictionary(it => it.Key, it => it.ToArray());
+   // Keep the other declarations for edits, so removing the shortest file promotes the next one.
+   readonly record struct Group(DeclaredSymbol[] All, DeclaredSymbol[] Searchable)
+   {
+      public static Group Create(DeclaredSymbol[] symbols, HashSet<string> checkouts)
+      {
+         if (symbols.Length < 2 || !symbols.Any(it => it.Declaration.Kind is LinkKind.Namespace))
+            return new Group(symbols, symbols);
 
-   SymbolLookup(ImmutableDictionary<string, DeclaredSymbol[]> groups) => _groups = groups;
+         var searchable = NamespaceLocations.Select(symbols, path => IndexedSources.CheckoutOf(checkouts, path));
+         return new Group(symbols, searchable.ToArray());
+      }
+   }
 
-   public IEnumerable<DeclaredSymbol> Matches(string reference, string scope)
+   public SymbolLookup(IEnumerable<DeclaredSymbol> symbols, HashSet<string> checkouts) =>
+      _groups = symbols.GroupBy(it => it.Declaration.Sname)
+                       .ToImmutableDictionary(it => it.Key, it => Group.Create(it.ToArray(), checkouts));
+
+   SymbolLookup(ImmutableDictionary<string, Group> groups) => _groups = groups;
+
+   public IEnumerable<DeclaredSymbol> Matches(string reference, SearchScope scope)
    {
       reference = SpecialMemberReferences.LookupKey(reference);
       if (!_groups.TryGetValue(Sname(reference), out var symbols)) yield break;
-      foreach (var symbol in symbols)
-         if (symbol.Matches(reference) && IndexedSources.ContainsPath(scope, symbol.FilePath))
+      foreach (var symbol in symbols.Searchable)
+         if (symbol.Matches(reference) && scope.Contains(symbol.FilePath))
             yield return symbol;
    }
 
@@ -30,7 +44,7 @@ sealed class SymbolLookup
       if (!_groups.TryGetValue(sname.ToString(), out var symbols)) return 0;
 
       var longest = sname.Length;
-      foreach (var symbol in symbols)
+      foreach (var symbol in symbols.Searchable)
       {
          var length = symbol.MatchingSuffixLength(reference);
          if (length > longest && scope.Contains(symbol.FilePath)) longest = length;
@@ -38,18 +52,20 @@ sealed class SymbolLookup
       return longest > sname.Length ? longest : 0;
    }
 
-   public SymbolLookup AfterEdit(string path, CSharpDeclarations before, CSharpDeclarations after)
+   public SymbolLookup AfterEdit(string path, CSharpDeclarations before, CSharpDeclarations after, HashSet<string> checkouts)
    {
       if (before == after) return this;
+      var original = before.In(path).ToLookup(it => it.Declaration.Sname);
       var replacements = after.In(path).ToLookup(it => it.Declaration.Sname);
-      var affected = before.Declarations.Select(it => it.Sname).Union(replacements.Select(it => it.Key));
+      var affected = original.Select(it => it.Key).Union(replacements.Select(it => it.Key));
       var groups = _groups.ToBuilder();
       foreach (var sname in affected)
       {
-         var previous = _groups.GetValueOrDefault(sname, []);
+         if (original[sname].SequenceEqual(replacements[sname])) continue;
+         var previous = _groups.TryGetValue(sname, out var group) ? group.All : [];
          var updated = previous.Where(it => it.FilePath != path).Concat(replacements[sname]).ToArray();
          if (updated.Length == 0) groups.Remove(sname);
-         else groups[sname] = updated;
+         else groups[sname] = Group.Create(updated, checkouts);
       }
 
       return new SymbolLookup(groups.ToImmutable());

@@ -26,33 +26,34 @@ public interface ILinkContext
                              VariableResolution resolution = VariableResolution.AllMatches);
 
    /// <summary>
-   /// Finds references with at least one known destination. Returns non-overlapping spans
-   /// in display order. Loynks runs the entire text scan on a background worker.
+   /// Finds the longest references across all folders of this <see cref="SourceIndex"/>.
+   /// Returns non-overlapping occurrences in display order with the original local links in
+   /// <see cref="IReference.LocalLinks"/>. The scan runs on a background worker.
    /// </summary>
    /// <remarks>
    /// The work done synchronously before returning to the caller is independent of text length.<br/>
    /// A matching <c>Order.Save</c> makes one link. If the full reference doesn't match,
    /// a matching qualified suffix stays together and earlier words can each make a link.
    /// For example, <c>Missing.Order.Save</c> can link <c>Order.Save</c>. An ambiguous reference gets one
-   /// link with all its <see cref="ILink.Kinds"/>.
+   /// link with all its <see cref="IReference.Kinds"/>.
    /// For paths with spaces the longest matching path wins at a given start.
    /// File positions such as <c>:7</c>, <c>:7:16</c>, <c>:7-10</c>, <c>#L7</c>, <c>#L7-L10</c> and <c>(7,16)</c>
    /// are part of the link. See <see cref="FilePosition"/>.<br/>
    /// An unmatched filename with an extension can also link in a folder mentioned by a full
-   /// path in the same text. Retain the returned <see cref="ILink"/> for these clicks.
+   /// path in the same text. Retain the returned <see cref="IReference"/> for these clicks.
    /// </remarks>
    /// <param name="text">The text to search, from a single message to an entire transcript.</param>
    /// <param name="cancellationToken">Cancels this scan without interrupting indexing or other scans.</param>
-   ValueTask<IReadOnlyList<LinkSpan>> FindLinksAsync(string text, CancellationToken cancellationToken = default);
+   ValueTask<IReadOnlyList<IReference>> FindLinksAsync(string text, CancellationToken cancellationToken = default);
 
    /// <summary>
-   /// Resolves one whole reference in this context without splitting it into parts.
-   /// Only <see cref="ILink.Resolve"/> also remembers folders mentioned in the same message.
+   /// Resolves one whole reference in this local context without splitting it into parts.
+   /// Use <see cref="IReference.ResolveAll"/> for every checkout and for siblings from the same message.
    /// </summary>
    IReadOnlyList<Destination> Resolve(string reference);
 
    /// <summary>
-   /// Signals that links may have appeared, disappeared or changed kind in previously scanned text.
+   /// Signals that a change in any indexed folder may affect the links in previously scanned text.
    /// A view can schedule another call to <see cref="FindLinksAsync"/> for its visible text.
    /// Notifications can arrive on a background thread.
    /// </summary>

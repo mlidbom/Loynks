@@ -15,7 +15,7 @@ public class When_a_message_gives_only_the_end_of_a_path(ShopWorktrees shop)
    [XF] public async Task it_offers_every_complete_suffix_in_the_checkout_including_the_nested_repository()
    {
       const string message = @"Read MANUAL\Basics.md:3.";
-      var span = (await Context.FindLinksAsync(message)).Single();
+      var span = (await Context.LocalLinksInAsync(message)).Single();
       message[span.Range].Must().Be(@"MANUAL\Basics.md:3");
       span.Link.Resolve().Must().ContainExactlyInAnyOrder(
       [

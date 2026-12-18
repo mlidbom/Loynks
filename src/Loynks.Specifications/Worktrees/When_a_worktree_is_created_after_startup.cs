@@ -17,7 +17,9 @@ public class When_a_worktree_is_created_after_startup
       using var index = await SourceIndex.WatchAsync(shop.Config);
       await index.CatchUpAsync();
       var main = index.ForDirectory(shop.Main);
-      var original = (await main.FindLinksAsync("Order.Save")).Single().Link;
+      var reference = (await main.FindLinksAsync("Order.Save")).Single();
+      var original = reference.LocalLinks.Single().Link;
+      reference.ResolveAll().Single().Root.Must().Be(shop.Main);
       var destination = original.Resolve().Single();
 
       // A full reread of the main checkout would fail and lose this declaration.
@@ -29,6 +31,7 @@ public class When_a_worktree_is_created_after_startup
       var found = await view.RefreshAfterAsync(
          () => Git.Run(shop.Main, "worktree", "add", "--quiet", "--detach", checkout),
          () => context.Resolve("Order.Save").Any() && context.Resolve("Shop.slnx").Any());
+      reference.ResolveAll().Single(it => !it.IsLocal).Root.Must().Be(checkout);
       var method = found.Single(it => it.Text == "Order.Save");
       method.Resolve().Single().FilePath.Must().Be(Path.Combine(checkout, "Shop.Purchasing", "Purchases.cs"));
       found.Single(it => it.Text == "Shop.slnx").Resolve().Single().FilePath.Must().Be(Path.Combine(checkout, "Shop.slnx"));
@@ -38,6 +41,7 @@ public class When_a_worktree_is_created_after_startup
          () => Git.Run(shop.Main, "worktree", "remove", checkout),
          () => !method.Resolve().Any() && !context.Resolve("Shop.slnx").Any());
       gone.Must().BeEmpty();
+      reference.ResolveAll().Single().Root.Must().Be(shop.Main);
       method.Resolve().Must().BeEmpty();
       original.Resolve().Single().Must().Be(destination);
       index.GetDiagnostics().Must().BeEmpty();
@@ -49,7 +53,7 @@ public class When_a_worktree_is_created_after_startup
       await shop.CreateAsync();
       using var index = await SourceIndex.WatchAsync(shop.Config);
       await index.CatchUpAsync();
-      var original = (await index.ForDirectory(shop.Main).FindLinksAsync("Order.Save")).Single().Link;
+      var original = (await index.ForDirectory(shop.Main).LocalLinksInAsync("Order.Save")).Single().Link;
       var before = original.Resolve().Single();
       using var inaccessible = File.Open(before.FilePath, FileMode.Open, FileAccess.Read, FileShare.None);
       using var unrelated = new TemporaryShopWorktrees();

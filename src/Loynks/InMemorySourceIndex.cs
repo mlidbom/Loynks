@@ -27,6 +27,7 @@ public sealed class InMemorySourceIndex : SourceIndex, ILinkSource
       public IndexedSources Current => Snapshot ?? throw new ObjectDisposedException(nameof(InMemorySourceIndex));
    }
 
+   IReadOnlyCollection<WatchFolderConfig> ILinkSource.Folders => [];
    IndexedSources ILinkSource.Current => _state.Locked(it => it.Current);
    LinkSubscriptions ILinkSource.Subscriptions => _subscriptions;
    ExternalFiles? ILinkSource.ExternalFiles => null;
@@ -95,7 +96,7 @@ public sealed class InMemorySourceIndex : SourceIndex, ILinkSource
       notify?.Invoke();
    }
 
-   /// <summary>Searches only supplied files under the given directory, including its descendants.</summary>
+   /// <summary>The given directory and its descendants are local. Other supplied files remain available across folders.</summary>
    public override ILinkContext ForDirectory(string workingDirectory, IReadOnlyDictionary<string, string>? variables = null)
    {
       ThrowIfDisposed();
