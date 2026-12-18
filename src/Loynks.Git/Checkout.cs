@@ -1,7 +1,7 @@
 namespace Loynks.Git;
 
 /// <summary>One worktree's tracked paths and ignore rules, held open for a single walk.</summary>
-internal sealed class Checkout : IDisposable
+sealed class Checkout : IDisposable
 {
    readonly GitRepository _repository;
    readonly Lazy<HashSet<string>> _tracked;

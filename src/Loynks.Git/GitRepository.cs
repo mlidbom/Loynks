@@ -9,20 +9,21 @@ namespace Loynks.Git;
 /// Owns a read-only libgit2 repository and its index. The versioned DLL recognises
 /// relative worktrees itself, independently of any Git library loaded by the application.
 /// </summary>
-internal sealed partial class GitRepository : SafeHandle
+sealed partial class GitRepository : SafeHandle
 {
    const string Library = "loynks-git2-1-9-8";
    const int NotFound = -3; // GIT_ENOTFOUND
+   readonly bool _initialized;
    nint _index;
 
    internal GitRepository() : base(0, ownsHandle: true)
    {
       // libgit2 counts its users. Even a search that finds nothing must balance this call.
       Check(Initialize());
-      IsInvalid = false;
+      _initialized = true;
    }
 
-   public override bool IsInvalid { get; } = true;
+   public override bool IsInvalid => !_initialized;
 
    /// <summary>Returns the enclosing working directory, or null outside a working tree.</summary>
    public string? OpenWorkingDirectory(string directory)
