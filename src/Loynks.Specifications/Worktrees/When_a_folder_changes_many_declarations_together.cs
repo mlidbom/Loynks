@@ -12,7 +12,7 @@ public class When_a_folder_changes_many_declarations_together
       var incoming = Directory.CreateDirectory(shop.OutsideBoth).FullName;
       var added = Path.Combine(shop.Linked, "Incoming");
       var moved = Path.Combine(shop.Linked, "Moved");
-      const int count = 80;
+      const int count = 300;
       for (var i = 0; i < count; i++)
          await File.WriteAllTextAsync(Path.Combine(incoming, $"Line{i}.cs"),
             $"namespace Shop.Purchasing; class Line{i} {{ public void Save() {{}} public void Save(int n) {{}} }}");

@@ -53,6 +53,55 @@ public class When_identical_sources_share_declarations
       context.Resolve(Reference).Must().ContainExactlyInAnyOrder(expected);
    }
 
+   [XF] public async Task a_common_sname_keeps_every_overload_as_files_are_added_replaced_and_removed()
+   {
+      using var index = new InMemorySourceIndex();
+      const string root = @"C:\Shop";
+      var context = index.ForDirectory(root);
+      const int count = 650;
+      for (var i = 0; i < count; i++)
+         index.AddMethod($"Shop.Order{i}.Save", FileAt(i), 7);
+
+      var link = (await context.FindLinksAsync("Save")).Single();
+      var original = link.ResolveAll().Single().Destinations;
+      index.RemoveFile(FileAt(42));
+      index.AddMethod("Shop.Order42.Save", FileAt(42), 8);
+      index.AddMethod("Shop.Order42.Save", FileAt(42), 9, signature: "Shop.Order42.Save(int units)");
+      var current = link.ResolveAll().Single().Destinations;
+      current.Count.Must().Be(count + 1);
+      current.Where(it => it.FilePath == FileAt(42)).Select(it => it.Position!.Value.Line)
+         .Must().ContainExactlyInAnyOrder([8, 9]);
+      original.Single(it => it.FilePath == FileAt(42)).Position!.Value.Line.Must().Be(7);
+
+      for (var i = 1; i < count; i++) index.RemoveFile(FileAt(i));
+      link.ResolveAll().Single().Destinations.Single().Declaration.Must().Be("Shop.Order0.Save()");
+      index.RemoveFile(FileAt(0));
+      link.ResolveAll().Must().BeEmpty();
+
+      static string FileAt(int i) => Path.Combine(root, $"Order{i}.cs");
+   }
+
+   [XF] public async Task a_large_namespace_keeps_one_winner_per_checkout_when_the_shortest_file_changes()
+   {
+      using var shop = new TemporaryShopWorktrees();
+      await shop.CreateAsync();
+      var folder = Directory.CreateDirectory(Path.Combine(shop.Main, "Copies"));
+      for (var i = 0; i < 550; i++)
+         await File.WriteAllTextAsync(Path.Combine(folder.FullName, $"Copy{i}.cs"), "namespace Shop.Purchasing;");
+      using var index = await SourceIndex.WatchAsync(shop.Config);
+      await index.CatchUpAsync();
+      var view = index.ForDirectory(shop.Main);
+      var message = new OpenMessage(view, "Shop.Purchasing");
+      var saved = (await view.FindLinksAsync("Shop.Purchasing")).Single();
+      var previous = saved.ResolveAll();
+      var winner = previous.Single(it => it.IsLocal).Destinations.Single().FilePath;
+      winner.Must().Be(Path.Combine(folder.FullName, "Copy0.cs"));
+      await message.RefreshAfter(() => File.Delete(winner), () => !view.Resolve("Copy0.cs").Any());
+      var updated = saved.ResolveAll();
+      updated.Single(it => it.IsLocal).Destinations.Single().FilePath.Must().Be(Path.Combine(folder.FullName, "Copy1.cs"));
+      updated.Single(it => !it.IsLocal).Destinations.Single().Must().Be(previous.Single(it => !it.IsLocal).Destinations.Single());
+   }
+
    static Destination Save(string file, int line) =>
       new(new LinkKind.Symbol.Member.Method(), file, new FilePosition(line, 16), Method + "()");
 }

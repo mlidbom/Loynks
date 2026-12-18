@@ -1,28 +1,35 @@
 namespace Loynks.Indexing;
 
-/// <summary>One place to open each namespace in each checkout. Other symbols keep every declaration.</summary>
-static class NamespaceLocations
+/// <summary>One place to open each namespace in each checkout.</summary>
+sealed class NamespaceLocations
 {
+   readonly Dictionary<(string Root, string Fname), DeclaredSymbol> _chosen = [];
+
+   public void Include(string root, DeclaredSymbol symbol)
+   {
+      var key = (root, symbol.Declaration.Fname);
+      if (!_chosen.TryGetValue(key, out var previous) || symbol.Precedes(previous))
+         _chosen[key] = symbol;
+   }
+
+   public void Include(NamespaceLocations other)
+   {
+      foreach (var (key, symbol) in other._chosen) Include(key.Root, symbol);
+   }
+
+   public IEnumerable<DeclaredSymbol> Symbols => _chosen.Values;
+
    public static IEnumerable<DeclaredSymbol> Select(IEnumerable<DeclaredSymbol> symbols, Func<string, string?> rootOf)
    {
-      Dictionary<(string Root, string Fname), DeclaredSymbol>? chosen = null;
+      NamespaceLocations? chosen = null;
       foreach (var symbol in symbols)
       {
-         // Outside Git the search root depends on the caller's directory. Keep those
-         // declarations until the query tells us which folders it covers.
-         if (symbol.Declaration.Kind is not LinkKind.Namespace || rootOf(symbol.FilePath) is not { } root)
-         {
-            yield return symbol;
-            continue;
-         }
-
-         chosen ??= [];
-         var key = (root, symbol.Declaration.Fname);
-         if (!chosen.TryGetValue(key, out var previous) || symbol.Precedes(previous))
-            chosen[key] = symbol;
+         if (symbol.Declaration.Kind is LinkKind.Namespace && rootOf(symbol.FilePath) is { } root)
+            (chosen ??= new NamespaceLocations()).Include(root, symbol);
+         else yield return symbol;
       }
 
       if (chosen != null)
-         foreach (var symbol in chosen.Values) yield return symbol;
+         foreach (var symbol in chosen.Symbols) yield return symbol;
    }
 }

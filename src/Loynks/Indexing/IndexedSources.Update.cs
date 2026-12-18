@@ -26,7 +26,7 @@ sealed partial class IndexedSources
          if (current.IsEmpty && issues.Count == 0 && _issues.Count == 0 &&
              changes.Roots.All(it => !_sources.CoversFolder(it) && At(it) == null)) return;
 
-         _issues = _issues.Where(it => !changes.Covers(it.Path)).Concat(issues).ToArray();
+         _issues = _issues.Where(it => !changes.Covers(it.Path)).Concat(issues).ToList().AsReadOnly();
          _checkouts = changes.Replacing(_checkouts, checkouts);
          if (!_original._checkouts.SetEquals(_checkouts))
          {
@@ -67,7 +67,7 @@ sealed partial class IndexedSources
 
       public IndexedSources Complete()
       {
-         if (_sources == _original.Sources && _issues == _original.Issues) return _original;
+         if (_sources == _original.Sources && ReferenceEquals(_issues, _original.Issues)) return _original;
          return new IndexedSources(_sources, _files, UpdatedSymbols(), _checkouts, _issues);
       }
 

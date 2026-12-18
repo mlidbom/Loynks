@@ -7,30 +7,39 @@ sealed class SymbolLookup
 {
    readonly ImmutableDictionary<string, Group> _groups;
 
-   // Keep the other declarations for edits, so removing the shortest file promotes the next one.
-   readonly record struct Group(DeclaredSymbol[] All, DeclaredSymbol[] Searchable)
+   // A click sees one namespace representative per checkout even when the group
+   // spans many blocks. Unchanged blocks have already selected their contenders.
+   readonly record struct Group(SymbolBlock[] Blocks, DeclaredSymbol[] Namespaces)
    {
-      public static Group Create(DeclaredSymbol[] symbols, HashSet<string> checkouts)
+      public static Group Create(SymbolBlock[] blocks)
       {
-         if (symbols.Length < 2 || !symbols.Any(it => it.Declaration.Kind is LinkKind.Namespace))
-            return new Group(symbols, symbols);
+         NamespaceLocations? chosen = null;
+         foreach (var block in blocks)
+            if (block.Namespaces != null) (chosen ??= new NamespaceLocations()).Include(block.Namespaces);
+         return new Group(blocks, chosen?.Symbols.ToArray() ?? []);
+      }
 
-         var searchable = NamespaceLocations.Select(symbols, path => IndexedSources.CheckoutOf(checkouts, path));
-         return new Group(symbols, searchable.ToArray());
+      public IEnumerable<DeclaredSymbol[]> SearchableBlocks()
+      {
+         foreach (var block in Blocks)
+            if (block.Direct.Length > 0) yield return block.Direct;
+
+         if (Namespaces.Length > 0) yield return Namespaces;
       }
    }
 
    public SymbolLookup(IEnumerable<DeclaredSymbol> symbols, HashSet<string> checkouts) =>
       _groups = symbols.GroupBy(it => it.Declaration.Sname)
-                       .ToImmutableDictionary(it => it.Key, it => Group.Create(it.ToArray(), checkouts));
+                       .ToImmutableDictionary(it => it.Key, it => Group.Create(SymbolBlock.Partition(it.ToArray(), checkouts)));
 
    SymbolLookup(ImmutableDictionary<string, Group> groups) => _groups = groups;
 
    public IEnumerable<DeclaredSymbol> Matches(string reference, SearchScope scope)
    {
       reference = SpecialMemberReferences.LookupKey(reference);
-      if (!_groups.TryGetValue(Sname(reference), out var symbols)) yield break;
-      foreach (var symbol in symbols.Searchable)
+      if (!_groups.TryGetValue(Sname(reference), out var group)) yield break;
+      foreach (var block in group.SearchableBlocks())
+      foreach (var symbol in block)
          if (symbol.Matches(reference) && scope.Contains(symbol.FilePath))
             yield return symbol;
    }
@@ -41,10 +50,11 @@ sealed class SymbolLookup
       var lastDot = reference.LastIndexOf('.');
       if (lastDot < 1) return 0;
       var sname = reference[(lastDot + 1)..];
-      if (!_groups.TryGetValue(sname.ToString(), out var symbols)) return 0;
+      if (!_groups.TryGetValue(sname.ToString(), out var group)) return 0;
 
       var longest = sname.Length;
-      foreach (var symbol in symbols.Searchable)
+      foreach (var block in group.SearchableBlocks())
+      foreach (var symbol in block)
       {
          var length = symbol.MatchingSuffixLength(reference);
          if (length > longest && scope.Contains(symbol.FilePath)) longest = length;
@@ -67,7 +77,11 @@ sealed class SymbolLookup
          foreach (var sname in original.Select(it => it.Key).Union(replacements.Select(it => it.Key)))
          {
             if (original[sname].SequenceEqual(replacements[sname])) continue;
-            if (!edits.TryGetValue(sname, out var edit)) edits.Add(sname, edit = new SymbolGroupEdit());
+            if (!edits.TryGetValue(sname, out var edit))
+            {
+               edit = new SymbolGroupEdit(_groups.TryGetValue(sname, out var group) ? group.Blocks : []);
+               edits.Add(sname, edit);
+            }
             edit.Replace(path, original[sname], replacements[sname]);
          }
       }
@@ -76,9 +90,9 @@ sealed class SymbolLookup
       var groups = _groups.ToBuilder();
       foreach (var (sname, edit) in edits)
       {
-         var updated = edit.Apply(_groups.TryGetValue(sname, out var group) ? group.All : []);
+         var updated = edit.Apply(checkouts);
          if (updated.Length == 0) groups.Remove(sname);
-         else groups[sname] = Group.Create(updated, checkouts);
+         else groups[sname] = Group.Create(updated);
       }
       return new SymbolLookup(groups.ToImmutable());
    }
