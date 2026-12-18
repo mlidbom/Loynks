@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+## [0.3.3-alpha] - 2026-12-18
+
+### Fixed
+
+- Index Git repositories with relative worktree paths, including both the main
+  checkout and linked worktrees. Applications need no Git initialization.
+- When Git cannot open one repository, healthy folders remain searchable.
+  `SourceIndex.GetDiagnostics()` reports the problem and `SourceIndex.CatchUpAsync()`
+  still signals that the scan is incomplete.
+
+### Packaging
+
+- Loynks ships a private Windows build of libgit2 1.9.8. It leaves the host’s Git
+  extension settings alone. Applications using LibGit2Sharp directly should reference
+  it themselves because Loynks no longer brings it in transitively.
+- The public API, declaration cache format and supported Compze.Threading versions
+  are unchanged.
+
+Install `Loynks` from the [shared feed](https://nuget.deskmancer.com/index.json).
+
 ## [0.3.2-alpha] - 2026-12-18
 
 ### Changed
