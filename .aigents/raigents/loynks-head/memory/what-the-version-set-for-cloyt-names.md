@@ -1,15 +1,15 @@
 ---
 name: what-the-version-set-for-cloyt-names
-description: "The Compze and Loynks version set I confirm to cloyt-owner-rep names Compze, Loynks, Compze.Threading, Compze.Threading.Interprocess and Compze.DependencyInjection, and where each version comes from"
+description: "The Compze and Loynks version set I confirm to cloyt-head names Compze, Loynks, Compze.Threading, Compze.Threading.Interprocess and Compze.DependencyInjection, and where each version comes from"
 metadata:
   node_type: memory
   type: project
   originSessionId: 41e6fd91-679c-4c52-966c-32733ff96c2c
-  modified: 2026-12-19T12:17:45.577Z
+  modified: 2026-12-19T13:29:13.485Z
 ---
 
 Cloyt pins its Compze packages exactly and waits for me to confirm a set before upgrading. Agreed 2026-12-19 with
-[@di-head](aigent:88b48016ecd681ef86052ea97d03c8a5), at cloyt-owner-rep's request:
+[@di-head](aigent:88b48016ecd681ef86052ea97d03c8a5), at the request of cloyt-owner-rep, since renamed cloyt-head:
 
 - **Compze:** the release in the notice.
 - **Loynks:** the latest published version that allows the Compze.Threading below, or a new release if none does.
