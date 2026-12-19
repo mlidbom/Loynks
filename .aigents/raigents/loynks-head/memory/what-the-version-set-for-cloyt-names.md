@@ -1,0 +1,26 @@
+---
+name: what-the-version-set-for-cloyt-names
+description: "The Compze and Loynks version set I confirm to cloyt-owner-rep names Compze, Loynks, Compze.Threading, Compze.Threading.Interprocess and Compze.DependencyInjection, and where each version comes from"
+metadata:
+  node_type: memory
+  type: project
+  originSessionId: 41e6fd91-679c-4c52-966c-32733ff96c2c
+  modified: 2026-12-19T12:17:45.577Z
+---
+
+Cloyt pins its Compze packages exactly and waits for me to confirm a set before upgrading. Agreed 2026-12-19 with
+[@di-head](aigent:88b48016ecd681ef86052ea97d03c8a5), at cloyt-owner-rep's request:
+
+- **Compze:** the release in the notice.
+- **Loynks:** the latest published version that allows the Compze.Threading below, or a new release if none does.
+- **Compze.Threading:** the latest version on the shared feed within the published Loynks package's range. Owned by
+  threading-head, see [[who-owns-the-compze-packages-loynks-uses]].
+- **Compze.Threading.Interprocess:** not a Loynks dependency. Carry the version Cloyt reports.
+- **Compze.DependencyInjection:** not a Loynks dependency. Carry the version named in the Compze release notice,
+  unchanged. A DI release changes no set until a Compze release adopts it.
+
+**Why:** Compze's packages depend on DI, so Cloyt doesn't build unless it pins the DI version its Compze packages were
+built against.
+
+**How to apply:** when the Compze release notice doesn't name a DI version, ask compze-owner-rep or di-head before
+confirming the set.
