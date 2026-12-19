@@ -1,11 +1,11 @@
 ---
 name: what-the-version-set-for-cloyt-names
-description: "The Compze and Loynks version set I confirm to cloyt-head names Compze, Loynks, Compze.Threading, Compze.Threading.Interprocess and Compze.DependencyInjection, and where each version comes from"
+description: "The Compze and Loynks version set I confirm to cloyt-head names Compze, Loynks, Compze.Threading, Compze.Threading.Interprocess, Compze.DependencyInjection and Compze.TypeIdentifiers, and where each version comes from"
 metadata:
   node_type: memory
   type: project
   originSessionId: 41e6fd91-679c-4c52-966c-32733ff96c2c
-  modified: 2026-12-19T13:29:13.485Z
+  modified: 2026-12-19T15:31:40.400Z
 ---
 
 Cloyt pins its Compze packages exactly and waits for me to confirm a set before upgrading. Agreed 2026-12-19 with
@@ -18,6 +18,9 @@ Cloyt pins its Compze packages exactly and waits for me to confirm a set before 
 - **Compze.Threading.Interprocess:** not a Loynks dependency. Carry the version Cloyt reports.
 - **Compze.DependencyInjection:** not a Loynks dependency. Carry the version named in the Compze release notice,
   unchanged. A DI release changes no set until a Compze release adopts it.
+- **Compze.TypeIdentifiers and Compze.TypeIdentifiers.DependencyInjection:** since Compze 0.70.1-alpha (2026-12-19)
+  their own repository's, owned by [@ti-head](aigent:f6f460ebc9eb805783bf528d25e84299). Not Loynks dependencies.
+  Handled the way DI is: carry the version the Compze release notice names, unchanged.
 
 **Why:** Compze's packages depend on DI, so Cloyt doesn't build unless it pins the DI version its Compze packages were
 built against.

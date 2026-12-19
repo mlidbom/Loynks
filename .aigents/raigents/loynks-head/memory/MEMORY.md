@@ -3,4 +3,4 @@
 - [Loynks is specified on real git repositories](loynks-is-specified-on-real-git-repositories.md) — no in-memory git double, `Loynks.Git` as the sname, no command-line csproj
 - [Flag architectural changes before building them](flag-architectural-changes-before-building-them.md) — an approved fix that grows into replacing a dependency goes to Magnus first
 - [Who owns the Compze packages Loynks uses](who-owns-the-compze-packages-loynks-uses.md) — threading-head for Threading, utilities-head for Must and xUnitBDD; compze-owner-rep still pushes Loynks tags
-- [What the version set for Cloyt names](what-the-version-set-for-cloyt-names.md) — Compze, Loynks, Threading, Interprocess and DI, and where each version comes from
+- [What the version set for Cloyt names](what-the-version-set-for-cloyt-names.md) — Compze, Loynks, Threading, Interprocess, DI and TypeIdentifiers, and where each version comes from
