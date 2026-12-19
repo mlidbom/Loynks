@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 41e6fd91-679c-4c52-966c-32733ff96c2c
-  modified: 2026-12-19T16:48:38.898Z
+  modified: 2026-12-19T21:00:57.834Z
 ---
 
 Cloyt pins its Compze packages exactly and waits for me to confirm a set before upgrading. Agreed 2026-12-19 with
@@ -24,6 +24,8 @@ Cloyt pins its Compze packages exactly and waits for me to confirm a set before 
 - **Compze.SystemBX:** asked for by cloyt-head since Compze 0.71.0-alpha (2026-12-19). Not a Loynks dependency. Carry
   the version the Compze release notice names. When it moves past the SystemBX that the named DI was built against, ask
   di-head whether that DI is safe beside it.
+- **Compze.Internals.\*:** named in Compze notices since 0.76.0-alpha (2026-12-19), each line at its own version. Not
+  Loynks dependencies. Carry the versions the notice names.
 
 **Why:** Compze's packages depend on DI, so Cloyt doesn't build unless it pins the DI version its Compze packages were
 built against.
