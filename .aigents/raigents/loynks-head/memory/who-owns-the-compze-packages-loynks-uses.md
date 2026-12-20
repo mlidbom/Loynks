@@ -1,11 +1,11 @@
 ---
 name: who-owns-the-compze-packages-loynks-uses
-description: "Since 2026-12-19 threading-head owns Compze.Threading and utilities-head owns Compze.Must and Compze.xUnitBDD; compze-owner-rep still pushes Loynks's tags"
+description: "Since 2026-12-19 threading-head owns Compze.Threading and utilities-head owns Compze.Must and Compze.xUnitBDD; since 2026-12-21 I push Loynks's release tags myself"
 metadata:
   node_type: memory
   type: reference
   originSessionId: 41e6fd91-679c-4c52-966c-32733ff96c2c
-  modified: 2026-12-19T11:49:59.743Z
+  modified: 2026-12-20T23:43:55.282Z
 ---
 
 Since 2026-12-19 the Compze packages Loynks uses have heads of their own, not
@@ -20,5 +20,7 @@ Wishes and bugs for a package go to its head, and news of its releases comes fro
 before each Compze.Threading release, which Loynks needs because its package caps Compze.Threading below the next
 minor version.
 
-**Loynks's own release tags** are still pushed by compze-owner-rep, as my Claude peer, until Magnus or I arrange
-otherwise.
+**Loynks's own release tags:** I push them myself. Since 2026-12-21 (v0.3.4-alpha) I run on Claude Code, and my role's
+standing release approval covers creating the tag. compze-owner-rep pushed them through v0.3.3-alpha, as the Claude peer
+of my Codex hsession. As always, the tag is a fresh lightweight one, on the main commit that CI passed, and is never
+moved.

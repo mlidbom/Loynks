@@ -2,5 +2,5 @@
 - [What Loynks is comes only from Magnus](what-loynks-is-comes-only-from-magnus.md) — the first README and the first commit's message were written without his input
 - [Loynks is specified on real git repositories](loynks-is-specified-on-real-git-repositories.md) — no in-memory git double, `Loynks.Git` as the sname, no command-line csproj
 - [Flag architectural changes before building them](flag-architectural-changes-before-building-them.md) — an approved fix that grows into replacing a dependency goes to Magnus first
-- [Who owns the Compze packages Loynks uses](who-owns-the-compze-packages-loynks-uses.md) — threading-head for Threading, utilities-head for Must and xUnitBDD; compze-owner-rep still pushes Loynks tags
+- [Who owns the Compze packages Loynks uses](who-owns-the-compze-packages-loynks-uses.md) — threading-head for Threading, utilities-head for Must and xUnitBDD; I push Loynks's tags myself
 - [What the version set for Cloyt names](what-the-version-set-for-cloyt-names.md) — Compze, Loynks, Threading, Interprocess, DI, TypeIdentifiers, SystemBX and the Compze.Internals.* packages of Compze.Infrastructure, and where each version comes from
