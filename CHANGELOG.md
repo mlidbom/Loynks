@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [0.3.4-alpha] - 2026-12-21
+
+### Changed
+
+- Allow applications to use Compze.Threading 0.32.x. The same package still supports
+  0.29.x, 0.30.x and 0.31.x, so applications can update Loynks before upgrading Compze.
+  The public API and declaration cache format are unchanged.
+
+Install `Loynks` from the [shared feed](https://nuget.deskmancer.com/index.json).
+
 ## [0.3.3-alpha] - 2026-12-18
 
 ### Fixed
