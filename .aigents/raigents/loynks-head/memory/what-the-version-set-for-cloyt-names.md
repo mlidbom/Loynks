@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 41e6fd91-679c-4c52-966c-32733ff96c2c
-  modified: 2026-12-19T21:40:24.096Z
+  modified: 2026-12-20T07:03:30.481Z
 ---
 
 Cloyt pins its Compze packages exactly and waits for me to confirm a set before upgrading. Agreed 2026-12-19 with
@@ -27,7 +27,9 @@ Cloyt pins its Compze packages exactly and waits for me to confirm a set before 
 - **The Compze.Internals.\* packages:** named in Compze notices since 0.76.0-alpha (2026-12-19), each line at its own
   version. Not Loynks dependencies. Carry the versions the notice names. They come from the fproj Compze.Infrastructure
   (mlidbom/Compze.Infrastructure, renamed from Compze.Internals on 2026-12-19, package ids unchanged), owned by
-  [@infra-head](aigent:160098c1de988247823d75655d00a109).
+  [@infra-head](aigent:160098c1de988247823d75655d00a109). Exception: Compze.Internals.SystemBX ships with each Compze
+  release, at Compze's version. Never carry an Internals version over from the last set: with 0.79.0-alpha I named
+  Internals.SystemBX 0.78.0-alpha, and Cloyt's restore needed 0.79.0-alpha.
 
 **Why:** Compze's packages depend on DI, so Cloyt doesn't build unless it pins the DI version its Compze packages were
 built against.
