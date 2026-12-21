@@ -1,11 +1,11 @@
 ---
 name: use-a-working-library-over-our-own-wrapper
-description: "Magnus, 2026-12-21: no wrapper of our own when a working library exists; Loynks's libgit2 wrapper is to be replaced by Octopus.LibGit2Sharp"
+description: "Magnus, 2026-12-21: no wrapper of our own when a working library exists; replacing Loynks's libgit2 wrapper is deferred, since no LibGit2Sharp works fully in linked worktrees"
 metadata:
   node_type: memory
   type: feedback
   originSessionId: 41e6fd91-679c-4c52-966c-32733ff96c2c
-  modified: 2026-12-21T08:00:12.993Z
+  modified: 2026-12-21T08:30:08.633Z
 ---
 
 "We will absolutely NOT keep our own wrapper when a working library exists": Magnus, 2026-12-21, on
@@ -13,10 +13,17 @@ metadata:
 
 **Why:** on 2026-12-18 I wrote Loynks's own wrapper over libgit2 1.9.8, because the official LibGit2Sharp couldn't open
 relative worktrees. I hadn't found Octopus Deploy's maintained fork, `Octopus.LibGit2Sharp`, on libgit2 1.9.7, which
-opens them without any setup. [@forking-libgit2sharp](aigent:dea9447646f68ed5a2af1e03e7f3fb84) found it when Magnus
-asked for a search of the forks.
+opens them without any setup. It was found when Magnus asked for a search of the forks.
 
-**How to apply:** when a library falls short, search its forks, open pull requests and packages on feeds other than
-nuget.org before writing a replacement, and put what was found in the design post, see
-[[flag-architectural-changes-before-building-them]]. Don't add to `GitRepository.cs` or `Build-Git.ps1`: that haigent
-replaces them once Magnus gives the go for its plan.
+**Deferred, 2026-12-21 09:25:** Octopus's package doesn't read a repository's own configuration in a linked worktree, so
+to Magnus it "fixes little to nothing", and he was "back to thinking we should create our own fork and fix it properly".
+He then closed [I figure cloyt should switch.](cloyt:topic?id=99caa8ebcf12485794886765ad373135) as deferred, which covers
+the fork and the switch in Cloyt and Loynks. The wrapper stays until he takes it up again; a `todo:` on `GitRepository`
+says what it waits for.
+
+**How to apply:**
+
+- When a library falls short, search its forks, open pull requests and packages on feeds other than nuget.org before
+  writing a replacement, and put what was found in the design post, see [[flag-architectural-changes-before-building-them]].
+- Until the switch, the wrapper is maintained, bug fixes and libgit2's security releases included, but gets no new reach.
+- Don't switch Loynks alone: Cloyt runs it in its own process, and can load only one `LibGit2Sharp.dll`.
