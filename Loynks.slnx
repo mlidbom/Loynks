@@ -14,6 +14,5 @@
   </Folder>
   <Project Path="src/Loynks/Loynks.csproj" />
   <Project Path="src/Loynks.Git/Loynks.Git.csproj" />
-  <Project Path="src/Loynks.Git.Specifications/Loynks.Git.Specifications.csproj" />
   <Project Path="src/Loynks.Specifications/Loynks.Specifications.csproj" />
 </Solution>
