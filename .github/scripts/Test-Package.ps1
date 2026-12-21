@@ -73,7 +73,7 @@ try {
 
    $consumer = "$app/Consumer.csproj"
    # Start each consumer in a fresh process. The first references only Loynks.
-   foreach ($case in @{}, @{ Threading = '0.30.0' }, @{ Threading = '0.31.0' }, @{ Threading = '0.32.0' }, @{ WithLibGit2Sharp = 'true' }) {
+   foreach ($case in @{}, @{ Threading = '0.30.0' }, @{ Threading = '0.31.0' }, @{ Threading = '0.32.1' }, @{ WithLibGit2Sharp = 'true' }) {
       $threading = $case.Threading
       $properties = @("-p:LoynksVersion=$version", "-p:ThreadingVersion=$threading", "-p:WithLibGit2Sharp=$($case.WithLibGit2Sharp)")
       dotnet restore $consumer --configfile "$work/NuGet.Config" --packages "$work/packages" @properties -p:TreatWarningsAsErrors=true

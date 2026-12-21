@@ -6,7 +6,7 @@
       <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
    </PropertyGroup>
    <ItemGroup>
-      <PackageVersion Include="Compze.Threading" Version="[0.32.0,0.33.0)" />
+      <PackageVersion Include="Compze.Threading" Version="[0.32.1,0.33.0)" />
       <!-- Build the published assembly against the oldest API we promise. NuGet also puts this
            range into the package. Verify each minor before admitting it, since 0.29 broke 0.28. -->
       <PackageVersion Update="Compze.Threading" Version="[0.29.0,0.33.0)" Condition="'$(BuildForPackage)' == 'true'" />
