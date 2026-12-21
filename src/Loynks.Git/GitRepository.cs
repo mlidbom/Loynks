@@ -5,6 +5,12 @@ using System.Runtime.InteropServices;
 
 namespace Loynks.Git;
 
+//todo: Replace this wrapper, GitReadException and Build-Git.ps1 with a LibGit2Sharp that opens relative worktrees
+//   without setup and reads a linked worktree's own configuration. The official LibGit2Sharp 0.32.0 does neither, and
+//   Octopus.LibGit2Sharp 0.32.0-octopus.2 only the first. Loynks and Cloyt must switch to the same package, since Cloyt
+//   runs Loynks in its own process and can load only one LibGit2Sharp.dll. Magnus deferred the switch on 2026-12-21:
+//   [I figure cloyt should switch.](cloyt:topic?id=99caa8ebcf12485794886765ad373135)
+
 /// <summary>
 /// Owns a read-only libgit2 repository and its index. The versioned DLL recognises
 /// relative worktrees itself, independently of any Git library loaded by the application.
