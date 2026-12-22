@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.4.0-alpha] - 2026-12-22
+
 ### Packaging
 
 - Loynks reads Git repositories with [a fork of LibGit2Sharp](https://github.com/mlidbom/libgit2sharp)
@@ -10,6 +12,8 @@
 - An application that uses LibGit2Sharp itself must move to the same fork. NuGet reports an official
   version as a conflict.
 - The public API, declaration cache format and supported Compze.Threading versions are unchanged.
+
+Install `Loynks` from the [shared feed](https://nuget.deskmancer.com/index.json).
 
 ## [0.3.4-alpha] - 2026-12-21
 
