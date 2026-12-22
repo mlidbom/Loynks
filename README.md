@@ -6,7 +6,7 @@ When an edit moves the method, the same link can open its new position.
 
 ## Install
 
-Use .NET 11 on Windows. Add the [shared NuGet feed](https://nuget.deskmancer.com/index.json)
+Use .NET 11 on Windows. Add the [shared NuGet feed](https://nuget.compze.net/index.json)
 alongside nuget.org. If you use package source mapping, map the pattern `*` to both sources.
 Add a single package reference to `Loynks`.
 

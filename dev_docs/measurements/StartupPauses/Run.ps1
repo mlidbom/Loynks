@@ -15,13 +15,13 @@ if ($Version -notmatch '^\d+\.\d+\.\d+[-.\w]*$') { throw 'Invalid version' }
 $dir = [IO.Directory]::CreateDirectory((Join-Path $base $Version)).FullName
 $app = Join-Path $dir 'bin/Release/net11.0/Trial.dll'
 if ($BuildOnly -or !(Test-Path -LiteralPath $app)) {
-   $local = if ($Version -eq '0.2.0-alpha') { 'https://nuget.deskmancer.com/index.json' } else { "$base/feed" }
+   $local = if ($Version -eq '0.2.0-alpha') { 'https://nuget.compze.net/index.json' } else { "$base/feed" }
    @"
 <configuration>
    <packageSources>
       <clear />
       <add key="nuget" value="https://api.nuget.org/v3/index.json"/>
-      <add key="shared" value="https://nuget.deskmancer.com/index.json"/>
+      <add key="shared" value="https://nuget.compze.net/index.json"/>
       <add key="trial" value="$local"/>
    </packageSources>
    <packageSourceMapping>
