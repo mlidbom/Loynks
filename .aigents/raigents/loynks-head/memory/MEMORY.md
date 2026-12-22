@@ -2,7 +2,7 @@
 - [What Loynks is comes only from Magnus](what-loynks-is-comes-only-from-magnus.md) — the first README and the first commit's message were written without his input
 - [Loynks is specified on real git repositories](loynks-is-specified-on-real-git-repositories.md) — no in-memory git double, `Loynks.Git` as the sname, no command-line csproj
 - [Flag architectural changes before building them](flag-architectural-changes-before-building-them.md) — an approved fix that grows into replacing a dependency goes to Magnus first
-- [Use a working library over our own wrapper](use-a-working-library-over-our-own-wrapper.md) — search forks and other feeds first; our LibGit2Sharp fork can replace Loynks's libgit2 wrapper, once Magnus says to switch
+- [Use a working library over our own wrapper](use-a-working-library-over-our-own-wrapper.md) — search forks and other feeds first; Loynks uses our LibGit2Sharp fork since 0.4.0-alpha, and libgit-head looks after it
 - [Loynks needs no setup call from its host](loynks-needs-no-setup-call-from-its-host.md) — Magnus rejected it for relative worktrees; don't propose it for libgit2's other limits
 - [Never switch off a security check to get past it](never-switch-off-a-security-check-to-get-past-it.md) — libgit2's owner check stays on; find out why the folder fails it
 - [Who owns the Compze packages Loynks uses](who-owns-the-compze-packages-loynks-uses.md) — threading-head for Threading, utilities-head for Must and xUnitBDD; I push Loynks's tags myself
