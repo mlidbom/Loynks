@@ -1,3 +1,4 @@
+using LibGit2Sharp;
 using Loynks.Git;
 
 namespace Loynks.Indexing.Watching;
@@ -70,7 +71,7 @@ sealed class SourceEdits
                await ApplyFileAsync(update, file, checkout, cancellationToken).ConfigureAwait(false);
             }
          }
-         catch (GitReadException error)
+         catch (LibGit2SharpException error)
          {
             foreach (var file in files)
                update.SetFile(file.FullName, update.At(file.FullName), new IndexingIssue(file.FullName, error.Message));

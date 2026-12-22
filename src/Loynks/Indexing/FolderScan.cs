@@ -1,3 +1,4 @@
+using LibGit2Sharp;
 using Loynks.Git;
 
 namespace Loynks.Indexing;
@@ -35,7 +36,7 @@ sealed class FolderScan(IndexedSources previous, Dictionary<string, CSharpDeclar
             foreach (var entry in EntriesIn(parent))
                if (wanted.Contains(entry.FullName)) ReadEntry(entry, checkout, cancellationToken);
          }
-         catch (GitReadException error)
+         catch (LibGit2SharpException error)
          {
             foreach (var path in wanted) _issues.Add(new(path, error.Message));
          }
@@ -57,7 +58,7 @@ sealed class FolderScan(IndexedSources previous, Dictionary<string, CSharpDeclar
          if (checkout != null) _checkouts.Add(directory.FullName);
          ReadDirectory(directory, checkout, cancellationToken);
       }
-      catch (GitReadException error)
+      catch (LibGit2SharpException error)
       {
          // An unsupported repository format affects just this walk. Never treat a
          // failed open as an ordinary folder and publish its ignored files.

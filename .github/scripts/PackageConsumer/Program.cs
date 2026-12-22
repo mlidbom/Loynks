@@ -4,12 +4,15 @@ var folder = Path.GetFullPath(args[0]);
 var linked = Path.GetFullPath(args[1]);
 
 #if WITH_LIBGIT2SHARP
-// The host has both a custom extension and an explicit exclusion. Reading and
-// rewriting just the visible extensions silently re-enables the excluded one.
+// The host shares Loynks's LibGit2Sharp, whose settings apply to the whole process. It has both a custom
+// extension and an explicit exclusion. Reading and rewriting just the visible extensions silently re-enables
+// the excluded one.
 LibGit2Sharp.GlobalSettings.SetExtensions("hostextension", "!noop");
-var before = LibGit2Sharp.GlobalSettings.GetExtensions().ToArray();
-if (!before.Contains("hostextension") || before.Contains("noop") || before.Contains("relativeworktrees"))
+var extensions = LibGit2Sharp.GlobalSettings.GetExtensions().ToArray();
+if (!extensions.Contains("hostextension") || extensions.Contains("noop"))
    throw new InvalidOperationException("The host's custom extension settings were not established.");
+var validatesOwners = LibGit2Sharp.GlobalSettings.GetOwnerValidation();
+if (!validatesOwners) throw new InvalidOperationException("Git's check of a repository's owner must be on by default.");
 #endif
 
 using var index = await SourceIndex.WatchAsync(new SourceIndexConfig([new(folder), new(linked)]));
@@ -21,8 +24,10 @@ if (index.ForDirectory(folder).Resolve("LinkedOnly").Count != 0 ||
    throw new InvalidOperationException("The untracked class must be local to the linked worktree.");
 
 #if WITH_LIBGIT2SHARP
-if (!before.SequenceEqual(LibGit2Sharp.GlobalSettings.GetExtensions()))
+if (!extensions.SequenceEqual(LibGit2Sharp.GlobalSettings.GetExtensions()))
    throw new InvalidOperationException("Loynks changed the host's Git extension settings.");
+if (LibGit2Sharp.GlobalSettings.GetOwnerValidation() != validatesOwners)
+   throw new InvalidOperationException("Loynks changed whether Git checks a repository's owner.");
 Console.WriteLine("Verified the host's LibGit2Sharp settings.");
 #endif
 

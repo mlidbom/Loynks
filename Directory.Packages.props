@@ -10,6 +10,9 @@
       <!-- Build the published assembly against the oldest API we promise. NuGet also puts this
            range into the package. Verify each minor before admitting it, since 0.29 broke 0.28. -->
       <PackageVersion Update="Compze.Threading" Version="[0.29.0,0.33.0)" Condition="'$(BuildForPackage)' == 'true'" />
+      <!-- Our fork, on the shared feed. The upper bound leaves out the official package from its 0.32.1 on: it has the
+           same id, and can't open every repository ours can. NuGet also puts this range into the package. -->
+      <PackageVersion Include="LibGit2Sharp" Version="[0.32.1-compze.3,0.32.1)" />
       <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
       <PackageVersion Include="MinVer" Version="8.0.0" />
       <!-- The specifications': Compze's assertions and its facts for BDD-style nested classes, and xUnit v3 with its

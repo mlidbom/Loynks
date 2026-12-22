@@ -1,20 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
    <PropertyGroup>
       <IsPackable>false</IsPackable>
-      <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-      <GitPlatform>$([System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString().ToLowerInvariant())</GitPlatform>
-      <GitBinary>$(BaseIntermediateOutputPath)native/win-$(GitPlatform)/loynks-git2-1-9-8.dll</GitBinary>
    </PropertyGroup>
    <ItemGroup>
       <PackageReference Include="MinVer" PrivateAssets="all" />
-      <None Include="$(GitBinary)" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+      <PackageReference Include="LibGit2Sharp" />
       <InternalsVisibleTo Include="Loynks" />
    </ItemGroup>
-   <Target Name="BuildGit" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true'"
-           Inputs="Build-Git.ps1" Outputs="$(GitBinary)">
-      <!-- CMake reports its own compilation results. Don't reinterpret upstream's
-           compiler output as diagnostics from our managed build. -->
-      <Exec Command="pwsh -NoProfile -NonInteractive -File Build-Git.ps1 -Architecture $(GitPlatform)"
-            IgnoreStandardErrorWarningFormat="true" />
-   </Target>
 </Project>

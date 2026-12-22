@@ -1,4 +1,0 @@
-namespace Loynks.Git;
-
-/// <summary>Git could not determine which paths belong in the index.</summary>
-sealed class GitReadException(string message) : IOException(message);

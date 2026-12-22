@@ -14,15 +14,6 @@ try {
    foreach ($file in 'Loynks.dll', 'Loynks.xml', 'Loynks.Git.dll', 'Loynks.Git.xml') {
       if (!$archive.GetEntry("lib/net11.0/$file")) { throw "Missing $file." }
    }
-   foreach ($file in 'COPYING', 'AUTHORS', 'libgit2-source.tar.gz') {
-      if (!$archive.GetEntry("libgit2/$file")) { throw "Missing libgit2 $file." }
-   }
-   # A local build only needs the developer's architecture. CI builds the complete package.
-   if ($env:GITHUB_ACTIONS -or $Published) {
-      foreach ($platform in 'x64', 'x86', 'arm64') {
-         if (!$archive.GetEntry("runtimes/win-$platform/native/loynks-git2-1-9-8.dll")) { throw "Missing Git for $platform." }
-      }
-   }
    $reader = [IO.StreamReader]::new($archive.GetEntry('Loynks.nuspec').Open())
    try { $metadata = ([xml]$reader.ReadToEnd()).package.metadata }
    finally { $reader.Dispose() }

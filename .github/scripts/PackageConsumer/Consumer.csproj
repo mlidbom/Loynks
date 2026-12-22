@@ -9,7 +9,6 @@
    </PropertyGroup>
    <ItemGroup>
       <PackageReference Include="Loynks" Version="[$(LoynksVersion)]" />
-      <PackageReference Include="LibGit2Sharp" Version="[0.32.0]" Condition="'$(WithLibGit2Sharp)' == 'true'" />
       <PackageReference Include="Compze.Threading" Version="[$(ThreadingVersion)]" Condition="'$(ThreadingVersion)' != ''" />
    </ItemGroup>
 </Project>

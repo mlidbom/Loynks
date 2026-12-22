@@ -1,24 +1,27 @@
+using LibGit2Sharp;
+
 namespace Loynks.Git;
 
 /// <summary>One worktree's tracked paths and ignore rules, held open for a single walk.</summary>
 sealed class Checkout : IDisposable
 {
-   readonly GitRepository _repository;
+   readonly Repository _repository;
    readonly Lazy<HashSet<string>> _tracked;
    readonly string _root;
 
-   Checkout(GitRepository repository, string root)
+   Checkout(Repository repository)
    {
       _repository = repository;
-      _root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
+      _root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(repository.Info.WorkingDirectory));
       _tracked = new Lazy<HashSet<string>>(TrackedFilesAndFolders);
    }
 
    HashSet<string> TrackedFilesAndFolders()
    {
       var tracked = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-      foreach (var path in _repository.TrackedPaths())
+      foreach (var entry in _repository.Index)
       {
+         var path = entry.Path;
          tracked.Add(path);
          // Every ancestor of a tracked file must be visited, even inside an ignored folder.
          var parent = path.LastIndexOf('/', StringComparison.Ordinal);
@@ -28,21 +31,15 @@ sealed class Checkout : IDisposable
       return tracked;
    }
 
+   /// <summary>The checkout around <paramref name="directory"/>, or null outside one.</summary>
+   /// <exception cref="LibGit2SharpException">Git could not open the repository.</exception>
    public static Checkout? Containing(string directory)
    {
-      var repository = new GitRepository();
-      try
-      {
-         var root = repository.OpenWorkingDirectory(directory);
-         if (root == null) return null;
-         var checkout = new Checkout(repository, root);
-         repository = null;
-         return checkout;
-      }
-      finally
-      {
-         repository?.Dispose();
-      }
+      if (Repository.Discover(directory) is not { } path) return null;
+      var repository = new Repository(path);
+      if (!repository.Info.IsBare) return new Checkout(repository);
+      repository.Dispose(); // A bare repository has no working files.
+      return null;
    }
 
    public static bool StartsAt(string directory) => Path.Exists(Path.Combine(directory, ".git"));
@@ -51,13 +48,13 @@ sealed class Checkout : IDisposable
    public bool IncludesFile(FileInfo file)
    {
       var relative = RelativePath(file);
-      return !_repository.Ignores(relative) || _repository.Tracks(relative);
+      return !_repository.Ignore.IsPathIgnored(relative) || _repository.Index[relative] != null;
    }
 
    public bool Includes(FileSystemInfo entry)
    {
       var relative = RelativePath(entry);
-      return _tracked.Value.Contains(relative) || !_repository.Ignores(entry is DirectoryInfo ? relative + "/" : relative);
+      return _tracked.Value.Contains(relative) || !_repository.Ignore.IsPathIgnored(entry is DirectoryInfo ? relative + "/" : relative);
    }
 
    string RelativePath(FileSystemInfo entry) => Path.GetRelativePath(_root, entry.FullName).Replace('\\', '/');

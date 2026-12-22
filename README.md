@@ -7,12 +7,19 @@ When an edit moves the method, the same link can open its new position.
 ## Install
 
 Use .NET 11 on Windows. Add the [shared NuGet feed](https://nuget.deskmancer.com/index.json)
-alongside nuget.org. If you use package source mapping, map `Loynks` to the shared feed
-and `Compze.*` to both sources. Add a single package reference to `Loynks`.
+alongside nuget.org. If you use package source mapping, map the pattern `*` to both sources.
+Add a single package reference to `Loynks`.
 
-The package includes its own Windows build of libgit2. Relative worktrees work
-without configuring Git in the application. An application that also uses
-LibGit2Sharp can keep its own version and settings.
+Loynks reads Git repositories with [a fork of LibGit2Sharp](https://github.com/mlidbom/libgit2sharp)
+that comes with it from the shared feed. Relative worktrees work without configuring Git in the
+application. Loynks leaves the library's process-wide settings alone.
+
+An application that uses LibGit2Sharp itself must use the same fork, since a process can load only one.
+Both have the package id `LibGit2Sharp`. NuGet reports an official version as a conflict with Loynks.
+
+Git refuses a repository in a folder that belongs to another user, and so does Loynks:
+`SourceIndex.GetDiagnostics()` reports the folder, and the other folders remain searchable. To index it,
+become the folder's owner, or trust that one folder with Git's `safe.directory` setting.
 
 ## Find links
 
@@ -100,10 +107,4 @@ including on previously drawn links. No Git checkout or source parsing is requir
 
 ## Building Loynks from source
 
-The first build needs PowerShell 7 and the Visual Studio C++ tools with CMake.
-`Build-Git.ps1` downloads the pinned upstream libgit2 source, checks its SHA-256
-and builds the local architecture. Later builds reuse the result under `obj`.
-CI builds x64, x86 and ARM64 for the release package. The package includes the
-corresponding source and license in `libgit2/`.
-
-The specifications create real worktrees with Git 2.48 or later.
+Building needs only the .NET 11 SDK. The specifications create real worktrees with Git 2.48 or later.

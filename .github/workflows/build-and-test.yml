@@ -19,9 +19,6 @@ jobs:
         with:
           dotnet-version: '11.0.x'
 
-      - name: Build the private Git runtime for every Windows architecture
-        run: ./src/Loynks.Git/Build-Git.ps1 -Architecture x64, x86, arm64
-
       - name: Build and run the specifications against current and minimum Compze.Threading
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
