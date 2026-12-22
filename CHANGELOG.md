@@ -5,7 +5,7 @@
 ### Packaging
 
 - Loynks reads Git repositories with [a fork of LibGit2Sharp](https://github.com/mlidbom/libgit2sharp)
-  instead of its own build of libgit2. The package `LibGit2Sharp` 0.32.1-compze.3 or later comes with
+  instead of its own build of libgit2. The package `LibGit2Sharp` 0.32.1-compze.4 or later comes with
   Loynks from the shared feed. Relative worktrees still need no setup.
 - An application that uses LibGit2Sharp itself must move to the same fork. NuGet reports an official
   version as a conflict.
