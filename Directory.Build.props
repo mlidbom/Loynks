@@ -14,4 +14,12 @@
       <NoWarn>$(NoWarn);CS1591</NoWarn>
       <MinVerTagPrefix>v</MinVerTagPrefix>
    </PropertyGroup>
+   <!-- Only a build for the package names its version and commit. In any other build they would change what the compiler is
+        given, so that every commit made the next build compile everything again. MinVer counts the commits since the last
+        tag into the version. -->
+   <PropertyGroup Condition="'$(BuildForPackage)' != 'true'">
+      <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+      <EnableSourceLink>false</EnableSourceLink>
+      <MinVerSkip>true</MinVerSkip>
+   </PropertyGroup>
 </Project>
