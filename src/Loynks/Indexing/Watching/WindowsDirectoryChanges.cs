@@ -13,10 +13,14 @@ namespace Loynks.Indexing.Watching;
 [SupportedOSPlatform("windows")]
 static partial class WindowsDirectoryChanges
 {
-   //performance: A burst of changes can overflow this buffer, and the next update then rereads the whole root. That took
-   //   5.7 s instead of 0.7 to 1.0 s when a built worktree of Cloyt was deleted (dev_docs/measurements/WorktreeDeletion).
-   //   Try a larger buffer for local folders. ReadDirectoryChangesW allows at most 64 KB for folders on a network.
-   const int BufferSize = 64 * 1024;
+   /// <summary>When a burst of changes overflows the buffer, the next update has to reread the whole root.</summary>
+   const int BufferSize = 1024 * 1024;
+   /// <summary>
+   /// The most that Windows accepts for a folder on a network. A path doesn't always tell that it leads to one,
+   /// but a read with a larger buffer ends with <see cref="InvalidParameter"/>.
+   /// </summary>
+   const int NetworkBufferSize = 64 * 1024;
+   const int InvalidParameter = 87;
    const int NotifyEnumDir = 1022;
    const int OperationAborted = 995;
 
@@ -27,18 +31,24 @@ static partial class WindowsDirectoryChanges
 
    static void Watch(string root, Action<string> changed, TaskCompletionSource ready, CancellationToken stopping)
    {
+      var bufferSize = BufferSize;
       // Reopen a root that went away. Reconcile while it is gone, and again once the new handle is listening.
       while (!stopping.IsCancellationRequested)
       {
-         var error = Read(root, changed, ready, stopping);
+         var error = Read(root, bufferSize, changed, ready, stopping);
          if (stopping.IsCancellationRequested) return;
+         if (error == InvalidParameter && bufferSize > NetworkBufferSize)
+         {
+            bufferSize = NetworkBufferSize;
+            continue;
+         }
          if (!ready.Task.IsCompleted) throw new IOException($"Could not watch {root}", new Win32Exception(error));
          changed(root);
          if (stopping.WaitHandle.WaitOne(TimeSpan.FromSeconds(2))) return;
       }
    }
 
-   static unsafe int Read(string root, Action<string> changed, TaskCompletionSource ready, CancellationToken stopping)
+   static unsafe int Read(string root, int bufferSize, Action<string> changed, TaskCompletionSource ready, CancellationToken stopping)
    {
       const int listDirectory = 1;
       const int backupSemantics = 0x02000000;
@@ -48,14 +58,14 @@ static partial class WindowsDirectoryChanges
 
       using var completed = new ManualResetEvent(false);
       var filter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size;
-      var buffer = GC.AllocateUninitializedArray<byte>(BufferSize, pinned: true);
+      var buffer = GC.AllocateUninitializedArray<byte>(bufferSize, pinned: true);
       var reopening = ready.Task.IsCompleted;
       fixed (byte* bytes = buffer)
       {
          while (!stopping.IsCancellationRequested)
          {
             var operation = new NativeOverlapped { EventHandle = completed.SafeWaitHandle.DangerousGetHandle() };
-            if (ReadDirectoryChangesW(directory, bytes, BufferSize, 1, filter, 0, &operation, 0) == 0)
+            if (ReadDirectoryChangesW(directory, bytes, bufferSize, 1, filter, 0, &operation, 0) == 0)
             {
                var error = Marshal.GetLastPInvokeError();
                if (error == NotifyEnumDir) { changed(root); continue; }
