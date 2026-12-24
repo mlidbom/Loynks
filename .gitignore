@@ -7,3 +7,6 @@
 *.DotSettings.user
 *.ncrunchsolution.user
 nCrunchTemp_*
+
+# Backups that resolving a merge conflict leaves
+*.orig
