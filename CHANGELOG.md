@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.5.0-alpha] - 2026-12-24
+
 ### Changed
 
 - The index updates at most once a minute instead of within milliseconds. The first change starts the wait,
@@ -14,6 +16,12 @@
 
 - Choose another interval with `SourceIndexConfig.UpdateInterval`, for example
   `new SourceIndexConfig(folders) { UpdateInterval = TimeSpan.FromSeconds(30) }`.
+
+### Fixed
+
+- Deleting a folder while the index was reading a file in it could fail that update and lose its changes.
+
+Install `Loynks` from the [shared feed](https://nuget.compze.net/index.json).
 
 ## [0.4.0-alpha] - 2026-12-22
 
