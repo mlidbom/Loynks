@@ -7,3 +7,5 @@
 - [Never switch off a security check to get past it](never-switch-off-a-security-check-to-get-past-it.md) — libgit2's owner check stays on; find out why the folder fails it
 - [Who owns the Compze packages Loynks uses](who-owns-the-compze-packages-loynks-uses.md) — threading-head for Threading, utilities-head for Must and xUnitBDD; I push Loynks's tags myself
 - [What the version set for Cloyt names](what-the-version-set-for-cloyt-names.md) — Compze, Loynks, Threading, Interprocess, DI, TypeIdentifiers, SystemBX and the Compze.Internals.* packages of Compze.Infrastructure, and where each version comes from
+- [How I release Loynks](how-i-release-loynks.md) — the steps before and after the tag, and the traps: BuildForPackage, NuGet's stale version lists
+- [How I check a version set for Cloyt](how-i-check-a-version-set-for-cloyt.md) — read the nuspecs on the shared feed; answer cloyt-head only if the pair is wrong
