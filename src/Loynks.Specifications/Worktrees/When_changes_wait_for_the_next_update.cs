@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using Compze.Must;
 using Compze.xUnitBDD;
@@ -64,7 +65,26 @@ public class When_changes_wait_for_the_next_update : IAsyncLifetime
       }, ready: () => Enumerable.Range(0, count).All(i => _context.Resolve($"Refund{i}").Any()));
 
       // The system's clock ticks every 16 ms, so a timer can end that much early.
-      (_refreshes <= elapsed.Elapsed / (interval - TimeSpan.FromMilliseconds(16))).Must().BeTrue();
+      ((double)_refreshes).Must().BeLessThanOrEqualTo(elapsed.Elapsed / (interval - TimeSpan.FromMilliseconds(16)));
+   }
+
+   [XF] public async Task updates_that_take_longer_than_the_interval_still_leave_it_between_them()
+   {
+      await WatchAsync(TimeSpan.FromMilliseconds(200));
+      var updates = new ConcurrentQueue<long>();
+      _context.Changed += () => updates.Enqueue(Stopwatch.GetTimestamp());
+      await using var locked = LockSketch();
+      using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+      for (var i = 0; updates.Count < 4; i++)
+      {
+         NotifyOfLocked(locked);
+         await File.WriteAllTextAsync(PathOf($"Refund{i}.cs"), $"class Refund{i} {{}}");
+         await Task.Delay(20, timeout.Token);
+      }
+
+      // Each update tries the locked file for 310 ms. Without the interval between them they would be about that far apart.
+      var times = updates.Take(4).ToArray();
+      (Stopwatch.GetElapsedTime(times[0], times[^1]) / (times.Length - 1)).Must().BeGreaterThan(TimeSpan.FromMilliseconds(410));
    }
 
    [XF] public async Task a_file_saved_while_an_update_runs_is_in_the_next_one()
@@ -72,14 +92,17 @@ public class When_changes_wait_for_the_next_update : IAsyncLifetime
       await WatchAsync(TimeSpan.FromMilliseconds(50));
       await new OpenMessage(_context, "Refund").RefreshAfterAsync(async () =>
       {
-         // The update keeps trying to read a locked file for about 300 ms.
-         await using var locked = new FileStream(PathOf("Sketch.cs"), FileMode.Open, FileAccess.Write, FileShare.None);
-         locked.Write("class Final {}"u8);
-         await locked.FlushAsync();
+         await using var locked = LockSketch();
+         NotifyOfLocked(locked);
          await Task.Delay(150);
          await File.WriteAllTextAsync(PathOf("Refunds.cs"), "class Refund {}");
-      }, ready: () => _context.Resolve("Refund").Any() && _context.Resolve("Final").Any());
+      }, ready: () => _context.Resolve("Refund").Any());
    }
+
+   /// <summary>An update keeps trying to read a locked file for 310 ms.</summary>
+   FileStream LockSketch() => new(PathOf("Sketch.cs"), FileMode.Open, FileAccess.Write, FileShare.None);
+
+   static void NotifyOfLocked(FileStream file) => File.SetLastWriteTimeUtc(file.SafeFileHandle, DateTime.UtcNow);
 
    [XF] public async Task a_change_after_a_catch_up_in_the_same_interval_still_arrives()
    {
@@ -97,8 +120,9 @@ public class When_changes_wait_for_the_next_update : IAsyncLifetime
       await File.WriteAllTextAsync(PathOf("Refunds.cs"), "class Refund {}");
       await Task.Delay(100);
       _index!.Dispose();
+      var refreshes = _refreshes; // On a slow machine the wait can end before the disposal.
       await Task.Delay(600);
-      _refreshes.Must().Be(0);
+      _refreshes.Must().Be(refreshes);
    }
 
    public class with_the_default_interval : When_changes_wait_for_the_next_update
@@ -112,7 +136,7 @@ public class When_changes_wait_for_the_next_update : IAsyncLifetime
          var elapsed = Stopwatch.StartNew();
          while (!_context.Resolve("Order.Save").Any())
          {
-            (elapsed.Elapsed < TimeSpan.FromSeconds(10)).Must().BeTrue();
+            elapsed.Elapsed.Must().BeLessThan(TimeSpan.FromSeconds(10));
             await Task.Delay(10);
          }
       }

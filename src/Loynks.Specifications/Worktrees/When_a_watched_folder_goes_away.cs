@@ -8,6 +8,7 @@ public class When_a_watched_folder_goes_away
    [XF] public async Task its_links_disappear_and_return_with_the_folder()
    {
       using var shop = new TemporaryShopWorktrees();
+      await shop.KeepOutEnclosingCheckoutAsync();
       await shop.CreateMainAsync();
       Directory.CreateDirectory(shop.Linked);
       await File.WriteAllTextAsync(Path.Combine(shop.Linked, "Refunds.cs"), "class Refund {}");

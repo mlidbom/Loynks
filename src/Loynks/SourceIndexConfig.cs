@@ -15,7 +15,8 @@ public sealed record SourceIndexConfig
 
    /// <summary>
    /// How long the index waits after a change in the watched folders before it updates, 60 seconds by default.
-   /// One update then covers everything that changed meanwhile, so updates are at least this far apart.
+   /// One update then covers everything that changed meanwhile. A change during an update waits from its end,
+   /// so updates are at least this far apart.
    /// </summary>
    /// <remarks>
    /// Until the update, a new file or declaration doesn't link, and a link can open at a symbol's old line.<br/>

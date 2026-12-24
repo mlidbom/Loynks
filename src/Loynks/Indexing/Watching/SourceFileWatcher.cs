@@ -1,3 +1,5 @@
+using System.Runtime.Versioning;
+
 namespace Loynks.Indexing.Watching;
 
 /// <summary>
@@ -13,36 +15,40 @@ sealed class SourceFileWatcher : IDisposable
    {
       foreach (var folder in config.Folders)
       {
-         if (OperatingSystem.IsWindows())
-         {
-            var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var reader = WindowsDirectoryChanges.Start(folder.FullPath, changed, ready, stopping);
-            _readers.Add(reader);
-            // The first scan must not get ahead of the first notification request.
-            var first = await Task.WhenAny(ready.Task, reader).ConfigureAwait(false);
-            await first.ConfigureAwait(false);
-            continue;
-         }
-
-         var watcher = new FileSystemWatcher(folder.FullPath)
-         {
-            IncludeSubdirectories = true,
-            NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size
-         };
-         _watchers.Add(watcher);
-         watcher.Changed += OnChange;
-         watcher.Created += OnChange;
-         watcher.Deleted += OnChange;
-         watcher.Renamed += OnChange;
-         watcher.Error += (_, _) => changed(folder.FullPath);
-         watcher.EnableRaisingEvents = true;
+         if (OperatingSystem.IsWindows()) await StartReaderAsync(folder.FullPath, changed, stopping).ConfigureAwait(false);
+         else StartWatcher(folder.FullPath, changed);
       }
+   }
+
+   [SupportedOSPlatform("windows")]
+   async Task StartReaderAsync(string folder, Action<string> changed, CancellationToken stopping)
+   {
+      var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+      var reader = WindowsDirectoryChanges.Start(folder, changed, ready, stopping);
+      _readers.Add(reader);
+      // The first scan must not get ahead of the first notification request.
+      var first = await Task.WhenAny(ready.Task, reader).ConfigureAwait(false);
+      await first.ConfigureAwait(false);
+   }
+
+   void StartWatcher(string folder, Action<string> changed)
+   {
+      var watcher = new FileSystemWatcher(folder)
+      {
+         IncludeSubdirectories = true,
+         NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size
+      };
+      _watchers.Add(watcher);
+      watcher.Changed += OnChange;
+      watcher.Created += OnChange;
+      watcher.Deleted += OnChange;
+      watcher.Renamed += OnChange;
+      watcher.Error += (_, _) => changed(folder);
+      watcher.EnableRaisingEvents = true;
 
       void OnChange(object sender, FileSystemEventArgs change)
       {
-         if (stopping.IsCancellationRequested) return;
          if (change.ChangeType == WatcherChangeTypes.Changed && !ContentsMatter(change.FullPath)) return;
-
          if (change is RenamedEventArgs renamed) changed(renamed.OldFullPath);
          changed(change.FullPath);
       }

@@ -6,7 +6,9 @@ cost was 6.6 s.
 
 ## Results
 
-[All five runs](samples.jsonl), in the order they ran. The change ran with its default interval of 60 seconds.
+[All five runs](samples.jsonl), in the order they ran. The change ran with its default interval of 60 seconds,
+at commit `e391d2d`. A later commit starts the next wait only when an update has ended, so that updates longer than the
+interval can't follow directly on each other either. That makes no difference to a single update like these.
 
 | Loynks | Deletion | Processor time during the deletion | Processor time in all | Updates | Each update | Lost notifications |
 |---|---:|---:|---:|---:|---|---:|

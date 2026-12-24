@@ -32,9 +32,10 @@ sealed class FolderIndex : SourceIndex, ILinkSource
          var index = new FolderIndex(config);
          try
          {
-            await index._watcher.StartAsync(config, index.ScanLater, index._stopping).ConfigureAwait(false);
+            await index._watcher.StartAsync(config, index.RecordChange, index._stopping).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
             _ = index.RequestFullScan();
+            _ = index.ScanAfterChangesAsync();
             return index;
          }
          catch
@@ -52,34 +53,30 @@ sealed class FolderIndex : SourceIndex, ILinkSource
       ExternalFiles = new ExternalFiles(Subscriptions, _stopping);
    }
 
+   void RecordChange(string path) => _scans.Update(it => it.Include(path));
+
    /// <summary>The first change starts the wait. One scan then covers everything that changed meanwhile.</summary>
-   void ScanLater(string changedPath)
+   async Task ScanAfterChangesAsync()
    {
-      var started = _scans.Update(it =>
+      while (true)
       {
-         it.Include(changedPath);
-         return it.TryStartWait();
+         await _scans.AwaitAsync(it => it.CanStartWait, _stopping).ConfigureAwait(false);
+         await Task.Delay(_config.UpdateInterval, _stopping).ConfigureAwait(false);
+         _ = _scans.Update(RequestScan); // A scan that fails must not end the loop.
+      }
+   }
+
+   Task<IndexedSources> RequestFullScan() =>
+      _scans.Update(it =>
+      {
+         it.IncludeEverything();
+         return RequestScan(it);
       });
-      if (started) _ = ScanAfterIntervalAsync();
-   }
-
-   async Task ScanAfterIntervalAsync()
-   {
-      await Task.Delay(_config.UpdateInterval, _stopping).ConfigureAwait(false);
-      _ = RequestScan(it => it.EndWait());
-   }
-
-   Task<IndexedSources> RequestFullScan() => RequestScan(it => it.IncludeEverything());
 
    /// <summary>
    /// Callers can share a pending scan. A scan already reading files might have passed the caller's edit.
    /// </summary>
-   Task<IndexedSources> RequestScan(Action<ScanSchedule> prepare) =>
-      _scans.Update(it =>
-      {
-         prepare(it);
-         return it.Pending ??= Task.Run(ScanAsync, _stopping);
-      });
+   Task<IndexedSources> RequestScan(ScanSchedule schedule) => schedule.Pending ??= Task.Run(ScanAsync, _stopping);
 
    async Task<IndexedSources> ScanAsync()
    {
@@ -117,21 +114,16 @@ sealed class FolderIndex : SourceIndex, ILinkSource
    {
       public Task<IndexedSources>? Pending { get; set; }
       public bool Running { get; set; }
-      bool _waiting;
       SourceEdits? _edits = new();
+
+      /// <summary>
+      /// True once changes came in while no scan is pending or running. A wait that starts only then keeps the scans
+      /// apart, even when they take longer than the interval.
+      /// </summary>
+      public bool CanStartWait => Pending == null && !Running && _edits is { IsEmpty: false };
 
       public void Include(string changedPath) => _edits?.Include(changedPath);
       public void IncludeEverything() => _edits = null;
-
-      /// <summary>Only one wait runs at a time, and an explicit catch-up leaves it running. That keeps the other scans an interval apart.</summary>
-      public bool TryStartWait()
-      {
-         if (_waiting) return false;
-         _waiting = true;
-         return true;
-      }
-
-      public void EndWait() => _waiting = false;
 
       public SourceEdits? Start()
       {

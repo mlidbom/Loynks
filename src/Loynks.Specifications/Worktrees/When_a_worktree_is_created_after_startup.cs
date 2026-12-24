@@ -10,9 +10,7 @@ public class When_a_worktree_is_created_after_startup
       using var shop = new TemporaryShopWorktrees();
       await shop.CreateMainAsync();
       var parent = Directory.CreateDirectory(shop.Linked).FullName;
-      // The runner's TEMP can be inside an unrelated checkout, including the user's home.
-      // Bound repository discovery to our own disposable tree with an empty enclosing repository.
-      await Git.Run(Path.GetDirectoryName(parent)!, "init", "--quiet");
+      await shop.KeepOutEnclosingCheckoutAsync();
       var checkout = Path.Combine(parent, "new-checkout");
       using var index = await SourceIndex.WatchAsync(shop.Config);
       await index.CatchUpAsync();

@@ -27,7 +27,7 @@ static partial class WindowsDirectoryChanges
 
    static void Watch(string root, Action<string> changed, TaskCompletionSource ready, CancellationToken stopping)
    {
-      // Reopen a root that went away. Reconcile once on loss and again once the new handle is listening.
+      // Reopen a root that went away. Reconcile while it is gone, and again once the new handle is listening.
       while (!stopping.IsCancellationRequested)
       {
          var error = Read(root, changed, ready, stopping);

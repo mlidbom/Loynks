@@ -14,6 +14,7 @@ sealed class SourceEdits
    /// <summary>Paths to compare for view refreshes. A folder walk can change other paths, so it leaves this null.</summary>
    public IEnumerable<string>? EditedFiles { get; private set; }
 
+   public bool IsEmpty => _paths.Count == 0;
    public void Include(string path) => _paths.Add(path);
 
    public async Task<IndexedSources> ApplyAsync(IndexedSources snapshot, SourceIndexConfig config, CancellationToken cancellationToken)
@@ -91,32 +92,33 @@ sealed class SourceEdits
          update.SetFile(path, null);
          return;
       }
-      var before = update.At(path);
-      if (before == null)
-      {
-         // FileInfo.Exists can be true for both spellings of a case-only rename.
-         var spellings = update.SpellingsOf(path).ToArray();
-         if (spellings.Length > 0)
-         {
-            var actual = Directory.GetFiles(file.DirectoryName!).ToHashSet(StringComparer.Ordinal);
-            if (!actual.Contains(path)) return;
-            foreach (var old in spellings.Where(it => !actual.Contains(it))) update.SetFile(old, null);
-         }
-         if (checkout != null && !checkout.IncludesFile(file)) return;
-      }
-      if (!file.Extension.Equals(".cs", StringComparison.OrdinalIgnoreCase))
-      {
-         update.SetFile(path, CSharpDeclarations.Empty);
-         return;
-      }
-
       try
       {
+         var before = update.At(path);
+         if (before == null)
+         {
+            // FileInfo.Exists can be true for both spellings of a case-only rename.
+            var spellings = update.SpellingsOf(path).ToArray();
+            if (spellings.Length > 0)
+            {
+               var actual = Directory.GetFiles(file.DirectoryName!).ToHashSet(StringComparer.Ordinal);
+               if (!actual.Contains(path)) return;
+               foreach (var old in spellings.Where(it => !actual.Contains(it))) update.SetFile(old, null);
+            }
+            if (checkout != null && !checkout.IncludesFile(file)) return;
+         }
+         if (!file.Extension.Equals(".cs", StringComparison.OrdinalIgnoreCase))
+         {
+            update.SetFile(path, CSharpDeclarations.Empty);
+            return;
+         }
+
          var declarations = await ReadAsync(path, before ?? CSharpDeclarations.Empty, cancellationToken).ConfigureAwait(false);
          update.SetFile(path, declarations);
       }
-      catch (FileNotFoundException)
+      catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
       {
+         // The file, or its folder, went away since we saw that it exists.
          update.SetFile(path, null);
       }
       catch (Exception error) when (error is IOException or UnauthorizedAccessException)

@@ -24,6 +24,12 @@ sealed class TemporaryShopWorktrees : IDisposable
       }
    }
 
+   /// <summary>
+   /// The runner's TEMP can be inside an unrelated checkout, including the user's home. An empty repository around
+   /// our own folders keeps its ignore rules away from those that aren't checkouts themselves.
+   /// </summary>
+   public Task KeepOutEnclosingCheckoutAsync() => Git.Run(_temporary.FullName, "init", "--quiet");
+
    public async Task CreateAsync()
    {
       var files = await CreateMainAsync();
