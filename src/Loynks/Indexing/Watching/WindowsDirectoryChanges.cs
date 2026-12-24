@@ -13,8 +13,11 @@ namespace Loynks.Indexing.Watching;
 [SupportedOSPlatform("windows")]
 static partial class WindowsDirectoryChanges
 {
-   /// <summary>When a burst of changes overflows the buffer, the next update has to reread the whole root.</summary>
-   const int BufferSize = 1024 * 1024;
+   /// <summary>
+   /// When a burst of changes overflows the buffer, the next update has to reread the whole root. The bursts measured
+   /// in <c>dev_docs/measurements/LostNotifications</c> filled at most half of it.
+   /// </summary>
+   const int BufferSize = 256 * 1024;
    /// <summary>
    /// The most that Windows accepts for a folder on a network. A path doesn't always tell that it leads to one,
    /// but a read with a larger buffer ends with <see cref="InvalidParameter"/>.

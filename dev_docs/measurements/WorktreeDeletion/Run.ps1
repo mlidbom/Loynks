@@ -34,8 +34,7 @@ if (!(Test-Path -LiteralPath $copy)) {
    Expand-Archive -LiteralPath "$copy.zip" -DestinationPath $copy
    Copy-Item -LiteralPath "$PSScriptRoot\UpdateLog.cs" -Destination "$copy\src\Loynks"
    Add-Call 'FolderIndex.cs' 'var previous = _current;' 'using var timing = UpdateLog.Time();'
-   $loss = 'if (result == NotifyEnumDir || length == 0)'
-   Add-Call 'Watching\WindowsDirectoryChanges.cs' $loss "$loss UpdateLog.CountLoss();"
+   Add-Call 'Watching\WindowsDirectoryChanges.cs' 'if (result == NotifyEnumDir || length == 0)' 'UpdateLog.AddRead(length, result == NotifyEnumDir || length == 0);'
 }
 $trial = [IO.Directory]::CreateDirectory("$copy\Trial").FullName
 @"

@@ -3,20 +3,27 @@ using System.Diagnostics;
 
 namespace Loynks;
 
-/// <summary>Run.ps1 compiles this into its copy of Loynks, and adds the calls that time updates and count losses there.</summary>
+/// <summary>Run.ps1 compiles this into its copy of Loynks, and adds the calls that time updates and record reads of notifications there.</summary>
 public static class UpdateLog
 {
    static readonly ConcurrentQueue<double> _milliseconds = new();
-   static int _losses;
+   static readonly ConcurrentQueue<(int Bytes, bool Lost)> _reads = new();
 
    public static IDisposable Time() => new Timing();
-   public static void CountLoss() => Interlocked.Increment(ref _losses);
+   public static void AddRead(int bytes, bool lost) => _reads.Enqueue((bytes, lost));
 
-   public static (double[] Milliseconds, int Losses) TakeAll()
+   /// <summary>The fullest read is in bytes. A smaller buffer than that would have overflowed.</summary>
+   public static (double[] Milliseconds, int Losses, int FullestRead) TakeAll()
    {
-      var taken = new List<double>();
-      while (_milliseconds.TryDequeue(out var milliseconds)) taken.Add(milliseconds);
-      return ([.. taken], Interlocked.Exchange(ref _losses, 0));
+      var reads = Take(_reads);
+      return (Take(_milliseconds), reads.Count(it => it.Lost), reads.Select(it => it.Bytes).DefaultIfEmpty().Max());
+
+      static T[] Take<T>(ConcurrentQueue<T> queue)
+      {
+         var taken = new List<T>();
+         while (queue.TryDequeue(out var next)) taken.Add(next);
+         return [.. taken];
+      }
    }
 
    sealed class Timing : IDisposable

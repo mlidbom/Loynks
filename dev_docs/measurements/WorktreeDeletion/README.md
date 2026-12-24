@@ -32,7 +32,8 @@ interval can't follow directly on each other either. That makes no difference to
 - **One update for everything costs less than any of the long ones,** unless notifications were lost.
 - **Lost notifications are what remains expensive.** The index then rereads every C# file under that watched folder,
   here 7 checkouts. It does so at most once per interval. The release lost notifications in both runs, so rereading
-  probably also explains its longest updates. That wasn't measured separately.
+  probably also explains its longest updates. That wasn't measured separately. A
+  [larger buffer](../LostNotifications/README.md) makes losses rarer.
 - **Looking up files by folder isn't needed.** It would only shorten the part of an update that is already below a second.
 - **The paths that wait for the update use little memory.** The heap stayed smaller than before the change.
 
@@ -53,7 +54,7 @@ foreach ($commit in 'v0.4.0-alpha', 'e391d2d') {
 ```
 
 [Run.ps1](Run.ps1) builds Loynks as it was at the commit, from a copy to which it adds [UpdateLog.cs](UpdateLog.cs): a timer
-around each update, and a count of the times Windows reported lost notifications.
+around each update, and a record of each read of notifications.
 [BuiltWorktrees.cs](BuiltWorktrees.cs) clones the source under TEMP with 7 linked worktrees, each with 8,766 indexed files,
 7,274 of them C#. One of the 7 also gets 75,000 ignored files in 9,375 folders, as many as a built worktree of Cloyt had.
 [DeletionTrial.cs](DeletionTrial.cs) indexes all 8 checkouts, deletes that worktree with `git worktree remove --force`,

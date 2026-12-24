@@ -49,13 +49,13 @@ await deletion;
 var windowMs = elapsed.Elapsed.TotalMilliseconds;
 var cpuMs = CpuMs();
 var allocated = GC.GetTotalAllocatedBytes() - allocatedBefore;
-var (updates, losses) = UpdateLog.TakeAll();
+var (updates, losses, fullestRead) = UpdateLog.TakeAll();
 if (linksGoneMs == null) throw new InvalidOperationException("The link still opens in the deleted worktree.");
 if (index.GetDiagnostics().Count != 0) throw new InvalidOperationException("The index reports issues.");
 Console.WriteLine(JsonSerializer.Serialize(new
 {
    commit, kept, ignoredFiles, windowMs, deletionMs, deletionCpuMs, cpuMs, linksGoneMs, refreshes,
-   losses, updates = updates.Length, updatesMs = updates.Sum(), allocated, heapBefore, peakHeap, eachUpdateMs = updates
+   losses, fullestRead, updates = updates.Length, updatesMs = updates.Sum(), allocated, heapBefore, peakHeap, eachUpdateMs = updates
 }));
 
 double CpuMs()

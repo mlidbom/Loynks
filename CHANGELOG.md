@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The index reads file notifications into a buffer of 256 KB per watched folder instead of 64 KB, so Windows drops
+  fewer of them when many files change at once. After a loss, the next update has to reread the whole folder.
+  Folders on a network keep 64 KB, the most that Windows accepts for them.
+
 ## [0.5.0-alpha] - 2026-12-24
 
 ### Changed
