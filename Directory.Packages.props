@@ -21,7 +21,7 @@
       <!-- The specifications built for the package run on Compze.Threading 0.29, and Must 0.21 needs 0.31 or later.
            Must 0.20 fails on Threading 0.32, so each build takes the Must that fits its Threading. -->
       <PackageVersion Update="Compze.Must" Version="0.20.0" Condition="'$(BuildForPackage)' == 'true'" />
-      <PackageVersion Include="Compze.xUnitBDD" Version="0.18.0-beta" />
+      <PackageVersion Include="Compze.xUnitBDD" Version="0.18.1-beta" />
       <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.6.0" />
       <PackageVersion Include="NCrunch.Framework" Version="5.11.0" />
       <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
