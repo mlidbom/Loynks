@@ -58,7 +58,7 @@ sealed class FolderIndex : SourceIndex, ILinkSource
    /// <summary>The first change starts the wait. One scan then covers everything that changed meanwhile.</summary>
    async Task ScanAfterChangesAsync()
    {
-      while (true)
+      while (!_stopping.IsCancellationRequested)
       {
          await _scans.AwaitAsync(it => it.CanStartWait, _stopping).ConfigureAwait(false);
          await Task.Delay(_config.UpdateInterval, _stopping).ConfigureAwait(false);
