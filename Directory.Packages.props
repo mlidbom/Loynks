@@ -6,10 +6,10 @@
       <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
    </PropertyGroup>
    <ItemGroup>
-      <PackageVersion Include="Compze.Threading" Version="[0.32.1,0.33.0)" />
+      <PackageVersion Include="Compze.Threading" Version="[0.33.0,0.34.0)" />
       <!-- Build the published assembly against the oldest API we promise. NuGet also puts this
            range into the package. Verify each minor before admitting it, since 0.29 broke 0.28. -->
-      <PackageVersion Update="Compze.Threading" Version="[0.29.0,0.33.0)" Condition="'$(BuildForPackage)' == 'true'" />
+      <PackageVersion Update="Compze.Threading" Version="[0.29.0,0.34.0)" Condition="'$(BuildForPackage)' == 'true'" />
       <!-- Our fork, on the shared feed. The upper bound leaves out the official package from its 0.32.1 on: it has the
            same id, and can't open every repository ours can. NuGet also puts this range into the package. -->
       <PackageVersion Include="LibGit2Sharp" Version="[0.32.1-compze.4,0.32.1)" />
@@ -17,8 +17,8 @@
       <PackageVersion Include="MinVer" Version="8.0.0" />
       <!-- The specifications': Compze's assertions and its facts for BDD-style nested classes, and xUnit v3 with its
            runner for dotnet test. -->
-      <PackageVersion Include="Compze.Must" Version="0.21.0" />
-      <!-- The specifications built for the package run on Compze.Threading 0.29, and Must 0.21 needs 0.31 or later.
+      <PackageVersion Include="Compze.Must" Version="0.22.0" />
+      <!-- The specifications built for the package run on Compze.Threading 0.29, and Must needs 0.31 or later since 0.21.
            Must 0.20 fails on Threading 0.32, so each build takes the Must that fits its Threading. -->
       <PackageVersion Update="Compze.Must" Version="0.20.0" Condition="'$(BuildForPackage)' == 'true'" />
       <PackageVersion Include="Compze.xUnitBDD" Version="0.18.1-beta" />
