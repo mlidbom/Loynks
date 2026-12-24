@@ -13,6 +13,9 @@ namespace Loynks.Indexing.Watching;
 [SupportedOSPlatform("windows")]
 static partial class WindowsDirectoryChanges
 {
+   //performance: A burst of changes can overflow this buffer, and the next update then rereads the whole root. That took
+   //   5.7 s instead of 0.7 to 1.0 s when a built worktree of Cloyt was deleted (dev_docs/measurements/WorktreeDeletion).
+   //   Try a larger buffer for local folders. ReadDirectoryChangesW allows at most 64 KB for folders on a network.
    const int BufferSize = 64 * 1024;
    const int NotifyEnumDir = 1022;
    const int OperationAborted = 995;
