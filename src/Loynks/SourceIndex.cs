@@ -48,7 +48,9 @@ public abstract class SourceIndex : IDisposable
    /// <exception cref="UnauthorizedAccessException">Access to a configured root is denied.</exception>
    /// <exception cref="IOException">A configured root otherwise cannot be read.</exception>
    /// <remarks>
-   /// Indexing runs in the background. Each checkout contributes its tracked files and
+   /// Indexing runs in the background. The first scan starts at once. Later changes wait for an update,
+   /// at most one per <see cref="SourceIndexConfig.UpdateInterval"/>.<br/>
+   /// Each checkout contributes its tracked files and
    /// any untracked files Git doesn't ignore. Ordinary folders work too.<br/>
    /// A nested checkout contributes its own files even when its parent ignores it.
    /// An ignored directory that isn't itself a checkout is skipped along with its contents.<br/>
@@ -67,7 +69,8 @@ public abstract class SourceIndex : IDisposable
 
    /// <summary>
    /// Waits for initial indexing and all changes saved in the watched folders by the time
-   /// of this call, including changes whose notifications haven't arrived yet.
+   /// of this call, including changes whose notifications haven't arrived yet. Reads all watched folders
+   /// at once, without waiting for <see cref="SourceIndexConfig.UpdateInterval"/>.
    /// </summary>
    /// <remarks>
    /// On success, subsequent lookups reflect those changes or later edits that superseded them.

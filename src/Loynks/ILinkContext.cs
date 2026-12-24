@@ -9,8 +9,9 @@ namespace Loynks;
 /// </summary>
 /// <remarks>
 /// Lookups can run concurrently. Each uses the latest available index without waiting for
-/// indexing, even during startup. To include edits already saved, first await
-/// <see cref="SourceIndex.CatchUpAsync"/>.<br/>
+/// indexing, even during startup. It can be as old as <see cref="SourceIndexConfig.UpdateInterval"/>, so a new file
+/// or declaration may not link yet, and a link can open at a symbol's old line. To include edits already
+/// saved, first await <see cref="SourceIndex.CatchUpAsync"/>.<br/>
 /// Looking up an absolute path outside the watched folders, such as <c>%TEMP%\trace.log</c>,
 /// returns the last known answer and queues a background check. If the file has appeared
 /// or disappeared, <see cref="Changed"/> signals that the text can link differently.
@@ -53,7 +54,7 @@ public interface ILinkContext
    IReadOnlyList<Destination> Resolve(string reference);
 
    /// <summary>
-   /// Signals that a change in any indexed folder may affect the links in previously scanned text.
+   /// Signals that an update after changes in any indexed folder may affect the links in previously scanned text.
    /// A view can schedule another call to <see cref="FindLinksAsync"/> for its visible text.
    /// Notifications can arrive on a background thread.
    /// </summary>

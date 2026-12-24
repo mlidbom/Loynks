@@ -86,7 +86,12 @@ sealed class EditTrial : Application
       var copies = Directory.GetDirectories(root).Length;
       var files = Directory.GetFiles(main, "*.cs").Length;
       var moved = Directory.GetFiles(incoming, "*.cs").Length;
-      using var index = await SourceIndex.WatchAsync(new SourceIndexConfig([new(root)]));
+      var config = new SourceIndexConfig([new(root)]);
+#if CANDIDATE
+      // This trial times the updates themselves. The release it compares with has no interval between them.
+      config = config with { UpdateInterval = TimeSpan.Zero };
+#endif
+      using var index = await SourceIndex.WatchAsync(config);
       await index.CatchUpAsync();
       var context = index.ForDirectory(main);
       var link = (await context.FindLinksAsync("Item1.Save")).Single();

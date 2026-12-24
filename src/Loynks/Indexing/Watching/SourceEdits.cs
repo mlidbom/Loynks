@@ -3,7 +3,7 @@ using Loynks.Git;
 
 namespace Loynks.Indexing.Watching;
 
-/// <summary>Rechecks changed folders and applies individual saves outside them before publishing one snapshot.</summary>
+/// <summary>The paths that changed since the last update. Rechecks changed folders and applies individual saves outside them in one snapshot.</summary>
 sealed class SourceEdits
 {
    readonly HashSet<string> _paths = new(StringComparer.Ordinal);
@@ -11,7 +11,7 @@ sealed class SourceEdits
    /// <summary>Paths to compare for view refreshes. A folder walk can change other paths, so it leaves this null.</summary>
    public IEnumerable<string>? EditedFiles { get; private set; }
 
-   public void Include(IReadOnlySet<string> paths) => _paths.UnionWith(paths);
+   public void Include(string path) => _paths.Add(path);
 
    public async Task<IndexedSources> ApplyAsync(IndexedSources snapshot, SourceIndexConfig config, CancellationToken cancellationToken)
    {

@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The index updates at most once a minute instead of within milliseconds. The first change starts the wait,
+  and one update then covers everything that changed meanwhile. A link to a new file or symbol can
+  take up to a minute to appear, and until the update a link can open at a symbol's old line.
+  The first scan and `SourceIndex.CatchUpAsync` still read everything at once.
+- Existing code compiles and runs unchanged. The declaration cache format is the same.
+
+### Added
+
+- Choose another interval with `SourceIndexConfig.UpdateInterval`, for example
+  `new SourceIndexConfig(folders) { UpdateInterval = TimeSpan.FromSeconds(30) }`.
+
 ## [0.4.0-alpha] - 2026-12-22
 
 ### Packaging

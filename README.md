@@ -2,7 +2,7 @@
 
 Loynks finds references to files and C# declarations in text. A chat view can turn
 `Order.Save` into a link and open the method in the worktree that the message refers to.
-When an edit moves the method, the same link can open its new position.
+When an edit moves the method, the same link opens its new position after the next update.
 
 ## Install
 
@@ -71,11 +71,17 @@ ordinal path order and source position. Distinct namespaces sharing a suffix rem
 - `SourceIndex.WatchAsync` checks the roots and starts indexing in the background. A view can
   scan text right away. Subscribe to `ILinkContext.Changed` to rescan visible text when any
   watched folder changes what links. The notification can arrive on a background thread.
+- The index updates at most once a minute. The first change starts the wait, and one update then
+  covers everything that changed meanwhile. A link to a new file or symbol can therefore take up to
+  a minute to appear, and until the update a link can open at a symbol's old line.
+  Set `SourceIndexConfig.UpdateInterval` to choose another interval:
+  `new SourceIndexConfig(folders) { UpdateInterval = TimeSpan.FromSeconds(30) }`.
 - Keep the returned `Loynks.IReference` with the text. On click, use `IReference.ResolveAll()`
   for all matches or `ILink.Resolve()` on a local link. `ILinkContext.Resolve` still looks up a
   whole spelling locally. Offer every match when the reference is ambiguous.
   C# matches respect case. File matches ignore case.
-- Use `SourceIndex.CatchUpAsync` when you need changes saved by the time of the call.
+- Use `SourceIndex.CatchUpAsync` when you need changes saved by the time of the call. It reads
+  everything at once instead of waiting for the next update, as the first scan does.
   Use `SourceIndex.GetDiagnostics()` to inspect any files or folders that couldn't be read.
 - A full local path outside the watched folders requests a background check.
   Pass variable overrides to `SourceIndex.ForDirectory` when a message has its own `%TEMP%`.

@@ -11,7 +11,8 @@ sealed class TemporaryShopWorktrees : IDisposable
    public string Main => Path.Combine(_temporary.FullName, "Shop");
    public string Linked => Path.Combine(_temporary.FullName, "Shop-linked");
    public string OutsideBoth => Path.Combine(_temporary.FullName, "Incoming");
-   public SourceIndexConfig Config => new([new(Main), new(Linked)]);
+   /// <summary>Views in the specifications wait for actual updates of the index, so they come soon after each change.</summary>
+   public SourceIndexConfig Config => new([new(Main), new(Linked)]) { UpdateInterval = TimeSpan.FromMilliseconds(50) };
 
    // Only the file for this scenario's unique pair of roots can be damaged or removed by a fact.
    public string CacheFile

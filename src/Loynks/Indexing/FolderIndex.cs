@@ -32,9 +32,9 @@ sealed class FolderIndex : SourceIndex, ILinkSource
          var index = new FolderIndex(config);
          try
          {
-            await index._watcher.StartAsync(config, paths => _ = index.RequestScan(paths), index._stopping).ConfigureAwait(false);
+            await index._watcher.StartAsync(config, index.ScanLater, index._stopping).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
-            _ = index.RequestScan();
+            _ = index.RequestFullScan();
             return index;
          }
          catch
@@ -52,13 +52,27 @@ sealed class FolderIndex : SourceIndex, ILinkSource
       ExternalFiles = new ExternalFiles(Subscriptions, _stopping);
    }
 
+   /// <summary>The first change starts the wait. One scan then covers everything that changed meanwhile.</summary>
+   void ScanLater(string changedPath)
+   {
+      if (_scans.Update(it => it.StartsWait(changedPath))) _ = ScanAfterIntervalAsync();
+   }
+
+   async Task ScanAfterIntervalAsync()
+   {
+      await Task.Delay(_config.UpdateInterval, _stopping).ConfigureAwait(false);
+      _ = RequestScan(it => it.EndWait());
+   }
+
+   Task<IndexedSources> RequestFullScan() => RequestScan(it => it.IncludeEverything());
+
    /// <summary>
    /// Callers can share a pending scan. A scan already reading files might have passed the caller's edit.
    /// </summary>
-   Task<IndexedSources> RequestScan(IReadOnlySet<string>? editedPaths = null) =>
+   Task<IndexedSources> RequestScan(Action<ScanSchedule> prepare) =>
       _scans.Update(it =>
       {
-         it.Include(editedPaths);
+         prepare(it);
          return it.Pending ??= Task.Run(ScanAsync, _stopping);
       });
 
@@ -98,13 +112,20 @@ sealed class FolderIndex : SourceIndex, ILinkSource
    {
       public Task<IndexedSources>? Pending { get; set; }
       public bool Running { get; set; }
+      bool _waiting;
       SourceEdits? _edits = new();
 
-      public void Include(IReadOnlySet<string>? paths)
+      /// <summary>Only one wait runs at a time, so an explicit catch-up in between brings no later scan forward.</summary>
+      public bool StartsWait(string changedPath)
       {
-         if (paths == null) _edits = null;
-         else _edits?.Include(paths);
+         _edits?.Include(changedPath);
+         var starts = !_waiting;
+         _waiting = true;
+         return starts;
       }
+
+      public void EndWait() => _waiting = false;
+      public void IncludeEverything() => _edits = null;
 
       public SourceEdits? Start()
       {
@@ -133,7 +154,7 @@ sealed class FolderIndex : SourceIndex, ILinkSource
       ObjectDisposedException.ThrowIf(_stopping.IsCancellationRequested, this);
       cancellationToken.ThrowIfCancellationRequested();
       var checks = ExternalFiles.CatchUpAsync();
-      var snapshot = await RequestScan().WaitAsync(cancellationToken).ConfigureAwait(false);
+      var snapshot = await RequestFullScan().WaitAsync(cancellationToken).ConfigureAwait(false);
       await checks.WaitAsync(cancellationToken).ConfigureAwait(false);
       if (snapshot.Issues.FirstOrDefault() is { } issue)
          throw new IOException($"Could not index {issue.Path}. {issue.Reason}");

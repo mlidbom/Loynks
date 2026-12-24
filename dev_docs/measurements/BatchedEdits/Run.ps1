@@ -36,6 +36,7 @@ $repo = (Resolve-Path "$PSScriptRoot/../../..").Path
 $dir = [IO.Directory]::CreateDirectory("$base/$Mode").FullName
 $config = (Get-Content -Raw "$repo/NuGet.Config").Replace('<package pattern="Compze.*" />', '<package pattern="Compze.*" /><package pattern="Loynks" />')
 $config | Set-Content -LiteralPath "$dir/NuGet.Config"
+$constants = if ($Mode -eq 'candidate') { ';CANDIDATE' }
 $reference = if ($Mode -eq 'released') {
    '<PackageReference Include="Loynks" Version="[0.3.0-alpha]" />'
 } else {
@@ -48,6 +49,7 @@ $reference = if ($Mode -eq 'released') {
       <OutputType>Exe</OutputType>
       <ImplicitUsings>enable</ImplicitUsings>
       <Nullable>enable</Nullable>
+      <DefineConstants>`$(DefineConstants)$constants</DefineConstants>
    </PropertyGroup>
    <ItemGroup>
       $reference
