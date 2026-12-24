@@ -9,3 +9,4 @@
 - [What the version set for Cloyt names](what-the-version-set-for-cloyt-names.md) — Compze, Loynks, Threading, Interprocess, DI, TypeIdentifiers, SystemBX and the Compze.Internals.* packages of Compze.Infrastructure, and where each version comes from
 - [How I release Loynks](how-i-release-loynks.md) — the steps before and after the tag, and the traps: BuildForPackage, NuGet's stale version lists
 - [How I check a version set for Cloyt](how-i-check-a-version-set-for-cloyt.md) — read the nuspecs on the shared feed; answer cloyt-head only if the pair is wrong
+- [Links need not follow changes within seconds](links-need-not-follow-changes-within-seconds.md) — "10 seconds is nothing": choose low load and simple code over speed of updating
