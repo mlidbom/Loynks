@@ -3,7 +3,10 @@ using Loynks.Git;
 
 namespace Loynks.Indexing.Watching;
 
-/// <summary>The paths that changed since the last update. Rechecks changed folders and applies individual saves outside them in one snapshot.</summary>
+/// <summary>
+/// The paths that changed since the last update. Rechecks changed folders and applies individual saves
+/// outside them before publishing one snapshot.
+/// </summary>
 sealed class SourceEdits
 {
    readonly HashSet<string> _paths = new(StringComparer.Ordinal);
@@ -124,7 +127,7 @@ sealed class SourceEdits
 
    static async Task<CSharpDeclarations> ReadAsync(string path, CSharpDeclarations before, CancellationToken cancellationToken)
    {
-      // Windows can notify us while the editor still has the file open for writing.
+      // The update can come just when an editor has the file open for writing.
       const int sharingViolation = unchecked((int)0x80070020);
       for (var attempt = 0; ; attempt++)
       {

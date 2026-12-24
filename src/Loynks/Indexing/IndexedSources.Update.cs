@@ -3,7 +3,7 @@ namespace Loynks.Indexing;
 sealed partial class IndexedSources
 {
    /// <summary>
-   /// Accumulates one watcher batch. Path lookups see earlier renames in the batch, but the
+   /// Accumulates the changes of one update. Path lookups see earlier renames among them, but the
    /// symbol lookup only needs the difference between the original and the final files.
    /// </summary>
    internal sealed class Update(IndexedSources original)

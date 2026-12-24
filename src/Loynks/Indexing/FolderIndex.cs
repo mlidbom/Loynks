@@ -55,7 +55,12 @@ sealed class FolderIndex : SourceIndex, ILinkSource
    /// <summary>The first change starts the wait. One scan then covers everything that changed meanwhile.</summary>
    void ScanLater(string changedPath)
    {
-      if (_scans.Update(it => it.StartsWait(changedPath))) _ = ScanAfterIntervalAsync();
+      var started = _scans.Update(it =>
+      {
+         it.Include(changedPath);
+         return it.TryStartWait();
+      });
+      if (started) _ = ScanAfterIntervalAsync();
    }
 
    async Task ScanAfterIntervalAsync()
@@ -115,17 +120,18 @@ sealed class FolderIndex : SourceIndex, ILinkSource
       bool _waiting;
       SourceEdits? _edits = new();
 
-      /// <summary>Only one wait runs at a time, so an explicit catch-up in between brings no later scan forward.</summary>
-      public bool StartsWait(string changedPath)
+      public void Include(string changedPath) => _edits?.Include(changedPath);
+      public void IncludeEverything() => _edits = null;
+
+      /// <summary>Only one wait runs at a time, and an explicit catch-up leaves it running. That keeps the other scans an interval apart.</summary>
+      public bool TryStartWait()
       {
-         _edits?.Include(changedPath);
-         var starts = !_waiting;
+         if (_waiting) return false;
          _waiting = true;
-         return starts;
+         return true;
       }
 
       public void EndWait() => _waiting = false;
-      public void IncludeEverything() => _edits = null;
 
       public SourceEdits? Start()
       {
