@@ -88,7 +88,11 @@ Console.WriteLine($"{result.Hits.Count} of {result.TotalCount}");
 - A hit has every checkout with that name in `SearchHit.Places`, local ones first. The places after the first are
   duplicates: the same fname and kind of symbol, or the same path in another worktree of the same repository. Their
   contents can differ. `SearchHit.IsLocal` is false when only other checkouts have it.
-- Constructors and finalizers are only found once the text contains `(`.
+- `includesKind` limits the search to the kinds the user has chosen, and the total then counts only those. `LinkKind` has
+  levels, so it can include all types, or only interfaces:
+  `context.SearchSymbolsAsync("Ord", maxHits: 100, kind => kind is LinkKind.Symbol.Type.Interface)`.
+- Constructors and finalizers repeat the names of their types. They are only found once the text contains `(`, or when
+  `includesKind` leaves out every kind of type that declares constructors: classes, structs and records.
 
 ## Keep a view current
 

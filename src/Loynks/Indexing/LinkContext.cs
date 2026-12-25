@@ -42,8 +42,9 @@ sealed class LinkContext(ILinkSource index, string? directory, PathVariables var
    public ValueTask<SearchResult> SearchFilesAsync(string typed, int maxHits, CancellationToken cancellationToken = default) =>
       SearchAsync(it => new FileSearch(it), typed, maxHits, cancellationToken);
 
-   public ValueTask<SearchResult> SearchSymbolsAsync(string typed, int maxHits, CancellationToken cancellationToken = default) =>
-      SearchAsync(it => new SymbolSearch(it), typed, maxHits, cancellationToken);
+   public ValueTask<SearchResult> SearchSymbolsAsync(string typed, int maxHits, Func<LinkKind, bool>? includesKind = null,
+                                                     CancellationToken cancellationToken = default) =>
+      SearchAsync(it => new SymbolSearch(it, includesKind ?? (_ => true)), typed, maxHits, cancellationToken);
 
    ValueTask<SearchResult> SearchAsync(Func<SearchedSources, NameSearch> createSearch, string typed, int maxHits,
                                        CancellationToken cancellationToken)

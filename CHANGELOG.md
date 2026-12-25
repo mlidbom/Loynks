@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Added
+
+- Limit a search for symbols to the kinds the user has chosen, with the `includesKind` parameter of
+  `ILinkContext.SearchSymbolsAsync`, such as `kind => kind is LinkKind.Symbol.Type.Interface`. When it leaves out every
+  kind of type that declares constructors, those are found without typing `(`.
+
+### Changed
+
+- `includesKind` comes before the cancellation token of `ILinkContext.SearchSymbolsAsync`. Recompile code that calls it, and
+  name the argument `cancellationToken:` if you pass one without `includesKind`. An application's own implementation of
+  `ILinkContext` needs the new parameter. The declaration cache format is the same.
+
 ## [0.6.0-alpha] - 2026-12-25
 
 ### Added

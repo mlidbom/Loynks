@@ -75,10 +75,19 @@ public interface ILinkContext
    /// <remarks>
    /// Namespaces and types before the name narrow the search, as in <c>Ment.PowP</c>. Among equally good matches in the same
    /// scope, types come first, then members, then namespaces.<br/>
-   /// Constructors and finalizers repeat the names of their types, so they are only found once the text contains <c>(</c>.
+   /// Constructors and finalizers repeat the names of their types, so they are only found once the text contains <c>(</c>,
+   /// or when <paramref name="includesKind"/> leaves out every kind of type that declares constructors.
    /// </remarks>
-   /// <inheritdoc cref="SearchFilesAsync" path="/param"/>
-   ValueTask<SearchResult> SearchSymbolsAsync(string typed, int maxHits, CancellationToken cancellationToken = default);
+   /// <param name="typed"><inheritdoc cref="SearchFilesAsync" path="/param[@name='typed']/node()"/></param>
+   /// <param name="maxHits"><inheritdoc cref="SearchFilesAsync" path="/param[@name='maxHits']/node()"/></param>
+   /// <param name="includesKind">
+   /// Whether to find symbols of a kind, such as <c>kind => kind is LinkKind.Symbol.Type.Interface</c>. Both
+   /// <see cref="SearchResult.Hits"/> and <see cref="SearchResult.TotalCount"/> include only those. <see langword="null"/>
+   /// finds every kind. It's called on the background worker, many times and in no particular order.
+   /// </param>
+   /// <param name="cancellationToken"><inheritdoc cref="SearchFilesAsync" path="/param[@name='cancellationToken']/node()"/></param>
+   ValueTask<SearchResult> SearchSymbolsAsync(string typed, int maxHits, Func<LinkKind, bool>? includesKind = null,
+                                              CancellationToken cancellationToken = default);
 
    /// <summary>
    /// Signals that an update after changes in any indexed folder may affect the links in previously scanned text.
