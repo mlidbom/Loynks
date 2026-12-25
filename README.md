@@ -63,6 +63,33 @@ foreach (var reference in await context.FindLinksAsync(message))
 A namespace opens at one declaration per checkout. The shortest relative path wins, then
 ordinal path order and source position. Distinct namespaces sharing a suffix remain distinct.
 
+## Search while the user types
+
+`ILinkContext.SearchFilesAsync` and `ILinkContext.SearchSymbolsAsync` find files and symbols from part of a name,
+for example to let the user pick one and insert a link to it.
+
+```csharp
+var result = await context.SearchSymbolsAsync("Ord.Sa", maxHits: 100);
+foreach (var hit in result.Hits)
+{
+   Console.WriteLine($"{hit.Reference} ({hit.Fname})");
+   foreach (var place in hit.Places)
+      Console.WriteLine($"   {place.Root} (local: {place.IsLocal})");
+}
+Console.WriteLine($"{result.Hits.Count} of {result.TotalCount}");
+```
+
+- The text matches the starts of words, without regard to case: both `PowP` and `powpi` find `PowPicker`.
+  Names before it narrow the search, as in `Mentions.PowP` or `Mentions/PowP`, and levels between them can be left out.
+- The whole name comes first, then names that start with the text, then the rest. Within each, local hits come before
+  those found only in other checkouts, then types, members and namespaces, and short names before long.
+- `SearchHit.Reference` is what to insert. It is the qname, or more of the namespace or path when the qname fits something
+  else in the watched folders. `SearchHit.Fname` is the fname of a symbol. A file has an absolute path in each checkout.
+- A hit has every checkout with that name in `SearchHit.Places`, local ones first. The places after the first are
+  duplicates: the same fname and kind of symbol, or the same path in another worktree of the same repository. Their
+  contents can differ. `SearchHit.IsLocal` is false when only other checkouts have it.
+- Constructors and finalizers are only found once the text contains `(`.
+
 ## Keep a view current
 
 - Share one index across the folders you watch. Create a context for each working
@@ -110,6 +137,8 @@ var localLink = reference.LocalLinks.Single().Link;
 `InMemorySourceIndex.AddType` supplies a class and its namespace. Use `InMemorySourceIndex.AddSymbol` for other declaration kinds.
 `InMemorySourceIndex.RemoveFile` removes the file and its declarations. Changes take effect immediately,
 including on previously drawn links. No Git checkout or source parsing is required.
+`InMemorySourceIndex.AddRepository` makes folders worktrees of one repository, so that a search finds the same file in
+several of them as one hit.
 
 ## Building Loynks from source
 

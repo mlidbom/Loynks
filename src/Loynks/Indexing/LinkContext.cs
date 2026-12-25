@@ -1,3 +1,5 @@
+using Loynks.Indexing.Searching;
+
 namespace Loynks.Indexing;
 
 sealed class LinkContext(ILinkSource index, string? directory, PathVariables variables) : ILinkContext
@@ -24,7 +26,7 @@ sealed class LinkContext(ILinkSource index, string? directory, PathVariables var
       var snapshot = _index.Current;
       return Matches(snapshot, ScopeIn(snapshot), reference).Destinations(RootOf).ToArray();
 
-      string? RootOf(string path) => snapshot.CheckoutOf(Path.GetDirectoryName(path.AsSpan())) ?? _directory;
+      string? RootOf(string path) => snapshot.Checkouts.RootOf(Path.GetDirectoryName(path.AsSpan())) ?? _directory;
    }
 
    public ValueTask<IReadOnlyList<IReference>> FindLinksAsync(string text, CancellationToken cancellationToken = default)
@@ -35,6 +37,22 @@ sealed class LinkContext(ILinkSource index, string? directory, PathVariables var
             ? ValueTask.FromCanceled<IReadOnlyList<IReference>>(cancellationToken)
             : ValueTask.FromResult<IReadOnlyList<IReference>>([]);
       return new(Task.Run(() => Find(text, snapshot, cancellationToken), cancellationToken));
+   }
+
+   public ValueTask<SearchResult> SearchFilesAsync(string typed, int maxHits, CancellationToken cancellationToken = default) =>
+      SearchAsync(it => new FileSearch(it), typed, maxHits, cancellationToken);
+
+   public ValueTask<SearchResult> SearchSymbolsAsync(string typed, int maxHits, CancellationToken cancellationToken = default) =>
+      SearchAsync(it => new SymbolSearch(it), typed, maxHits, cancellationToken);
+
+   ValueTask<SearchResult> SearchAsync(Func<SearchedSources, NameSearch> createSearch, string typed, int maxHits,
+                                       CancellationToken cancellationToken)
+   {
+      ArgumentOutOfRangeException.ThrowIfNegative(maxHits);
+      var snapshot = _index.Current;
+      if (ScopeIn(snapshot) is not { } scope) return ValueTask.FromResult(new SearchResult([], 0));
+      var search = createSearch(new SearchedSources(snapshot, scope, _index.Folders));
+      return new(Task.Run(() => search.Find(typed, maxHits, cancellationToken), cancellationToken));
    }
 
    IReadOnlyList<IReference> Find(string text, IndexedSources snapshot, CancellationToken cancellationToken)
@@ -66,7 +84,7 @@ sealed class LinkContext(ILinkSource index, string? directory, PathVariables var
    internal bool IncludesSymbols => _directory != null;
 
    internal SearchScope? ScopeIn(IndexedSources snapshot) =>
-      _directory == null ? null : new SearchScope(_directory, snapshot.CheckoutOf(_directory) ?? _directory);
+      _directory == null ? null : new SearchScope(_directory, snapshot.Checkouts.RootOf(_directory) ?? _directory);
 
    internal ReferenceResolution CurrentResolution() => new(this, _index.Current, _index.Folders);
 

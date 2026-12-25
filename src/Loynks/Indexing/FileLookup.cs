@@ -44,6 +44,9 @@ sealed class FileLookup
 
    public IEnumerable<Destination> this[string filename] => _groups.GetValueOrDefault(filename, []);
 
+   public IEnumerable<Destination> Where(Func<string, bool> includesFilename) =>
+      _groups.Where(it => includesFilename(it.Key)).SelectMany(it => it.Value);
+
    public IEnumerable<string> SpellingsOf(string path) =>
       this[Path.GetFileName(path)].Select(it => it.FilePath).Where(it => it.Equals(path, StringComparison.OrdinalIgnoreCase));
 

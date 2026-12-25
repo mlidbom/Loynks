@@ -11,7 +11,7 @@ sealed partial class IndexedSources
       readonly IndexedSources _original = original;
       SourceFiles _sources = original.Sources;
       FileLookup _files = original._files;
-      HashSet<string> _checkouts = original._checkouts;
+      Checkouts _checkouts = original.Checkouts;
       IReadOnlyList<IndexingIssue> _issues = original.Issues;
       HashSet<string>? _changedPaths;
 
@@ -19,7 +19,7 @@ sealed partial class IndexedSources
 
       public IEnumerable<string> SpellingsOf(string path) => _files.SpellingsOf(path);
 
-      public void ReplaceFolders(ChangedFolders changes, SourceFiles current, HashSet<string> checkouts,
+      public void ReplaceFolders(ChangedFolders changes, SourceFiles current, Checkouts checkouts,
                                  IReadOnlyList<IndexingIssue> issues)
       {
          // Creating an ignored build folder leaves nothing to add or remove.
@@ -27,9 +27,10 @@ sealed partial class IndexedSources
              changes.Roots.All(it => !_sources.CoversFolder(it) && At(it) == null)) return;
 
          _issues = _issues.Where(it => !changes.Covers(it.Path)).Concat(issues).ToList().AsReadOnly();
-         _checkouts = changes.Replacing(_checkouts, checkouts);
-         if (!_original._checkouts.SetEquals(_checkouts))
+         var replaced = _checkouts.Replacing(changes, checkouts);
+         if (!_checkouts.Matches(replaced))
          {
+            _checkouts = replaced;
             _sources = _sources.Replacing(changes, current);
             _files = new FileLookup(_sources.Paths);
             return;
@@ -41,6 +42,8 @@ sealed partial class IndexedSources
          foreach (var path in current.Paths) SetContents(path, current.At(path));
          _sources = _sources.WithFolders(changes, current);
       }
+
+      public void AddCheckout(string root, string repositoryPath) => _checkouts = _checkouts.With(root, repositoryPath);
 
       public void SetFile(string path, CSharpDeclarations? declarations, IndexingIssue? issue = null)
       {
@@ -67,14 +70,14 @@ sealed partial class IndexedSources
 
       public IndexedSources Complete()
       {
-         if (_sources == _original.Sources && ReferenceEquals(_issues, _original.Issues)) return _original;
+         if (_sources == _original.Sources && _checkouts == _original.Checkouts && ReferenceEquals(_issues, _original.Issues)) return _original;
          return new IndexedSources(_sources, _files, UpdatedSymbols(), _checkouts, _issues);
       }
 
       SymbolLookup UpdatedSymbols()
       {
          // Moving a checkout boundary can change even an unedited namespace's representative.
-         if (!_original._checkouts.SetEquals(_checkouts)) return new SymbolLookup(_sources.Symbols, _checkouts);
+         if (_checkouts != _original.Checkouts) return new SymbolLookup(_sources.Symbols, _checkouts);
          if (_changedPaths == null) return _original._symbols;
          return _original._symbols.AfterEdits(_changedPaths, _original.Sources, _sources, _checkouts);
       }

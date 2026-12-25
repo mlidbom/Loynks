@@ -6,6 +6,9 @@ namespace Loynks.Indexing;
 static partial class TextReferences
 {
    const string WebAddress = @"(?i:https?://)[^\s<>""'`]+";
+   //bug: A path with other characters that Windows allows in filenames doesn't link as a whole, such as the braces in
+   //     ICodexFixture{TCodex}.cs. Neither does one with punctuation in a row, such as "a - b.md" and "a--b.md".
+   //     Reading braces here would also join words that code separates with them, such as Foo{Bar}.
    const string PathOrReference = @"(?:(?:(?i:file:///)?[a-zA-Z]:|" + PathVariables.Pattern +
                                   @"|~)?[\\/]|(?:\.\.?[\\/])+)?(?:\.?\w+)(?:[\\/]\.?\w+|[.-]\w+)*";
 

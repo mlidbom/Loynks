@@ -54,6 +54,33 @@ public interface ILinkContext
    IReadOnlyList<Destination> Resolve(string reference);
 
    /// <summary>
+   /// Finds files as the user types part of a name, for example to insert a link to one. Nothing typed finds every file.
+   /// </summary>
+   /// <remarks>
+   /// The text matches the starts of the words in a filename: both <c>PowP</c> and <c>powpi</c> find <c>PowPicker.cs</c>.
+   /// Folders before it narrow the search, as in <c>Ment/PowP</c>, and levels between them can be left out. Case is ignored.<br/>
+   /// The whole name comes first, then names that start with the text, then the rest. Within each, files in the search scope
+   /// come before those found only in other checkouts, and short names before long.<br/>
+   /// The search runs on a background worker. It finds nothing in a context from <see cref="SourceIndex.ForAbsolutePaths"/>,
+   /// where only absolute paths link.
+   /// </remarks>
+   /// <param name="typed">What the user has typed so far.</param>
+   /// <param name="maxHits">How many of the best hits to return.</param>
+   /// <param name="cancellationToken">Cancels this search, for example when the user types on.</param>
+   ValueTask<SearchResult> SearchFilesAsync(string typed, int maxHits, CancellationToken cancellationToken = default);
+
+   /// <summary>
+   /// Finds C# types, members and namespaces as the user types part of a name, as <see cref="SearchFilesAsync"/> finds files.
+   /// </summary>
+   /// <remarks>
+   /// Namespaces and types before the name narrow the search, as in <c>Ment.PowP</c>. Among equally good matches in the same
+   /// scope, types come first, then members, then namespaces.<br/>
+   /// Constructors and finalizers repeat the names of their types, so they are only found once the text contains <c>(</c>.
+   /// </remarks>
+   /// <inheritdoc cref="SearchFilesAsync" path="/param"/>
+   ValueTask<SearchResult> SearchSymbolsAsync(string typed, int maxHits, CancellationToken cancellationToken = default);
+
+   /// <summary>
    /// Signals that an update after changes in any indexed folder may affect the links in previously scanned text.
    /// A view can schedule another call to <see cref="FindLinksAsync"/> for its visible text.
    /// Notifications can arrive on a background thread.

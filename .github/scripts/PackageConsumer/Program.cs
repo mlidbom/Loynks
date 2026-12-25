@@ -59,6 +59,10 @@ async Task VerifyCheckout(string root)
        target.Declaration != "Shop.Purchasing.Order.Save()")
       throw new InvalidOperationException($"Unexpected destination for {reference.Text}: {target}");
 
+   var hit = (await context.SearchFilesAsync("purch", 10)).Hits.Single();
+   if (hit.Reference != "Purchases.cs" || hit.Places is not [{ IsLocal: true } local, { IsLocal: false }] || local.Root != root)
+      throw new InvalidOperationException($"The file in both worktrees must be one hit with the local place first: {hit}");
+
    if (context.Resolve("Ignored.cs").Count != 0 || context.Resolve("Ignored").Count != 0)
       throw new InvalidOperationException("The consumer found a Git-ignored file or declaration.");
 

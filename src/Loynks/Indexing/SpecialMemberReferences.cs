@@ -25,6 +25,27 @@ static partial class SpecialMemberReferences
    public static string StaticConstructor(string type) => type + ".static()";
    public static string Finalizer(string type) => type + ".~()";
 
+   /// <summary>How to write the reference that <see cref="LookupKey"/> turns into <paramref name="lookupKey"/>.</summary>
+   public static string Spelling(string lookupKey) =>
+      SplitPrefixed(lookupKey) is var (prefix, type) ? $"{prefix}{type}()" : lookupKey;
+
+   /// <summary>The fname of a symbol as its levels are searched. A static constructor and a finalizer are named after their type.</summary>
+   public static string SearchedFname(string lookupKey) =>
+      SplitPrefixed(lookupKey) is var (prefix, type) ? type.Insert(type.Length - SymbolLookup.Sname(type).Length, prefix) + "()" : lookupKey;
+
+   /// <summary>Whether it is a constructor or a finalizer, whose sname only repeats that of its type.</summary>
+   public static bool IsNamedAfterItsType(string sname) => sname.EndsWith("()", StringComparison.Ordinal);
+
+   /// <summary>Splits the key of a static constructor or finalizer into its type and what C# writes before that.</summary>
+   static (string Prefix, string Type)? SplitPrefixed(string lookupKey)
+   {
+      if (TypeBefore(StaticConstructor("")) is { } constructed) return ("static ", constructed);
+      if (TypeBefore(Finalizer("")) is { } finalized) return ("~", finalized);
+      return null;
+
+      string? TypeBefore(string suffix) => lookupKey.EndsWith(suffix, StringComparison.Ordinal) ? lookupKey[..^suffix.Length] : null;
+   }
+
    public static string LookupKey(string text)
    {
       if (text.EndsWith(')', StringComparison.Ordinal))

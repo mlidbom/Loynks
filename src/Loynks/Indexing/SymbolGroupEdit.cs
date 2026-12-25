@@ -12,7 +12,7 @@ sealed class SymbolGroupEdit(SymbolBlock[] original)
       (_edits[index] ??= new BlockEdit()).Replace(path, before, after);
    }
 
-   public SymbolBlock[] Apply(HashSet<string> checkouts)
+   public SymbolBlock[] Apply(Checkouts checkouts)
    {
       var blocks = new SymbolBlock[_edits.Length];
       var size = 0;

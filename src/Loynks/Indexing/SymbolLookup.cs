@@ -26,9 +26,11 @@ sealed class SymbolLookup
 
          if (Namespaces.Length > 0) yield return Namespaces;
       }
+
+      public IEnumerable<DeclaredSymbol> SearchableSymbols() => SearchableBlocks().SelectMany(it => it);
    }
 
-   public SymbolLookup(IEnumerable<DeclaredSymbol> symbols, HashSet<string> checkouts) =>
+   public SymbolLookup(IEnumerable<DeclaredSymbol> symbols, Checkouts checkouts) =>
       _groups = symbols.GroupBy(it => it.Declaration.Sname)
                        .ToImmutableDictionary(it => it.Key, it => Group.Create(SymbolBlock.Partition(it.ToArray(), checkouts)));
 
@@ -43,6 +45,14 @@ sealed class SymbolLookup
          if (symbol.Matches(reference) && scope.Contains(symbol.FilePath))
             yield return symbol;
    }
+
+   /// <summary>The symbols with each sname that <paramref name="includesSname"/> accepts, one sequence per sname.</summary>
+   public IEnumerable<IEnumerable<DeclaredSymbol>> GroupsWhere(Func<string, bool> includesSname) =>
+      _groups.Where(it => includesSname(it.Key)).Select(it => it.Value.SearchableSymbols());
+
+   public bool DeclaresType(string fname) =>
+      _groups.TryGetValue(Sname(fname), out var group) &&
+      group.SearchableSymbols().Any(it => it.Declaration.Kind is LinkKind.Symbol.Type && it.Declaration.Fname == fname);
 
    /// <summary>Look in one sname group without allocating every suffix of a long dotted token.</summary>
    public int QualifiedSuffixLength(ReadOnlySpan<char> reference, SearchScope scope)
@@ -63,7 +73,7 @@ sealed class SymbolLookup
    }
 
    public SymbolLookup AfterEdits(IEnumerable<string> paths, SourceFiles before, SourceFiles after,
-                                  HashSet<string> checkouts)
+                                  Checkouts checkouts)
    {
       var edits = new Dictionary<string, SymbolGroupEdit>(StringComparer.Ordinal);
       foreach (var path in paths)
@@ -97,5 +107,7 @@ sealed class SymbolLookup
       return new SymbolLookup(groups.ToImmutable());
    }
 
+   //bug: The last dot in a conversion to a qualified type, such as "explicit operator Other.Thing", is within that type.
+   //     Its sname is then "Thing", so a search for "explicit" doesn't find it.
    internal static string Sname(string reference) => reference[(reference.LastIndexOf('.', StringComparison.Ordinal) + 1)..];
 }

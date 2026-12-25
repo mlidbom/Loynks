@@ -5,12 +5,12 @@ sealed partial class IndexedSources(
    SourceFiles sources,
    FileLookup files,
    SymbolLookup symbols,
-   HashSet<string> checkouts,
+   Checkouts checkouts,
    IReadOnlyList<IndexingIssue> issues)
 {
-   public static IndexedSources Empty { get; } = new(SourceFiles.Empty, new HashSet<string>(StringComparer.OrdinalIgnoreCase), []);
+   public static IndexedSources Empty { get; } = new(SourceFiles.Empty, Checkouts.None, []);
 
-   IndexedSources(SourceFiles sources, HashSet<string> checkouts, IReadOnlyList<IndexingIssue> issues)
+   IndexedSources(SourceFiles sources, Checkouts checkouts, IReadOnlyList<IndexingIssue> issues)
       : this(sources, new FileLookup(sources.Paths), new SymbolLookup(sources.Symbols, checkouts), checkouts, issues) {}
 
    readonly FileLookup _files = files;
@@ -18,20 +18,20 @@ sealed partial class IndexedSources(
    public int QualifiedSuffixLength(ReadOnlySpan<char> reference, SearchScope? scope) =>
       scope is { } search ? _symbols.QualifiedSuffixLength(reference, search) : 0;
    readonly SymbolLookup _symbols = symbols;
-   readonly HashSet<string> _checkouts = checkouts;
 
    public SourceFiles Sources { get; } = sources;
+   public Checkouts Checkouts { get; } = checkouts;
    public IReadOnlyList<IndexingIssue> Issues { get; } = issues;
 
-   public IndexedSources UpdatedWith(SourceFiles newFiles, HashSet<string> newCheckouts, IReadOnlyList<IndexingIssue> newIssues) =>
-      _checkouts.SetEquals(newCheckouts) && Issues.SequenceEqual(newIssues) && Sources.HasSameContentsAs(newFiles)
+   public IndexedSources UpdatedWith(SourceFiles newFiles, Checkouts newCheckouts, IReadOnlyList<IndexingIssue> newIssues) =>
+      Checkouts.Matches(newCheckouts) && Issues.SequenceEqual(newIssues) && Sources.HasSameContentsAs(newFiles)
          ? this
          : new IndexedSources(newFiles, newCheckouts, newIssues);
 
    /// <summary>Position changes alone need no redraw. Paths also affect absolute-only views.</summary>
    public (bool Paths, bool Declarations) ChangesSince(IndexedSources previous, IEnumerable<string>? editedPaths)
    {
-      if (editedPaths == null && (!_checkouts.SetEquals(previous._checkouts) || !Sources.HasSamePathsAs(previous.Sources)))
+      if (editedPaths == null && (!Checkouts.Matches(previous.Checkouts) || !Sources.HasSamePathsAs(previous.Sources)))
          return (true, true);
 
       var declarations = false;
@@ -44,16 +44,6 @@ sealed partial class IndexedSources(
          if (!after.MatchesSameReferencesAs(before)) declarations = true;
       }
       return (false, declarations);
-   }
-
-   public string? CheckoutOf(ReadOnlySpan<char> directory) => CheckoutOf(_checkouts, directory);
-
-   internal static string? CheckoutOf(HashSet<string> checkouts, ReadOnlySpan<char> directory)
-   {
-      var roots = checkouts.GetAlternateLookup<ReadOnlySpan<char>>();
-      for (var candidate = directory; !candidate.IsEmpty; candidate = Path.GetDirectoryName(candidate))
-         if (roots.TryGetValue(candidate, out var root)) return root;
-      return null;
    }
 
    public IEnumerable<Destination> FilesMatching(string reference, SearchScope? scope, ExternalFiles? externalFiles)
@@ -73,6 +63,13 @@ sealed partial class IndexedSources(
 
    public IEnumerable<DeclaredSymbol> SymbolsMatching(string reference, SearchScope? scope) =>
       scope is { } search ? _symbols.Matches(reference, search) : [];
+
+   public IEnumerable<Destination> FilesWhere(Func<string, bool> includesFilename) => _files.Where(includesFilename);
+
+   /// <inheritdoc cref="SymbolLookup.GroupsWhere"/>
+   public IEnumerable<IEnumerable<DeclaredSymbol>> SymbolsWhere(Func<string, bool> includesSname) => _symbols.GroupsWhere(includesSname);
+
+   public bool DeclaresType(string fname) => _symbols.DeclaresType(fname);
 
    public static bool ContainsPath(string root, string path) =>
       path.StartsWith(root, StringComparison.OrdinalIgnoreCase) &&

@@ -8,7 +8,7 @@ sealed class FolderScan(IndexedSources previous, Dictionary<string, CSharpDeclar
 {
    readonly IndexedSources _previous = previous;
    readonly HashSet<string> _visited = new(StringComparer.OrdinalIgnoreCase);
-   readonly HashSet<string> _checkouts = new(StringComparer.OrdinalIgnoreCase);
+   readonly Dictionary<string, string> _checkouts = new(StringComparer.OrdinalIgnoreCase);
    readonly List<IndexingIssue> _issues = [];
    readonly SourceFiles.Builder _files = new(previous.Sources, restored);
 
@@ -17,7 +17,7 @@ sealed class FolderScan(IndexedSources previous, Dictionary<string, CSharpDeclar
       foreach (var folder in config.Folders)
          ReadRoot(new DirectoryInfo(folder.FullPath), cancellationToken);
 
-      return _previous.UpdatedWith(_files.Build(_visited), _checkouts, _issues.AsReadOnly());
+      return _previous.UpdatedWith(_files.Build(_visited), new Checkouts(_checkouts), _issues.AsReadOnly());
    }
 
    public void ReadChanges(ChangedFolders changes, SourceIndexConfig config, IndexedSources.Update update,
@@ -45,7 +45,7 @@ sealed class FolderScan(IndexedSources previous, Dictionary<string, CSharpDeclar
       foreach (var root in config.Folders)
          if (changes.Covers(root.FullPath)) ReadRoot(new DirectoryInfo(root.FullPath), cancellationToken);
 
-      update.ReplaceFolders(changes, _files.Build(_visited), _checkouts, _issues);
+      update.ReplaceFolders(changes, _files.Build(_visited), new Checkouts(_checkouts), _issues);
    }
 
    void ReadRoot(DirectoryInfo directory, CancellationToken cancellationToken)
@@ -55,7 +55,7 @@ sealed class FolderScan(IndexedSources previous, Dictionary<string, CSharpDeclar
          using var checkout = Checkout.Containing(directory.FullName);
          // Git rules can come from an ancestor above the watched root. That ancestor
          // must not widen a view's scope to include an independently watched sibling.
-         if (checkout != null) _checkouts.Add(directory.FullName);
+         if (checkout != null) _checkouts[directory.FullName] = checkout.RepositoryPathOf(directory);
          ReadDirectory(directory, checkout, cancellationToken);
       }
       catch (LibGit2SharpException error)

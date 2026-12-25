@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+### Added
+
+- Find files and symbols as the user types part of a name, with `ILinkContext.SearchFilesAsync` and
+  `ILinkContext.SearchSymbolsAsync`. `PowP` and `Mentions.PowP` find `PowPicker`. Each `SearchHit` has the reference to
+  insert in a text, the fname of a symbol, and every checkout that has it, local ones first.
+- Supply the worktrees of a repository to a client specification with `InMemorySourceIndex.AddRepository`.
+
+### Changed
+
+- Loynks needs `LibGit2Sharp` 0.32.1-compze.6 or later from the shared feed. An application that references an older
+  version of the fork itself must update it.
+- Existing calls compile and behave as before. Only an application's own implementation of `ILinkContext` needs the two
+  new methods. The declaration cache format is the same.
+
 ## [0.5.2-alpha] - 2026-12-24
 
 ### Changed

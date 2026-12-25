@@ -16,7 +16,7 @@ readonly record struct SymbolBlock(DeclaredSymbol[] All, DeclaredSymbol[] Direct
    public static bool NeedsResizing(int size, int blocks) =>
       size > blocks * (TargetSize * 2) || blocks > 1 && size < blocks * (TargetSize / 2);
 
-   public static SymbolBlock[] Partition(DeclaredSymbol[] symbols, HashSet<string> checkouts)
+   public static SymbolBlock[] Partition(DeclaredSymbol[] symbols, Checkouts checkouts)
    {
       if (symbols.Length <= TargetSize * 2) return [Create(symbols, checkouts)];
       var count = (symbols.Length + TargetSize - 1) / TargetSize;
@@ -26,7 +26,7 @@ readonly record struct SymbolBlock(DeclaredSymbol[] All, DeclaredSymbol[] Direct
       return blocks;
    }
 
-   public static SymbolBlock Create(DeclaredSymbol[] symbols, HashSet<string> checkouts)
+   public static SymbolBlock Create(DeclaredSymbol[] symbols, Checkouts checkouts)
    {
       NamespaceLocations? namespaces = null;
       List<DeclaredSymbol>? direct = null;
@@ -36,7 +36,7 @@ readonly record struct SymbolBlock(DeclaredSymbol[] All, DeclaredSymbol[] Direct
          // Outside Git the search root depends on the caller's directory. Keep those
          // declarations until a query tells us which folders it covers.
          if (symbol.Declaration.Kind is LinkKind.Namespace &&
-             IndexedSources.CheckoutOf(checkouts, Path.GetDirectoryName(symbol.FilePath.AsSpan())) is { } root)
+             checkouts.RootOf(Path.GetDirectoryName(symbol.FilePath.AsSpan())) is { } root)
          {
             if (namespaces == null)
             {

@@ -35,6 +35,20 @@ public sealed class InMemorySourceIndex : SourceIndex, ILinkSource
    /// <summary>Adds a file by absolute path. Existing declarations in it are preserved.</summary>
    public void AddFile(string filePath) => Edit(filePath, before => before ?? CSharpDeclarations.Empty);
 
+   /// <summary>
+   /// Adds a repository with a worktree in each of the folders. A file with the same path in several of them is then one
+   /// <see cref="SearchHit"/>.
+   /// </summary>
+   public void AddRepository(params IReadOnlyList<string> worktrees)
+   {
+      var roots = worktrees.Select(it => new WatchFolderConfig(it).FullPath).ToArray();
+      Change(update =>
+      {
+         foreach (var root in roots) update.AddCheckout(root, repositoryPath: roots[0]);
+         return null;
+      });
+   }
+
    /// <summary>Removes the file and all its declarations, including from previously drawn links.</summary>
    public void RemoveFile(string filePath) => Edit(filePath, _ => null);
 
@@ -85,15 +99,25 @@ public sealed class InMemorySourceIndex : SourceIndex, ILinkSource
    {
       if (!Path.IsPathFullyQualified(filePath)) throw new ArgumentException("Expected an absolute file path.", nameof(filePath));
       var fullPath = Path.GetFullPath(filePath);
+      Change(update =>
+      {
+         var path = update.SpellingsOf(fullPath).FirstOrDefault() ?? fullPath;
+         update.SetFile(path, change(update.At(path)));
+         return [path];
+      });
+   }
+
+   /// <param name="change">Returns the edited files, or null when it changed more than their contents.</param>
+   void Change(Func<IndexedSources.Update, IReadOnlyList<string>?> change)
+   {
       var notify = _state.Locked(state =>
       {
          var previous = state.Current;
          var update = new IndexedSources.Update(previous);
-         var path = update.SpellingsOf(fullPath).FirstOrDefault() ?? fullPath;
-         update.SetFile(path, change(update.At(path)));
+         var editedFiles = change(update);
          var next = update.Complete();
          state.Snapshot = next;
-         return _subscriptions.ForChanges(previous, next, [path]);
+         return _subscriptions.ForChanges(previous, next, editedFiles);
       });
       notify?.Invoke();
    }

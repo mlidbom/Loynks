@@ -51,6 +51,10 @@ sealed class Checkout : IDisposable
       return !_repository.Ignore.IsPathIgnored(relative) || _repository.Index[relative] != null;
    }
 
+   /// <summary>Where <paramref name="directory"/> belongs in the repository, the same in all of its worktrees.</summary>
+   public string RepositoryPathOf(DirectoryInfo directory) =>
+      Path.TrimEndingDirectorySeparator(Path.GetFullPath(RelativePath(directory), _repository.Info.CommonDirectory));
+
    public bool Includes(FileSystemInfo entry)
    {
       var relative = RelativePath(entry);
