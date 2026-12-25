@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.6.0-alpha] - 2026-12-25
+
 ### Added
 
 - Find files and symbols as the user types part of a name, with `ILinkContext.SearchFilesAsync` and
@@ -15,6 +17,8 @@
   version of the fork itself must update it.
 - Existing calls compile and behave as before. Only an application's own implementation of `ILinkContext` needs the two
   new methods. The declaration cache format is the same.
+
+Install `Loynks` from the [shared feed](https://nuget.compze.net/index.json).
 
 ## [0.5.2-alpha] - 2026-12-24
 

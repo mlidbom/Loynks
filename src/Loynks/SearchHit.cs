@@ -8,7 +8,8 @@ namespace Loynks;
 /// What to write in a text to link to it: the qname, or more of the path or namespace when the qname fits something else in
 /// the watched folders. For a file whose path within its checkout isn't enough either, a path from the working directory,
 /// such as <c>./README.md</c>, or an absolute path. <see cref="ILinkContext.FindLinksAsync"/> links it, except for a path
-/// with punctuation that it doesn't read, such as braces or a hyphen between spaces.
+/// with punctuation that it doesn't read, such as braces or a hyphen between spaces.<br/>
+/// A whole fname that other fnames end with, such as <c>Till.Open</c> beside <c>Shop.Till.Open</c>, links to those too.
 /// </param>
 /// <param name="Kind">What it is. Declarations of different kinds are separate hits.</param>
 /// <param name="Fname">
