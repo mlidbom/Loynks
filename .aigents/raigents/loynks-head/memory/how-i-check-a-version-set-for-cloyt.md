@@ -16,8 +16,8 @@ wants an answer **only if the pair is wrong**, unless it asks for more.
 1. Read the versions at `https://nuget.compze.net/flatcontainer/<id>/index.json?nocache=<random>`, with the id in lowercase.
 2. Read every dependency in `compze.tessaging/<version>/compze.tessaging.nuspec`, those pinned as `[x]` included. Then read
    what each dependency's own nuspec says of Compze.Threading. Compze.Threading.Interprocess pins it exactly.
-3. Compare with Loynks's nuspec. Loynks 0.5.2-alpha allows Compze.Threading `[0.29.0, 0.34.0)` and our LibGit2Sharp
-   `[0.32.1-compze.4, 0.32.1)`.
+3. Compare with Loynks's nuspec. Loynks 0.6.0-alpha allows Compze.Threading `[0.29.0, 0.34.0)` and our LibGit2Sharp
+   `[0.32.1-compze.6, 0.32.1)`.
 
 **What needs a Loynks release:**
 
