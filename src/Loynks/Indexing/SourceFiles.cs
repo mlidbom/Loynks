@@ -30,6 +30,10 @@ sealed class SourceFiles(ImmutableDictionary<string, CSharpDeclarations> byPath,
 
    public IEnumerable<string> Paths => _byPath.Keys;
 
+   /// <summary>What the files declare, once for all the files with the same content.</summary>
+   public IReadOnlyList<CSharpDeclarations> DistinctContents =>
+      field ??= _byPath.Values.Where(it => it.Declarations.Count > 0).Distinct().ToArray();
+
    public bool HasSamePathsAs(SourceFiles previous) =>
       _byPath.Count == previous._byPath.Count && Paths.All(previous._byPath.ContainsKey);
 

@@ -15,25 +15,33 @@ sealed class SymbolSearch(SearchedSources sources, Func<LinkKind, bool> includes
    {
       var text = SearchText.ForSymbols(typed);
       var includesConstructors = typed.Contains('(', StringComparison.Ordinal) || !KindsWithConstructors.Any(_includesKind);
-      var matches = new RecentMatches(Match);
-      foreach (var blocks in Sources.Snapshot.SymbolsWhere(it => includesConstructors || !SpecialMemberReferences.IsNamedAfterItsType(it)))
+      foreach (var sname in FindSnames())
       {
          cancellationToken.ThrowIfCancellationRequested();
-         foreach (var symbol in Matching(blocks).GroupBy(it => (it.Declaration.Fname, it.Declaration.Kind)))
-            yield return new SymbolMatch(Sources, matches.QualityOf(symbol.First().Declaration)!.Value, symbol.Key.Kind, symbol.Key.Fname,
-                                         symbol.ToArray());
+         foreach (var symbol in Sources.Snapshot.SymbolsWithSname(sname).GroupBy(it => (it.Declaration.Fname, it.Declaration.Kind)))
+            if (Match(symbol.Key.Fname, symbol.Key.Kind) is { } quality)
+               yield return new SymbolMatch(Sources, quality, symbol.Key.Kind, symbol.Key.Fname, symbol.ToArray());
       }
 
-      IReadOnlyList<DeclaredSymbol> Matching(IEnumerable<DeclaredSymbol[]> blocks)
+      // The declarations of one file are close together in memory. Reading them in that order rules out the many that don't
+      // match much faster than reading all the symbols with each sname.
+      HashSet<string> FindSnames()
       {
-         List<DeclaredSymbol>? matching = null;
-         foreach (var block in blocks)
-         foreach (var symbol in block)
-            if (matches.QualityOf(symbol.Declaration) != null) (matching ??= []).Add(symbol);
-         return matching ?? [];
+         var snames = new HashSet<string>(StringComparer.Ordinal);
+         foreach (var file in Sources.Snapshot.Sources.DistinctContents)
+         {
+            cancellationToken.ThrowIfCancellationRequested();
+            foreach (var symbol in file.Declarations)
+               if (Match(symbol.Fname, symbol.Kind) != null) snames.Add(symbol.Sname);
+         }
+         return snames;
       }
 
-      MatchQuality? Match(CSharpDeclarations.Declaration symbol) =>
-         _includesKind(symbol.Kind) ? text.Match(SpecialMemberReferences.SearchedFname(symbol.Fname)) : null;
+      MatchQuality? Match(string fname, LinkKind kind)
+      {
+         if (!_includesKind(kind)) return null;
+         if (!SpecialMemberReferences.IsNamedAfterItsType(fname)) return text.Match(fname);
+         return includesConstructors ? text.Match(SpecialMemberReferences.SearchedFname(fname)) : null;
+      }
    }
 }

@@ -67,8 +67,7 @@ sealed partial class IndexedSources(
    /// <summary>All files, one sequence per filename without regard to case.</summary>
    public IEnumerable<IReadOnlyList<Destination>> FilesByFilename => _files.ByFilename;
 
-   /// <inheritdoc cref="SymbolLookup.GroupsWhere"/>
-   public IEnumerable<IEnumerable<DeclaredSymbol[]>> SymbolsWhere(Func<string, bool> includesSname) => _symbols.GroupsWhere(includesSname);
+   public IEnumerable<DeclaredSymbol> SymbolsWithSname(string sname) => _symbols.WithSname(sname);
 
    public bool DeclaresType(string fname) => _symbols.DeclaresType(fname);
 

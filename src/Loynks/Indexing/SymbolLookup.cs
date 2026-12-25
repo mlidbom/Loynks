@@ -46,12 +46,7 @@ sealed class SymbolLookup
             yield return symbol;
    }
 
-   /// <summary>The symbols with each sname that <paramref name="includesSname"/> accepts, one sequence of blocks per sname.</summary>
-   public IEnumerable<IEnumerable<DeclaredSymbol[]>> GroupsWhere(Func<string, bool> includesSname)
-   {
-      foreach (var (sname, group) in _groups)
-         if (includesSname(sname)) yield return group.SearchableBlocks();
-   }
+   public IEnumerable<DeclaredSymbol> WithSname(string sname) => _groups[sname].SearchableSymbols();
 
    public bool DeclaresType(string fname) =>
       _groups.TryGetValue(Sname(fname), out var group) &&

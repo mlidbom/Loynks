@@ -7,8 +7,8 @@ namespace Loynks.Indexing.Searching;
 /// the search.
 /// </summary>
 /// <remarks>
-/// Remembers how each qualifier matches, since most names share theirs with many others, and how the latest name does.
-/// Use it for one search.
+/// Remembers how each qualifier matches, since most names share theirs with many others, and how the latest name does. The
+/// latest qualifier is kept beside the others, since the members of a type follow each other. Use it for one search.
 /// </remarks>
 sealed class SearchText
 {
@@ -19,6 +19,7 @@ sealed class SearchText
    readonly int _lettersInName;
    readonly TypedLetters _letters;
    readonly Dictionary<string, QualifierMatch> _knownQualifiers = new(StringComparer.Ordinal);
+   (string Qualifier, QualifierMatch Match) _latestQualifier;
    (string Name, LastNameMatch Match) _latestName;
 
    /// <param name="Quality">How well it matches the typed qualifier, or null when it doesn't.</param>
@@ -38,6 +39,7 @@ sealed class SearchText
       _name = levels[^1];
       _lettersInName = _name.Count(char.IsLetterOrDigit);
       _letters = new TypedLetters(_text, separator);
+      _latestQualifier = ("", MatchNewQualifier(""));
       _latestName = ("", MatchNewName(""));
    }
 
@@ -65,8 +67,11 @@ sealed class SearchText
    /// <param name="qualifier">With the separator after it.</param>
    QualifierMatch MatchQualifier(ReadOnlySpan<char> qualifier)
    {
+      if (qualifier.SequenceEqual(_latestQualifier.Qualifier)) return _latestQualifier.Match;
       var known = _knownQualifiers.GetAlternateLookup<ReadOnlySpan<char>>();
-      if (!known.TryGetValue(qualifier, out var match)) known[qualifier] = match = MatchNewQualifier(qualifier);
+      if (!known.TryGetValue(qualifier, out var spelling, out var match))
+         _knownQualifiers.Add(spelling = qualifier.ToString(), match = MatchNewQualifier(qualifier));
+      _latestQualifier = (spelling, match);
       return match;
    }
 
