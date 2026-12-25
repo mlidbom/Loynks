@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.8.0-alpha] - 2026-12-25
+
 ### Changed
 
 - `ILinkContext.SearchFilesAsync` and `ILinkContext.SearchSymbolsAsync` match anywhere in the absolute path or the fname,
@@ -11,7 +13,12 @@
   as it was typed comes before one that matches only by the starts of words.
 - A search finds many more hits than before, since `Pow` also finds everything in `Cloyt.Pows`. The best are still first in
   `SearchResult.Hits`, and `SearchResult.TotalCount` counts all of them.
+- Searching for symbols takes two to three times as long, since every fname is compared. In six worktrees of a repository with
+  69,000 symbols, most searches take 40 to 100 ms. One letter finds nearly everything and takes about 300 ms. The search
+  for the next letter can cancel it at once.
 - The public API and the declaration cache format are unchanged.
+
+Install `Loynks` from the [shared feed](https://nuget.compze.net/index.json).
 
 ## [0.7.0-alpha] - 2026-12-25
 
