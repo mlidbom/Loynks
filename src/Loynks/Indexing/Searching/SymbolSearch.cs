@@ -1,6 +1,6 @@
 namespace Loynks.Indexing.Searching;
 
-/// <summary>Finds symbols and namespaces of the included kinds by the names in their fnames.</summary>
+/// <summary>Finds symbols and namespaces of the included kinds by their fnames.</summary>
 sealed class SymbolSearch(SearchedSources sources, Func<LinkKind, bool> includesKind) : NameSearch(sources)
 {
    static readonly LinkKind[] KindsWithConstructors =
@@ -15,14 +15,25 @@ sealed class SymbolSearch(SearchedSources sources, Func<LinkKind, bool> includes
    {
       var text = SearchText.ForSymbols(typed);
       var includesConstructors = typed.Contains('(', StringComparison.Ordinal) || !KindsWithConstructors.Any(_includesKind);
-      foreach (var symbols in Sources.Snapshot.SymbolsWhere(CanMatch))
+      var matches = new RecentMatches(Match);
+      foreach (var blocks in Sources.Snapshot.SymbolsWhere(it => includesConstructors || !SpecialMemberReferences.IsNamedAfterItsType(it)))
       {
          cancellationToken.ThrowIfCancellationRequested();
-         foreach (var symbol in symbols.GroupBy(it => (it.Declaration.Fname, it.Declaration.Kind)))
-            if (_includesKind(symbol.Key.Kind) && text.Match(SpecialMemberReferences.SearchedFname(symbol.Key.Fname)) is { } quality)
-               yield return new SymbolMatch(Sources, quality, symbol.Key.Kind, symbol.Key.Fname, symbol.ToArray());
+         foreach (var symbol in Matching(blocks).GroupBy(it => (it.Declaration.Fname, it.Declaration.Kind)))
+            yield return new SymbolMatch(Sources, matches.QualityOf(symbol.First().Declaration)!.Value, symbol.Key.Kind, symbol.Key.Fname,
+                                         symbol.ToArray());
       }
 
-      bool CanMatch(string sname) => SpecialMemberReferences.IsNamedAfterItsType(sname) ? includesConstructors : text.MatchesName(sname);
+      IReadOnlyList<DeclaredSymbol> Matching(IEnumerable<DeclaredSymbol[]> blocks)
+      {
+         List<DeclaredSymbol>? matching = null;
+         foreach (var block in blocks)
+         foreach (var symbol in block)
+            if (matches.QualityOf(symbol.Declaration) != null) (matching ??= []).Add(symbol);
+         return matching ?? [];
+      }
+
+      MatchQuality? Match(CSharpDeclarations.Declaration symbol) =>
+         _includesKind(symbol.Kind) ? text.Match(SpecialMemberReferences.SearchedFname(symbol.Fname)) : null;
    }
 }

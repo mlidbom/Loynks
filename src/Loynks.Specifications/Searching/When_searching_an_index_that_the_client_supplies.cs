@@ -9,6 +9,7 @@ public class When_searching_an_index_that_the_client_supplies : IDisposable
    const string Root = @"C:\Shop";
    const string OtherWorktree = @"D:\Worktrees\Shop";
    const string Till = @"C:\Shop\Sales\Till.cs";
+   const string PowPicker = @"C:\Cloyt\Chat\Mentions\PowPicker.cs";
    readonly InMemorySourceIndex _index = new();
    ILinkContext Context => _index.ForDirectory(Root);
 
@@ -18,7 +19,51 @@ public class When_searching_an_index_that_the_client_supplies : IDisposable
       _index.AddMethod("Shop.Till.SaveAll", Till, line: 7);
       _index.AddType("Save.Drawer", Till, line: 9);
       (await Context.SearchSymbolsAsync("sav", 10)).Hits.Select(it => it.Fname).Must().SequenceEqual(
-         ["Shop.SavedReceipts", "Shop.Till.SaveAll", "Save"]);
+         ["Shop.SavedReceipts", "Shop.Till.SaveAll", "Save", "Save.Drawer"]);
+   }
+
+   [XF] public async Task a_text_matches_the_starts_of_the_levels_of_an_fname()
+   {
+      _index.AddMethod("a.b.c", Till, line: 3);
+      _index.AddMethod("ao.bo.co", Till, line: 4);
+      _index.AddMethod("ao.bc.co", Till, line: 5);
+      _index.AddMethod("ao.ob.co", Till, line: 6);
+      (await Context.SearchSymbolsAsync("abc", 10)).Hits.Select(it => it.Fname).Must().SequenceEqual(["a.b.c", "ao.bo.co", "ao.bc.co"]);
+   }
+
+   [XF] public async Task the_name_matches_before_the_qualifier_and_what_was_typed_before_the_starts_of_words()
+   {
+      foreach (var fname in new[] { "Cloyt.Pows.Row", "Cloyt.Po.Width", "Cloyt.PageOfWork", "Cloyt.ArchivedPow", "Cloyt.PowPicker", "Cloyt.Rows.Pow" })
+         _index.AddMethod(fname, PowPicker, line: 3);
+      (await Context.SearchSymbolsAsync("Pow", 10)).Hits.Select(it => it.Fname).Must().SequenceEqual(
+         ["Cloyt.Rows.Pow", "Cloyt.PowPicker", "Cloyt.ArchivedPow", "Cloyt.PageOfWork", "Cloyt.Po.Width", "Cloyt.Pows.Row"]);
+   }
+
+   [XF] public async Task a_qualified_text_finds_a_type_before_its_members_and_before_looser_matches()
+   {
+      foreach (var fname in new[] { "Chat.Mentions.PowPicker", "Mentions.PageOfWorkPlans", "Mentions.PowPicker.Row", "PowMentions.PowPan" })
+         _index.AddSymbol(fname, PowPicker, new LinkKind.Symbol.Type.Class(), new FilePosition(3), declaringNamespace: "");
+      foreach (var typed in new[] { "Mentions.PowP", "mentions.powp" })
+         (await Context.SearchSymbolsAsync(typed, 10)).Hits.Select(it => it.Fname).Must().SequenceEqual(
+            ["Chat.Mentions.PowPicker", "PowMentions.PowPan", "Mentions.PageOfWorkPlans", "Mentions.PowPicker.Row"]);
+   }
+
+   [XF] public async Task a_separator_that_was_typed_matches_only_a_separator()
+   {
+      _index.AddMethod("Shop.SalesOrder", Till, line: 3);
+      _index.AddMethod("Shop.Sales.Order", Till, line: 4);
+      (await Context.SearchSymbolsAsync("Sal.Ord", 10)).Hits.Select(it => it.Fname).Must().SequenceEqual(["Shop.Sales.Order"]);
+      (await Context.SearchSymbolsAsync("salord", 10)).Hits.Select(it => it.Fname).Must().SequenceEqual(["Shop.SalesOrder", "Shop.Sales.Order"]);
+   }
+
+   [XF] public async Task a_text_matches_the_folders_and_the_file_ending_of_an_absolute_path()
+   {
+      _index.AddFile(PowPicker);
+      var context = _index.ForDirectory(@"C:\Cloyt");
+      foreach (var typed in new[] { "powcs", "icker", "mentpow", "clochat", "Mentions/PowP", @"mentions\powp", @"C:\Cloyt\Chat", "c:/cloyt/chat/mentions/powpicker.cs" })
+         (await context.SearchFilesAsync(typed, 10)).TotalCount.Must().Be(1);
+      foreach (var typed in new[] { "pickermentions", "ment/icker/", "powmd" })
+         (await context.SearchFilesAsync(typed, 10)).TotalCount.Must().Be(0);
    }
 
    [XF] public async Task a_deeply_nested_type_is_qualified_by_all_the_types_around_it()
@@ -27,7 +72,7 @@ public class When_searching_an_index_that_the_client_supplies : IDisposable
       _index.AddSymbol("Shop.Till.Drawer", Till, new LinkKind.Symbol.Type.Class(), new FilePosition(4), declaringNamespace: "Shop");
       _index.AddSymbol("Shop.Till.Drawer.Slot", Till, new LinkKind.Symbol.Type.Class(), new FilePosition(5), declaringNamespace: "Shop");
       _index.AddMethod("Shop.Till.Drawer.Slot.Fill", Till, line: 6);
-      (await Context.SearchSymbolsAsync("Slot", 10)).Hits.Single().Reference.Must().Be("Till.Drawer.Slot");
+      (await Context.SearchSymbolsAsync("Slot", 10)).Hits[0].Reference.Must().Be("Till.Drawer.Slot");
       (await Context.SearchSymbolsAsync("Fill", 10)).Hits.Single().Reference.Must().Be("Slot.Fill");
    }
 
@@ -99,7 +144,7 @@ public class When_searching_an_index_that_the_client_supplies : IDisposable
       (await context.SearchSymbolsAsync("Open", 10)).Must().DeepEqual(new SearchResult([], 0));
    }
 
-   [XF] public async Task punctuation_alone_matches_only_names_that_start_with_it()
+   [XF] public async Task punctuation_alone_matches_only_names_that_contain_it()
    {
       _index.AddSymbol("Shop.Till._cash", Till, new LinkKind.Symbol.Member.Field(), new FilePosition(5));
       _index.AddMethod("Shop.Till.Open", Till, line: 7);

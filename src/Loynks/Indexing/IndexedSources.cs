@@ -64,10 +64,11 @@ sealed partial class IndexedSources(
    public IEnumerable<DeclaredSymbol> SymbolsMatching(string reference, SearchScope? scope) =>
       scope is { } search ? _symbols.Matches(reference, search) : [];
 
-   public IEnumerable<Destination> FilesWhere(Func<string, bool> includesFilename) => _files.Where(includesFilename);
+   /// <summary>All files, one sequence per filename without regard to case.</summary>
+   public IEnumerable<IReadOnlyList<Destination>> FilesByFilename => _files.ByFilename;
 
    /// <inheritdoc cref="SymbolLookup.GroupsWhere"/>
-   public IEnumerable<IEnumerable<DeclaredSymbol>> SymbolsWhere(Func<string, bool> includesSname) => _symbols.GroupsWhere(includesSname);
+   public IEnumerable<IEnumerable<DeclaredSymbol[]>> SymbolsWhere(Func<string, bool> includesSname) => _symbols.GroupsWhere(includesSname);
 
    public bool DeclaresType(string fname) => _symbols.DeclaresType(fname);
 

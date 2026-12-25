@@ -46,9 +46,12 @@ sealed class SymbolLookup
             yield return symbol;
    }
 
-   /// <summary>The symbols with each sname that <paramref name="includesSname"/> accepts, one sequence per sname.</summary>
-   public IEnumerable<IEnumerable<DeclaredSymbol>> GroupsWhere(Func<string, bool> includesSname) =>
-      _groups.Where(it => includesSname(it.Key)).Select(it => it.Value.SearchableSymbols());
+   /// <summary>The symbols with each sname that <paramref name="includesSname"/> accepts, one sequence of blocks per sname.</summary>
+   public IEnumerable<IEnumerable<DeclaredSymbol[]>> GroupsWhere(Func<string, bool> includesSname)
+   {
+      foreach (var (sname, group) in _groups)
+         if (includesSname(sname)) yield return group.SearchableBlocks();
+   }
 
    public bool DeclaresType(string fname) =>
       _groups.TryGetValue(Sname(fname), out var group) &&
@@ -108,6 +111,6 @@ sealed class SymbolLookup
    }
 
    //bug: The last dot in a conversion to a qualified type, such as "explicit operator Other.Thing", is within that type.
-   //     Its sname is then "Thing", so a search for "explicit" doesn't find it.
+   //     Its sname is then "Thing", so a search for "explicit" ranks it as if only its qualifier matched.
    internal static string Sname(string reference) => reference[(reference.LastIndexOf('.', StringComparison.Ordinal) + 1)..];
 }

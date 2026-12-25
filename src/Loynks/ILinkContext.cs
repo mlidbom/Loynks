@@ -54,13 +54,23 @@ public interface ILinkContext
    IReadOnlyList<Destination> Resolve(string reference);
 
    /// <summary>
-   /// Finds files as the user types part of a name, for example to insert a link to one. Nothing typed finds every file.
+   /// Finds files as the user types part of a path, for example to insert a link to one. Nothing typed finds every file.
    /// </summary>
    /// <remarks>
-   /// The text matches the starts of the words in a filename: both <c>PowP</c> and <c>powpi</c> find <c>PowPicker.cs</c>.
-   /// Folders before it narrow the search, as in <c>Ment/PowP</c>, and levels between them can be left out. Case is ignored.<br/>
-   /// The whole name comes first, then names that start with the text, then the rest. Within each, files in the search scope
-   /// come before those found only in other checkouts, and short names before long.<br/>
+   /// The text matches anywhere in the absolute path, or at the starts of its folders and of the words in them, in the filename
+   /// and in the file ending: <c>icker</c>, <c>PowP</c>, <c>powcs</c> and <c>mentpow</c> all find <c>Mentions/PowPicker.cs</c>.
+   /// Case is ignored, and <c>/</c> and <c>\</c> mean the same. With one of them, as in <c>Ment/PowP</c>, the last part is the
+   /// filename to find, and the folders before it narrow the search. Levels between them can be left out.<br/>
+   /// The best matches come first:
+   /// <list type="number">
+   /// <item>The text is the whole name.</item>
+   /// <item>The name starts with the text.</item>
+   /// <item>The name contains the text as it was typed.</item>
+   /// <item>The text matches the starts of words in the name, or leaves out levels before it.</item>
+   /// <item>The text only matches the name together with what comes before it, as <c>mentpow</c> does.</item>
+   /// <item>The text matches only what comes before the name, as <c>Mentions</c> does.</item>
+   /// </list>
+   /// Within each, files in the search scope come before those found only in other checkouts, and short names before long.<br/>
    /// The search runs on a background worker. It finds nothing in a context from <see cref="SourceIndex.ForAbsolutePaths"/>,
    /// where only absolute paths link.
    /// </remarks>
@@ -70,11 +80,12 @@ public interface ILinkContext
    ValueTask<SearchResult> SearchFilesAsync(string typed, int maxHits, CancellationToken cancellationToken = default);
 
    /// <summary>
-   /// Finds C# types, members and namespaces as the user types part of a name, as <see cref="SearchFilesAsync"/> finds files.
+   /// Finds C# types, members and namespaces as the user types part of an fname, as <see cref="SearchFilesAsync"/> finds files.
    /// </summary>
    /// <remarks>
-   /// Namespaces and types before the name narrow the search, as in <c>Ment.PowP</c>. Among equally good matches in the same
-   /// scope, types come first, then members, then namespaces.<br/>
+   /// The text matches the namespaces and types before the name as it matches the folders of a file, and those typed with a dot
+   /// narrow the search, as in <c>Ment.PowP</c>. Among equally good matches in the same scope, types come first, then members,
+   /// then namespaces.<br/>
    /// Constructors and finalizers repeat the names of their types, so they are only found once the text contains <c>(</c>,
    /// or when <paramref name="includesKind"/> leaves out every kind of type that declares constructors.
    /// </remarks>

@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Changed
+
+- `ILinkContext.SearchFilesAsync` and `ILinkContext.SearchSymbolsAsync` match anywhere in the absolute path or the fname,
+  not only the starts of words in the name: `icker` finds `PowPicker`, `mentpow` finds `Mentions.PowPicker` without the dot,
+  and `powcs` finds `PowPicker.cs`.
+- Matches in the name come before those that need its namespaces, types or folders. In the name, one that contains the text
+  as it was typed comes before one that matches only by the starts of words.
+- A search finds many more hits than before, since `Pow` also finds everything in `Cloyt.Pows`. The best are still first in
+  `SearchResult.Hits`, and `SearchResult.TotalCount` counts all of them.
+- The public API and the declaration cache format are unchanged.
+
 ## [0.7.0-alpha] - 2026-12-25
 
 ### Added

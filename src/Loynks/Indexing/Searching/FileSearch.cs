@@ -1,24 +1,19 @@
 namespace Loynks.Indexing.Searching;
 
-/// <summary>Finds files by their filenames and the folders they are in.</summary>
+/// <summary>Finds files by their absolute paths.</summary>
 sealed class FileSearch(SearchedSources sources) : NameSearch(sources)
 {
    protected override IEnumerable<NameMatch> FindMatches(string typed, CancellationToken cancellationToken)
    {
       var text = SearchText.ForFiles(typed);
-      foreach (var copies in Sources.Snapshot.FilesWhere(MatchesName).GroupBy(RepositoryPathOf, StringComparer.OrdinalIgnoreCase))
-         if (BestQualityOf(copies) is { } quality)
-            yield return new FileMatch(Sources, quality, copies.Key, copies.ToArray());
-
-      // A worktree nested in another has a longer path there, so not all copies have to match.
-      MatchQuality? BestQualityOf(IEnumerable<Destination> copies) => copies.Min(it => text.Match(Sources.PathInCheckout(it.FilePath)));
-
-      bool MatchesName(string filename)
+      foreach (var files in Sources.Snapshot.FilesByFilename)
       {
          cancellationToken.ThrowIfCancellationRequested();
-         return text.MatchesName(filename);
+         if (!files.Any(it => text.Match(it.FilePath) != null)) continue;
+         // The path differs between the checkouts, so not all copies have to match.
+         foreach (var copies in files.GroupBy(it => Sources.Snapshot.Checkouts.RepositoryPathOf(it.FilePath), StringComparer.OrdinalIgnoreCase))
+            if (copies.Min(it => text.Match(it.FilePath)) is { } quality)
+               yield return new FileMatch(Sources, quality, copies.Key, copies.ToArray());
       }
    }
-
-   string RepositoryPathOf(Destination file) => Sources.Snapshot.Checkouts.RepositoryPathOf(file.FilePath);
 }

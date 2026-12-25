@@ -32,27 +32,32 @@ public abstract class When_searching_the_shop_for_symbols(IndexedShop shop, stri
       [XF] public void it_is_found() => Fnames.Must().SequenceEqual(["Shop.Pricing.ProductCode"]);
    }
 
-   public class by_letters_from_the_middle_of_a_word(IndexedShop shop) : When_searching_the_shop_for_symbols(shop, "roduct")
+   public class by_letters_from_the_middle_of_a_word(IndexedShop shop) : When_searching_the_shop_for_symbols(shop, "roductc")
    {
-      [XF] public void nothing_is_found() => _result.Hits.Must().BeEmpty();
+      [XF] public void it_is_found() => Fnames.First().Must().Be("Shop.Pricing.ProductCode");
    }
 
    public class by_the_word_after_the_I_of_an_interface(IndexedShop shop) : When_searching_the_shop_for_symbols(shop, "PriceL")
    {
-      [XF] public void the_interface_is_found() => Fnames.Must().SequenceEqual(["Shop.Pricing.IPriceList"]);
+      [XF] public void the_interface_is_found_and_then_its_member() =>
+         Fnames.Must().SequenceEqual(["Shop.Pricing.IPriceList", "Shop.Pricing.IPriceList.Find"]);
    }
 
    public class by_an_sname_that_two_classes_share(IndexedShop shop) : When_searching_the_shop_for_symbols(shop, "Order")
    {
       [XF] public void those_classes_come_before_a_longer_name() =>
-         Fnames.Must().SequenceEqual(["Shop.Sales.Order", "Shop.Purchasing.Order", "Shop.Purchasing.OrderState"]);
+         Fnames.Take(3).Must().SequenceEqual(["Shop.Sales.Order", "Shop.Purchasing.Order", "Shop.Purchasing.OrderState"]);
       [XF] public void each_reference_fits_only_one_of_them() =>
-         References.Must().SequenceEqual(["Sales.Order", "Purchasing.Order", "Purchasing.OrderState"]);
+         References.Take(3).Must().SequenceEqual(["Sales.Order", "Purchasing.Order", "Purchasing.OrderState"]);
+      [XF] public void what_the_types_with_that_text_contain_comes_last() =>
+         _result.Hits.Skip(3).Select(it => it.Fname!.Split('.')[2]).Distinct().Must().ContainExactlyInAnyOrder(["Order", "OrderState"]);
    }
 
    public class by_a_qualified_name(IndexedShop shop) : When_searching_the_shop_for_symbols(shop, "Sal.Ord")
    {
-      [XF] public void the_namespace_narrows_the_search() => Fnames.Must().SequenceEqual(["Shop.Sales.Order"]);
+      [XF] public void the_class_in_that_namespace_comes_first() => Fnames.First().Must().Be("Shop.Sales.Order");
+      [XF] public void only_what_that_class_contains_comes_after_it() =>
+         Fnames.Skip(1).Must().SequenceEqual(["Shop.Sales.Order.Line", "Shop.Sales.Order.Id", "Shop.Sales.Order.Save", "Shop.Sales.Order.Status"]);
    }
 
    public class by_a_qualified_name_that_leaves_out_a_level(IndexedShop shop) : When_searching_the_shop_for_symbols(shop, "Sales.Save")
@@ -91,9 +96,11 @@ public abstract class When_searching_the_shop_for_symbols(IndexedShop shop, stri
 
    public class by_a_namespace(IndexedShop shop) : When_searching_the_shop_for_symbols(shop, "Pricing")
    {
-      [XF] public void it_is_found() => Fnames.Must().SequenceEqual(["Shop.Pricing"]);
+      [XF] public void it_comes_first() => Fnames.First().Must().Be("Shop.Pricing");
+      [XF] public void everything_in_it_is_found() =>
+         _result.Hits.Must(it => it.Count > 10 && it.Skip(1).All(hit => hit.Fname!.StartsWith("Shop.Pricing.", StringComparison.Ordinal)));
       [XF] public void it_has_one_destination_as_when_it_is_resolved() =>
-         _result.Hits.Single().Places.Single().Destinations.Must().SequenceEqual(_context.Resolve("Shop.Pricing"));
+         _result.Hits[0].Places.Single().Destinations.Must().SequenceEqual(_context.Resolve("Shop.Pricing"));
    }
 
    public class by_a_type_with_a_different_kind_in_each_branch(IndexedShop shop) : When_searching_the_shop_for_symbols(shop, "Offer")
@@ -106,17 +113,21 @@ public abstract class When_searching_the_shop_for_symbols(IndexedShop shop, stri
 
    public class by_a_class_that_declares_constructors(IndexedShop shop) : When_searching_the_shop_for_symbols(shop, "Basket")
    {
-      [XF] public void the_class_and_the_conversion_to_it_are_found_without_the_constructors() =>
-         Fnames.Must().SequenceEqual(["Shop.Purchasing.Basket", "Shop.Purchasing.Basket.explicit operator Basket"]);
+      [XF] public void the_class_and_the_conversion_to_it_come_first() =>
+         Fnames.Take(2).Must().SequenceEqual(["Shop.Purchasing.Basket", "Shop.Purchasing.Basket.explicit operator Basket"]);
+      [XF] public void its_other_members_are_found_without_the_constructors() =>
+         Fnames.Skip(2).Must().ContainExactlyInAnyOrder(
+            ["Shop.Purchasing.Basket.this[]", "Shop.Purchasing.Basket.Capacity", "Shop.Purchasing.Basket.Collected", "Shop.Purchasing.Basket._collected",
+             "Shop.Purchasing.Basket.operator +", "Shop.Purchasing.Basket.operator /", "Shop.Purchasing.Basket.implicit operator int"]);
    }
 
    public class by_a_class_and_an_opening_parenthesis(IndexedShop shop) : When_searching_the_shop_for_symbols(shop, "Basket(")
    {
-      [XF] public void the_constructor_comes_first_and_the_static_one_and_the_finalizer_are_found() =>
+      [XF] public void the_constructor_comes_first_then_the_finalizer_and_the_static_one_and_then_the_class() =>
          Fnames.Take(4).Must().SequenceEqual(
-            ["Shop.Purchasing.Basket()", "Shop.Purchasing.Basket", "~Shop.Purchasing.Basket()", "static Shop.Purchasing.Basket()"]);
+            ["Shop.Purchasing.Basket()", "~Shop.Purchasing.Basket()", "static Shop.Purchasing.Basket()", "Shop.Purchasing.Basket"]);
       [XF] public void the_references_are_written_as_they_link() =>
-         References.Take(4).Must().SequenceEqual(["Basket()", "Purchasing.Basket", "~Basket()", "static Basket()"]);
+         References.Take(4).Must().SequenceEqual(["Basket()", "~Basket()", "static Basket()", "Purchasing.Basket"]);
       [XF] public async Task each_of_them_links() => await _result.Hits.MustLinkIn(_context);
    }
 
@@ -160,7 +171,7 @@ public abstract class When_searching_the_shop_for_symbols(IndexedShop shop, stri
       : When_searching_the_shop_for_symbols(shop, "Basket", includesKind: it => it is LinkKind.Symbol.Member)
    {
       [XF] public void the_constructors_and_the_finalizer_are_found_since_the_class_is_not() =>
-         Fnames.Must().ContainExactlyInAnyOrder(["Shop.Purchasing.Basket()", "static Shop.Purchasing.Basket()", "~Shop.Purchasing.Basket()",
+         Fnames.Take(4).Must().ContainExactlyInAnyOrder(["Shop.Purchasing.Basket()", "static Shop.Purchasing.Basket()", "~Shop.Purchasing.Basket()",
                                                  "Shop.Purchasing.Basket.explicit operator Basket"]);
    }
 

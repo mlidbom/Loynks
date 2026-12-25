@@ -16,7 +16,9 @@ public abstract class When_searching_the_shop_for_files(IndexedShop shop, string
    public class by_the_start_of_a_filename(IndexedShop shop) : When_searching_the_shop_for_files(shop, "purch")
    {
       [XF] public void that_file_comes_before_one_with_the_word_later_in_its_filename() =>
-         References.Must().SequenceEqual(["Shop.Purchasing/Purchases.cs", "Shop.Purchasing/Shop.Purchasing.csproj"]);
+         References.Take(2).Must().SequenceEqual(["Shop.Purchasing/Purchases.cs", "Shop.Purchasing/Shop.Purchasing.csproj"]);
+      [XF] public void the_other_files_in_the_folder_with_that_word_come_last() =>
+         References.Skip(2).Must(it => it.Count() == 5 && it.All(path => path.StartsWith("Shop.Purchasing/", StringComparison.Ordinal)));
       [XF] public void the_hits_are_files() => _result.Hits.Select(it => it.Kind).Distinct().Single().Must().BeExactType<LinkKind.File>();
       [XF] public void the_place_has_its_absolute_path() =>
          _result.Hits[0].Places.Single().Destinations.Single().FilePath.Must().Be(IndexedShop.File("Shop.Purchasing/Purchases.cs"));

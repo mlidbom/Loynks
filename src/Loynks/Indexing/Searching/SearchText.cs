@@ -1,56 +1,109 @@
 namespace Loynks.Indexing.Searching;
 
-/// <summary>What was typed to find a file or symbol. In <c>Ment.PowP</c> and <c>Mentions/PowP</c> the last name is the one to find.</summary>
+/// <summary>
+/// What was typed to find a file or symbol by its name or its qualifier: the folders, or the namespaces and types, before the
+/// name. It matches anywhere in them, or at the starts of their words.<br/>
+/// In <c>Ment.PowP</c> and <c>Mentions/PowP</c> the last name is the one to find, and the qualifier typed before it narrows
+/// the search.
+/// </summary>
+/// <remarks>
+/// Remembers how each qualifier matches, since most names share theirs with many others, and how the latest name does.
+/// Use it for one search.
+/// </remarks>
 sealed class SearchText
 {
    readonly char _separator;
-   readonly TypedName[] _qualifiersFromTheLast;
-   readonly TypedName _name;
+   readonly string _text;
+   readonly SearchText? _qualifier;
+   readonly string _name;
+   readonly int _lettersInName;
+   readonly TypedLetters _letters;
+   readonly Dictionary<string, QualifierMatch> _knownQualifiers = new(StringComparer.Ordinal);
+   (string Name, LastNameMatch Match) _latestName;
 
-   SearchText(char separator, string[] names)
+   /// <param name="Quality">How well it matches the typed qualifier, or null when it doesn't.</param>
+   /// <param name="HasWholeText">Whether the whole text matches it, without the name after it.</param>
+   /// <param name="Letters">How many letters match it, counted from the first.</param>
+   readonly record struct QualifierMatch(MatchQuality? Quality, bool HasWholeText, int Letters);
+
+   /// <param name="Quality">How well it matches the last typed name, or null when it doesn't.</param>
+   /// <param name="Letters">How many letters match it, counted from the last.</param>
+   readonly record struct LastNameMatch(MatchQuality? Quality, int Letters);
+
+   SearchText(char separator, string[] levels)
    {
       _separator = separator;
-      _qualifiersFromTheLast = names.SkipLast(1).Where(it => it.Length > 0).Select(it => new TypedName(it)).Reverse().ToArray();
-      _name = new TypedName(names[^1]);
+      _text = string.Join(separator, levels);
+      _qualifier = levels.Length > 1 ? new SearchText(separator, levels[..^1]) : null;
+      _name = levels[^1];
+      _lettersInName = _name.Count(char.IsLetterOrDigit);
+      _letters = new TypedLetters(_text, separator);
+      _latestName = ("", MatchNewName(""));
    }
 
-   public static SearchText ForSymbols(string typed) => new('.', typed.Trim().Split('.'));
+   public static SearchText ForSymbols(string typed) => Create('.', typed.Trim().Split('.'));
 
    public static SearchText ForFiles(string typed)
    {
-      var names = typed.Trim().Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-      return new SearchText(Path.DirectorySeparatorChar, [.. names[..^1].Where(it => it is not ("." or "..")), names[^1]]);
+      var levels = typed.Trim().Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+      return Create(Path.DirectorySeparatorChar, [.. levels[..^1].Where(it => it is not ("." or "..")), levels[^1]]);
    }
 
-   public bool MatchesName(string name) => _name.Match(name) != null;
+   static SearchText Create(char separator, string[] levels) => new(separator, [.. levels[..^1].Where(it => it.Length > 0), levels[^1]]);
 
-   /// <summary>Levels can be left out between the names, as in <c>Shop.Save</c> for <c>Shop.Sales.Order.Save</c>.</summary>
-   public MatchQuality? Match(string qualifiedName)
+   public MatchQuality? Match(ReadOnlySpan<char> qualifiedName)
    {
-      var remaining = qualifiedName.AsSpan();
-      if (_name.Match(TakeLastLevel(ref remaining)) is not { } worst) return null;
-      foreach (var qualifier in _qualifiersFromTheLast)
+      var nameStart = qualifiedName.LastIndexOf(_separator) + 1;
+      var qualifier = MatchQualifier(qualifiedName[..nameStart]);
+      var name = MatchName(qualifiedName[nameStart..]);
+
+      if (qualifier.Quality is { } narrowed && name.Quality is { } found) return Worst(narrowed, found);
+      if (qualifier.HasWholeText) return MatchQuality.Qualifier;
+      return _letters.AreCoveredBy(qualifier.Letters, name.Letters) ? MatchQuality.QualifierAndName : null;
+   }
+
+   /// <param name="qualifier">With the separator after it.</param>
+   QualifierMatch MatchQualifier(ReadOnlySpan<char> qualifier)
+   {
+      var known = _knownQualifiers.GetAlternateLookup<ReadOnlySpan<char>>();
+      if (!known.TryGetValue(qualifier, out var match)) known[qualifier] = match = MatchNewQualifier(qualifier);
+      return match;
+   }
+
+   QualifierMatch MatchNewQualifier(ReadOnlySpan<char> qualifier)
+   {
+      var letters = _letters.CountFirstIn(qualifier);
+      var hasWholeText = qualifier.Contains(_text, StringComparison.OrdinalIgnoreCase) || _letters.AreCoveredBy(letters, 0);
+      return new QualifierMatch(Narrow(qualifier), hasWholeText, letters);
+   }
+
+   MatchQuality? Narrow(ReadOnlySpan<char> qualifier)
+   {
+      if (_qualifier == null) return MatchQuality.WholeName;
+      if (qualifier.IsEmpty || _qualifier.Match(qualifier[..^1]) is not { } quality) return null;
+      // One that leaves out levels before the name is as good as one that matches by the starts of its words.
+      return quality < MatchQuality.WordsInName ? quality : MatchQuality.WordsInName;
+   }
+
+   LastNameMatch MatchName(ReadOnlySpan<char> name)
+   {
+      if (!name.SequenceEqual(_latestName.Name)) _latestName = (name.ToString(), MatchNewName(name));
+      return _latestName.Match;
+   }
+
+   LastNameMatch MatchNewName(ReadOnlySpan<char> name)
+   {
+      var letters = _letters.CountLastIn(name);
+      return new LastNameMatch(QualityOf(name), letters);
+
+      MatchQuality? QualityOf(ReadOnlySpan<char> name)
       {
-         if (MatchClosestLevel(qualifier, ref remaining) is not { } quality) return null;
-         if (quality > worst) worst = quality;
+         if (name.StartsWith(_name, StringComparison.OrdinalIgnoreCase))
+            return name.Length == _name.Length ? MatchQuality.WholeName : MatchQuality.StartOfName;
+         if (name.Contains(_name, StringComparison.OrdinalIgnoreCase)) return MatchQuality.InName;
+         return _lettersInName > 0 && letters >= _lettersInName ? MatchQuality.WordsInName : null;
       }
-      return worst;
    }
 
-   /// <summary>Takes levels from the end until one matches. A match is worse when others were left out before it.</summary>
-   MatchQuality? MatchClosestLevel(TypedName qualifier, ref ReadOnlySpan<char> remaining)
-   {
-      for (var isNextLevel = true; !remaining.IsEmpty; isNextLevel = false)
-         if (qualifier.Match(TakeLastLevel(ref remaining)) is { } quality)
-            return isNextLevel ? quality : MatchQuality.WordStarts;
-      return null;
-   }
-
-   ReadOnlySpan<char> TakeLastLevel(ref ReadOnlySpan<char> remaining)
-   {
-      var separator = remaining.LastIndexOf(_separator);
-      var last = remaining[(separator + 1)..];
-      remaining = remaining[..Math.Max(0, separator)];
-      return last;
-   }
+   static MatchQuality Worst(MatchQuality one, MatchQuality other) => one > other ? one : other;
 }

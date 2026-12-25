@@ -65,7 +65,7 @@ ordinal path order and source position. Distinct namespaces sharing a suffix rem
 
 ## Search while the user types
 
-`ILinkContext.SearchFilesAsync` and `ILinkContext.SearchSymbolsAsync` find files and symbols from part of a name,
+`ILinkContext.SearchFilesAsync` and `ILinkContext.SearchSymbolsAsync` find files and symbols from part of a path or fname,
 for example to let the user pick one and insert a link to it.
 
 ```csharp
@@ -79,10 +79,20 @@ foreach (var hit in result.Hits)
 Console.WriteLine($"{result.Hits.Count} of {result.TotalCount}");
 ```
 
-- The text matches the starts of words, without regard to case: both `PowP` and `powpi` find `PowPicker`.
-  Names before it narrow the search, as in `Mentions.PowP` or `Mentions/PowP`, and levels between them can be left out.
-- The whole name comes first, then names that start with the text, then the rest. Within each, local hits come before
-  those found only in other checkouts, then types, members and namespaces, and short names before long.
+- The text matches anywhere in the fname of a symbol or the absolute path of a file, without regard to case: `icker` finds
+  `PowPicker`. It also matches the starts of levels and of the words in them: `PowP` finds `PowPicker`, `mentpow` finds
+  `Mentions.PowPicker`, and `powcs` finds `PowPicker.cs`.
+- With a dot or a slash, as in `Ment.PowP` or `Mentions/PowP`, the last part is the name to find. The parts before it narrow
+  the search, and levels between them can be left out. `/` and `\` mean the same.
+- The best matches come first:
+  1. The text is the whole name.
+  2. The name starts with the text.
+  3. The name contains the text as it was typed.
+  4. The text matches the starts of words in the name, or leaves out levels before it.
+  5. The text only matches the name together with what comes before it, as `mentpow` does.
+  6. The text matches only what comes before the name. `Pow` finds everything in the namespace `Cloyt.Pows` this way.
+- Within each, local hits come before those found only in other checkouts, then types, members and namespaces, and short
+  names before long.
 - `SearchHit.Reference` is what to insert. It is the qname, or more of the namespace or path when the qname fits something
   else in the watched folders. `SearchHit.Fname` is the fname of a symbol. A file has an absolute path in each checkout.
 - A hit has every checkout with that name in `SearchHit.Places`, local ones first. The places after the first are
