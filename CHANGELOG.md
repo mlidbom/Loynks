@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.7.0-alpha] - 2026-12-25
+
 ### Added
 
 - Limit a search for symbols to the kinds the user has chosen, with the `includesKind` parameter of
@@ -13,6 +15,8 @@
 - `includesKind` comes before the cancellation token of `ILinkContext.SearchSymbolsAsync`. Recompile code that calls it, and
   name the argument `cancellationToken:` if you pass one without `includesKind`. An application's own implementation of
   `ILinkContext` needs the new parameter. The declaration cache format is the same.
+
+Install `Loynks` from the [shared feed](https://nuget.compze.net/index.json).
 
 ## [0.6.0-alpha] - 2026-12-25
 
