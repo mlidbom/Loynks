@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Loynks now deletes the declaration caches that no program has used for two weeks, whenever it saves one. Each set of watched
+  folders has a cache of its own in the user's temporary folder, and Loynks never deleted any: after two weeks of
+  development, one machine had 115 of them, 764 MB in all.
+- An index whose cache was deleted while it runs saves it again after its next full scan, even if no C# file has changed.
+- The public API and the declaration cache format are unchanged. Earlier versions don't mark the caches they use, so a program
+  on one of them can lose its cache to a program on this version. Its next start is then slower, once.
+
 ## [0.8.2-alpha] - 2026-12-26
 
 ### Changed

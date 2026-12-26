@@ -61,10 +61,9 @@ public class When_the_index_restarts : IAsyncLifetime
 
    [XF] public async Task unchanged_contents_reuse_the_cache_without_rewriting_it()
    {
-      var marker = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-      File.SetLastWriteTimeUtc(_shop.CacheFile, marker);
+      // Rewriting the cache while it's open here would be reported as an issue.
+      await using var open = File.Open(_shop.CacheFile, FileMode.Open, FileAccess.Read, FileShare.Read);
       (await ReadBothAsync()).Must().ContainExactlyInAnyOrder(_original);
-      File.GetLastWriteTimeUtc(_shop.CacheFile).Must().Be(marker);
    }
 
    [XF] public async Task the_shortest_namespace_path_still_wins_after_a_restart()

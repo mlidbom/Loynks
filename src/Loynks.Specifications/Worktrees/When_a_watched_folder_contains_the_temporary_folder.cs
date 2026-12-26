@@ -50,10 +50,9 @@ public class When_a_watched_folder_contains_the_temporary_folder : IAsyncLifetim
       [XF] public async Task a_restart_reuses_the_cache_without_rewriting_it()
       {
          _index!.Dispose();
-         var marker = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-         File.SetLastWriteTimeUtc(CacheFile, marker);
+         // Rewriting the cache while it's open here would be reported as an issue.
+         await using var open = File.Open(CacheFile, FileMode.Open, FileAccess.Read, FileShare.Read);
          await WatchAsync(_shop.Config);
-         File.GetLastWriteTimeUtc(CacheFile).Must().Be(marker);
          _index.ForDirectory(_shop.Main).Resolve("Order.Save").Single().Position.Must().Be(new FilePosition(7, 16));
       }
 

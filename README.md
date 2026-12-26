@@ -134,6 +134,7 @@ Console.WriteLine($"{result.Hits.Count} of {result.TotalCount}");
 Loynks stores a disposable declaration cache in the user's temporary folder, so that a restart
 doesn't parse unchanged C# files again.
 It checks working file contents and rebuilds the set of paths at each start.
+Each set of watched folders has a cache of its own. When Loynks saves one, it deletes those that no program has used for two weeks.
 When a watched folder contains the temporary folder, as a home folder does, Loynks stores the cache only
 if Git ignores the temporary folder. Otherwise the cache would itself link and cause updates.
 

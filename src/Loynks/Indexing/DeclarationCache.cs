@@ -9,6 +9,9 @@ namespace Loynks.Indexing;
 /// </summary>
 sealed class DeclarationCache
 {
+   /// <summary>How long a cache is kept after a program last saved or restored it.</summary>
+   static readonly TimeSpan UnusedCacheLifetime = TimeSpan.FromDays(14);
+
    readonly string _temporaryFolder;
    readonly string _folder;
    readonly string _file;
@@ -31,6 +34,7 @@ sealed class DeclarationCache
       if (!File.Exists(_file)) return null;
       try
       {
+         MarkAsUsed();
          var stored = CachedDeclarations.Read(File.ReadAllBytes(_file), stopping);
          _saved = stored?.Keys.ToHashSet(StringComparer.Ordinal);
          return stored;
@@ -47,7 +51,7 @@ sealed class DeclarationCache
       _issue = null;
       if (!CanSave(files)) return;
       var current = files.DeclarationsByContent();
-      if (_saved != null && _saved.SetEquals(current.Keys)) return;
+      if (_saved != null && _saved.SetEquals(current.Keys) && File.Exists(_file)) return;
       if (_saved == null && current.Count == 0) return;
 
       try
@@ -55,12 +59,30 @@ sealed class DeclarationCache
          Directory.CreateDirectory(_folder);
          ReplaceFile(current, stopping);
          _saved = current.Keys.ToHashSet(StringComparer.Ordinal);
+         DeleteUnusedCaches();
       }
       catch (Exception error) when (error is IOException or UnauthorizedAccessException)
       {
          // The source scan succeeded. Report the cache failure separately from any missing coverage.
          _issue = new IndexingIssue(_file, error.Message);
       }
+   }
+
+   /// <summary>
+   /// An unchanged cache isn't saved again, so its age alone wouldn't tell that a program still uses it.<br/>
+   /// Marked before it's read, <see cref="_file"/> isn't deleted by another program meanwhile.
+   /// </summary>
+   void MarkAsUsed() => File.SetLastWriteTimeUtc(_file, DateTime.UtcNow);
+
+   /// <summary>
+   /// Each set of roots has a file of its own, which nothing uses once those roots are no longer watched together.<br/>
+   /// A program that ends while it saves can also leave an unfinished file.
+   /// </summary>
+   void DeleteUnusedCaches()
+   {
+      var oldestKept = DateTime.UtcNow - UnusedCacheLifetime;
+      var unused = new DirectoryInfo(_folder).EnumerateFiles("*.bin*").Where(it => it.LastWriteTimeUtc < oldestKept);
+      foreach (var cache in unused) cache.Delete();
    }
 
    /// <summary>
