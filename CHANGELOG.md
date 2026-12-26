@@ -2,14 +2,18 @@
 
 ## [Unreleased]
 
+## [0.8.1-alpha] - 2026-12-26
+
 ### Fixed
 
 - A restart is now fast also when a watched folder contains the user's temporary folder and Git ignores the temporary folder,
   as in a home folder that is a repository. Loynks never saved its declaration cache there, so each start parsed every C#
-  file. Over 705,000 files, 62,000 of them C#, a restart now takes 9 seconds instead of 18 to 23.
+  file. Over 705,000 files, 62,000 of them C#, a restart now takes 9 seconds instead of 18 to 19.
 - Where Git doesn't ignore the temporary folder, Loynks still writes nothing in a watched folder.
 - Loynks no longer creates a missing temporary folder to save the cache in.
 - The public API and the declaration cache format are unchanged.
+
+Install `Loynks` from the [shared feed](https://nuget.compze.net/index.json).
 
 ## [0.8.0-alpha] - 2026-12-25
 
