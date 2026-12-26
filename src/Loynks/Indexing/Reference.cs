@@ -1,19 +1,20 @@
 namespace Loynks.Indexing;
 
-/// <summary>An occurrence keeps its original ranges and context, never the index snapshot it was drawn from.</summary>
-sealed class Reference(LinkContext context, LinkSpan occurrence, IReadOnlyList<LinkSpan> localLinks) : IReference
+/// <summary>An occurrence keeps its original message, ranges and context, never the index snapshot it was drawn from.</summary>
+sealed class Reference(LinkContext context, string message, LinkSpan occurrence, IReadOnlyList<LinkSpan> localLinks) : IReference
 {
    readonly LinkContext _context = context;
+   readonly string _message = message;
 
    public Range Range { get; } = occurrence.Range;
    public string Text { get; } = occurrence.Link.Text;
    public IReadOnlyList<LinkKind> Kinds { get; } = occurrence.Link.Kinds;
    public IReadOnlyList<LinkSpan> LocalLinks { get; } = localLinks;
 
-   public IReadOnlyList<ReferenceMatch> ResolveAll() => _context.CurrentResolution().Resolve(this);
+   public IReadOnlyList<ReferenceMatch> ResolveAll() => _context.CurrentResolution(_message).Resolve(this);
 
    /// <summary>Merge two ordered scans. Keep every local link exactly once, in its original coordinates.</summary>
-   public static IReadOnlyList<IReference> Combine(LinkContext context, IReadOnlyList<LinkSpan> all,
+   public static IReadOnlyList<IReference> Combine(LinkContext context, string message, IReadOnlyList<LinkSpan> all,
                                                     IReadOnlyList<LinkSpan> local, CancellationToken cancellationToken)
    {
       var references = new List<IReference>(all.Count);
@@ -46,7 +47,7 @@ sealed class Reference(LinkContext context, LinkSpan occurrence, IReadOnlyList<L
             1 => [local[first]],
             _ => local.Skip(first).Take(next - first).ToArray()
          };
-         references.Add(new Reference(context, span, inside));
+         references.Add(new Reference(context, message, span, inside));
       }
       while (next < local.Count) AddLocal();
       return references;
@@ -54,7 +55,7 @@ sealed class Reference(LinkContext context, LinkSpan occurrence, IReadOnlyList<L
       void AddLocal()
       {
          var span = local[next++];
-         references.Add(new Reference(context, span, [span]));
+         references.Add(new Reference(context, message, span, [span]));
       }
    }
 }

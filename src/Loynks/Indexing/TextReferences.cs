@@ -22,7 +22,7 @@ static partial class TextReferences
    private static partial Regex Continuation();
 
    public static IReadOnlyList<LinkSpan> Find(string text, Func<string, ILink?> linkFor, IndexedSources snapshot,
-                                              SearchScope? scope, CancellationToken cancellationToken)
+                                              SearchScope? scope, SnameFilter snameFilter, CancellationToken cancellationToken)
    {
       var links = new List<LinkSpan>();
       // Repeated words share the work of resolving their kinds for this snapshot.
@@ -51,8 +51,7 @@ static partial class TextReferences
             {
                cancellationToken.ThrowIfCancellationRequested();
                var link = Lookup(token[part]);
-               if (link != null && link.Kinds.Any(kind => kind is not LinkKind.File))
-                  links.Add(new LinkSpan((candidate.Index + part.Start.Value)..(candidate.Index + part.End.Value), link));
+               if (link != null && link.Kinds.Any(it => it is not LinkKind.File)) TryAdd(candidate.Index + part.Start.Value, link);
             }
             continue;
          }
@@ -105,7 +104,12 @@ static partial class TextReferences
          var suffix = PositionSuffix.LengthAt(text.AsSpan(end));
          var link = suffix > 0 ? Lookup(text.AsSpan(start, length + suffix)) : null;
          link ??= Lookup(text.AsSpan(start, length));
-         if (link == null) return false;
+         return link != null && TryAdd(start, link);
+      }
+
+      bool TryAdd(int start, ILink link)
+      {
+         if (snameFilter.Excludes(start, link)) return false;
          links.Add(new LinkSpan(start..(start + link.Text.Length), link));
          return true;
       }

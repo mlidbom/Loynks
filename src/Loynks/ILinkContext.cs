@@ -41,7 +41,8 @@ public interface ILinkContext
    /// File positions such as <c>:7</c>, <c>:7:16</c>, <c>:7-10</c>, <c>#L7</c>, <c>#L7-L10</c> and <c>(7,16)</c>
    /// are part of the link. See <see cref="FilePosition"/>.<br/>
    /// An unmatched filename with an extension can also link in a folder mentioned by a full
-   /// path in the same text. Retain the returned <see cref="IReference"/> for these clicks.
+   /// path in the same text. Retain the returned <see cref="IReference"/> for these clicks.<br/>
+   /// An sname that <see cref="SourceIndex.SnameFilter"/> excludes doesn't link.
    /// </remarks>
    /// <param name="text">The text to search, from a single message to an entire transcript.</param>
    /// <param name="cancellationToken">Cancels this scan without interrupting indexing or other scans.</param>
@@ -101,7 +102,8 @@ public interface ILinkContext
                                               CancellationToken cancellationToken = default);
 
    /// <summary>
-   /// Signals that an update after changes in any indexed folder may affect the links in previously scanned text.
+   /// Signals that the links in previously scanned text may be affected, by an update after changes in any indexed folder
+   /// or by a new <see cref="SourceIndex.SnameFilter"/>.
    /// A view can schedule another call to <see cref="FindLinksAsync"/> for its visible text.
    /// Notifications can arrive on a background thread.
    /// </summary>

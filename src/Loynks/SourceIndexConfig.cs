@@ -34,11 +34,15 @@ public sealed record SourceIndexConfig
       }
    } = TimeSpan.FromSeconds(60);
 
+   /// <summary>Which snames in a text don't link. By default every sname links.</summary>
+   /// <remarks><see cref="SourceIndex.SnameFilter"/> replaces it while the index runs.</remarks>
+   public SnameFilterConfig SnameFilter { get; init; } = new();
+
    /// <inheritdoc/>
    public bool Equals(SourceIndexConfig? other) =>
-      other is not null && UpdateInterval == other.UpdateInterval && Folders.SetEquals(other.Folders);
+      other is not null && UpdateInterval == other.UpdateInterval && SnameFilter == other.SnameFilter && Folders.SetEquals(other.Folders);
 
    /// <inheritdoc/>
    public override int GetHashCode() =>
-      Folders.Aggregate(UpdateInterval.GetHashCode(), (hash, folder) => hash ^ folder.GetHashCode());
+      Folders.Aggregate(HashCode.Combine(UpdateInterval, SnameFilter), (hash, folder) => hash ^ folder.GetHashCode());
 }

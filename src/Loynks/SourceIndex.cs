@@ -61,6 +61,12 @@ public abstract class SourceIndex : IDisposable
       FolderIndex.StartAsync(config, Path.GetTempPath(), cancellationToken);
 
    /// <summary>
+   /// Which snames in a text don't link, initially <see cref="SourceIndexConfig.SnameFilter"/>. A change takes effect at once in every
+   /// context of this index, without reading any files, and raises <see cref="ILinkContext.Changed"/>.
+   /// </summary>
+   public abstract SnameFilterConfig SnameFilter { get; set; }
+
+   /// <summary>
    /// Returns a snapshot of outstanding indexing issues from memory. If a subfolder is
    /// unreadable, other files remain searchable. The issue clears when access returns.
    /// A cache access issue can be reported even when the source scan succeeded.

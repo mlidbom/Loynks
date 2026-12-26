@@ -63,6 +63,31 @@ foreach (var reference in await context.FindLinksAsync(message))
 A namespace opens at one declaration per checkout. The shortest relative path wins, then
 ordinal path order and source position. Distinct namespaces sharing a suffix remain distinct.
 
+## Choose which snames link
+
+By default, every word that is also the sname of a symbol or namespace links, such as `once` when a method has that sname.
+`SnameFilterConfig` has a property for each rule that limits this. Each is off by default, and each can be bound to a
+checkbox:
+
+```csharp
+var config = new SourceIndexConfig([new WatchFolderConfig(folder)])
+{
+   SnameFilter = new() { RequireCamelCaseForLowercase = true, RequirePascalCaseAtSentenceStart = true }
+};
+```
+
+- **`SnameFilterConfig.RequireCamelCaseForLowercase`:** an sname that starts with a lowercase letter only links if it is
+  camelCase. `orderId` links, `once` doesn't.
+- **`SnameFilterConfig.RequirePascalCaseAtSentenceStart`:** at the start of a sentence, a capitalized sname only links if it
+  has another capital. `OrderLine` links there, `Order` doesn't. A sentence starts after a period, question mark or
+  exclamation mark and a space, on the same line. The start of a line, a list item and the text after a colon don't count.
+
+Snames with a digit or an underscore, such as `_folder`, always link. So do qnames, their parts and files.
+Searches and `ILinkContext.Resolve` ignore the rules.
+
+Set `SourceIndex.SnameFilter` to change the rules while the index runs. No files are read again, and `ILinkContext.Changed`
+tells the views to rescan their text.
+
 ## Search while the user types
 
 `ILinkContext.SearchFilesAsync` and `ILinkContext.SearchSymbolsAsync` find files and symbols from part of a path or fname,

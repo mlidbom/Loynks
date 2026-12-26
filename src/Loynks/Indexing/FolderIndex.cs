@@ -16,6 +16,17 @@ sealed class FolderIndex : SourceIndex, ILinkSource
 
    public IReadOnlyCollection<WatchFolderConfig> Folders => _config.Folders;
    public LinkSubscriptions Subscriptions { get; } = new();
+
+   public override SnameFilterConfig SnameFilter
+   {
+      get;
+      set
+      {
+         ThrowIfDisposed();
+         if (Interlocked.Exchange(ref field, value) != value) Subscriptions.NotifySymbolContexts();
+      }
+   }
+
    public ExternalFiles ExternalFiles { get; }
 
    public static Task<SourceIndex> StartAsync(SourceIndexConfig config, string temporaryFolder, CancellationToken cancellationToken = default) =>
@@ -51,6 +62,7 @@ sealed class FolderIndex : SourceIndex, ILinkSource
       _cache = new DeclarationCache(config, temporaryFolder);
       _stopping = _lifetime.Token;
       ExternalFiles = new ExternalFiles(Subscriptions, _stopping);
+      SnameFilter = config.SnameFilter;
    }
 
    void RecordChange(string path) => _scans.Update(it => it.Include(path));
@@ -138,7 +150,7 @@ sealed class FolderIndex : SourceIndex, ILinkSource
    {
       get
       {
-         ObjectDisposedException.ThrowIf(_stopping.IsCancellationRequested, this);
+         ThrowIfDisposed();
          return _current;
       }
    }
@@ -148,7 +160,7 @@ sealed class FolderIndex : SourceIndex, ILinkSource
 
    public override async Task CatchUpAsync(CancellationToken cancellationToken = default)
    {
-      ObjectDisposedException.ThrowIf(_stopping.IsCancellationRequested, this);
+      ThrowIfDisposed();
       cancellationToken.ThrowIfCancellationRequested();
       var checks = ExternalFiles.CatchUpAsync();
       var snapshot = await RequestFullScan().WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -159,7 +171,7 @@ sealed class FolderIndex : SourceIndex, ILinkSource
 
    public override ILinkContext ForDirectory(string workingDirectory, IReadOnlyDictionary<string, string>? variables = null)
    {
-      ObjectDisposedException.ThrowIf(_stopping.IsCancellationRequested, this);
+      ThrowIfDisposed();
       if (!Path.IsPathFullyQualified(workingDirectory))
          throw new ArgumentException("Expected an absolute working directory.", nameof(workingDirectory));
 
@@ -172,9 +184,11 @@ sealed class FolderIndex : SourceIndex, ILinkSource
 
    public override ILinkContext ForAbsolutePaths(IReadOnlyDictionary<string, string>? variables = null)
    {
-      ObjectDisposedException.ThrowIf(_stopping.IsCancellationRequested, this);
+      ThrowIfDisposed();
       return new LinkContext(this, null, variables);
    }
+
+   void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(_stopping.IsCancellationRequested, this);
 
    public override void Dispose()
    {

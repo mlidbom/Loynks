@@ -32,6 +32,17 @@ public sealed class InMemorySourceIndex : SourceIndex, ILinkSource
    LinkSubscriptions ILinkSource.Subscriptions => _subscriptions;
    ExternalFiles? ILinkSource.ExternalFiles => null;
 
+   /// <inheritdoc/>
+   public override SnameFilterConfig SnameFilter
+   {
+      get;
+      set
+      {
+         ThrowIfDisposed();
+         if (Interlocked.Exchange(ref field, value) != value) _subscriptions.NotifySymbolContexts();
+      }
+   } = new();
+
    /// <summary>Adds a file by absolute path. Existing declarations in it are preserved.</summary>
    public void AddFile(string filePath) => Edit(filePath, before => before ?? CSharpDeclarations.Empty);
 

@@ -3,10 +3,12 @@ using System.Buffers;
 namespace Loynks.Indexing;
 
 /// <summary>Resolves one occurrence on one snapshot. A longer spelling wins only within its own checkout.</summary>
-sealed class ReferenceResolution(LinkContext context, IndexedSources snapshot, IReadOnlyCollection<WatchFolderConfig> folders)
+sealed class ReferenceResolution(LinkContext context, IndexedSources snapshot, IReadOnlyCollection<WatchFolderConfig> folders,
+                                 SnameFilter snameFilter)
 {
    readonly LinkContext _context = context;
    readonly IndexedSources _snapshot = snapshot;
+   readonly SnameFilter _snameFilter = snameFilter;
    readonly SearchScope? _local = context.ScopeIn(snapshot);
    readonly List<ReferenceMatch> _matches = [];
    readonly Origins _origins = new(snapshot, context.ScopeIn(snapshot), folders);
@@ -36,7 +38,7 @@ sealed class ReferenceResolution(LinkContext context, IndexedSources snapshot, I
       // Repeat the normal spelling rules only for the remaining roots, on this short span alone.
       var limit = _matches.Count;
       var remaining = scope.Value with { Filter = InRemainingRoots };
-      var parts = TextReferences.Find(text, LinkFor, _snapshot, remaining, CancellationToken.None);
+      var parts = TextReferences.Find(text, LinkFor, _snapshot, remaining, _snameFilter.ForPartAt(start), CancellationToken.None);
       foreach (var part in parts)
          ResolveSpan(part.Link.Text, start + part.Range.Start.Value, remaining, localLinks);
 

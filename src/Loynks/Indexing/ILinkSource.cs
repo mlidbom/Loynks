@@ -5,6 +5,7 @@ interface ILinkSource
 {
    IReadOnlyCollection<WatchFolderConfig> Folders { get; }
    IndexedSources Current { get; }
+   SnameFilterConfig SnameFilter { get; }
    LinkSubscriptions Subscriptions { get; }
    ExternalFiles? ExternalFiles { get; }
 }

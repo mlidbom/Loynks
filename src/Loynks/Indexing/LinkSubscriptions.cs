@@ -17,22 +17,23 @@ sealed class LinkSubscriptions
          else it.Remove(context);
       });
 
-   public void NotifyAll()
-   {
-      foreach (var handler in _handlers.Locked(it => it.Values.ToArray())) handler();
-   }
+   public void NotifyAll() => HandlersOf(_ => true)?.Invoke();
+
+   public void NotifySymbolContexts() => HandlersOf(it => it.IncludesSymbols)?.Invoke();
 
    public Action? ForChanges(IndexedSources before, IndexedSources after, IEnumerable<string>? changedPaths)
    {
       if (before == after) return null;
       var changed = after.ChangesSince(before, changedPaths);
       if (!changed.Paths && !changed.Declarations) return null;
+      return HandlersOf(it => changed.Paths || it.IncludesSymbols);
+   }
 
-      Action? notify = null;
+   Action? HandlersOf(Func<LinkContext, bool> isAffected)
+   {
+      Action? handlers = null;
       foreach (var (context, handler) in _handlers.Locked(it => it.ToArray()))
-      {
-         if (changed.Paths || context.IncludesSymbols) notify += handler;
-      }
-      return notify;
+         if (isAffected(context)) handlers += handler;
+      return handlers;
    }
 }

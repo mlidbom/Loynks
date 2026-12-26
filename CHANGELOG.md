@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+## [0.9.0-alpha] - 2026-12-26
+
+### Added
+
+- Choose which snames in a text link, with `SourceIndexConfig.SnameFilter`. `SnameFilterConfig` has a property for each rule,
+  which a client can bind to a checkbox. Both are off by default, and then everything links as before.
+  - `SnameFilterConfig.RequireCamelCaseForLowercase`: `orderId` links, but an ordinary word such as `once` doesn't.
+  - `SnameFilterConfig.RequirePascalCaseAtSentenceStart`: after the end of another sentence on the same line, `OrderLine`
+    links, but `Order` doesn't.
+- Change the rules while the index runs, with `SourceIndex.SnameFilter`. No files are read again, and
+  `ILinkContext.Changed` tells the views to rescan their text.
+
+### Changed
+
+- Only an application's own implementation of `SourceIndex` needs the new property. The declaration cache format is the same.
+
+Install `Loynks` from the [shared feed](https://nuget.compze.net/index.json).
+
 ## [0.8.3-alpha] - 2026-12-26
 
 ### Fixed

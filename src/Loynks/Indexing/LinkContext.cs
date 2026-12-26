@@ -59,17 +59,18 @@ sealed class LinkContext(ILinkSource index, string? directory, PathVariables var
    IReadOnlyList<IReference> Find(string text, IndexedSources snapshot, CancellationToken cancellationToken)
    {
       var scope = ScopeIn(snapshot);
+      var snameFilter = new SnameFilter(_index.SnameFilter, text);
       var message = new MessageFiles(_index, _variables);
-      var local = TextReferences.Find(text, LocalLink, snapshot, scope, cancellationToken);
+      var local = TextReferences.Find(text, LocalLink, snapshot, scope, snameFilter, cancellationToken);
       var siblings = message.Find(snapshot, cancellationToken);
       if (siblings != null)
          local = TextReferences.Find(text, spelling => siblings.GetValueOrDefault(spelling) ?? LinkFor(snapshot, scope, spelling),
-                                     snapshot, scope, cancellationToken);
+                                     snapshot, scope, snameFilter, cancellationToken);
 
       // Scan the text once across all roots, regardless of how many worktrees the index watches.
       var acrossFolders = scope?.Everywhere;
-      var all = acrossFolders == null ? local : TextReferences.Find(text, Everywhere, snapshot, acrossFolders, cancellationToken);
-      return Reference.Combine(this, all, local, cancellationToken);
+      var all = acrossFolders == null ? local : TextReferences.Find(text, Everywhere, snapshot, acrossFolders, snameFilter, cancellationToken);
+      return Reference.Combine(this, text, all, local, cancellationToken);
 
       ILink? LocalLink(string spelling)
       {
@@ -87,7 +88,8 @@ sealed class LinkContext(ILinkSource index, string? directory, PathVariables var
    internal SearchScope? ScopeIn(IndexedSources snapshot) =>
       _directory == null ? null : new SearchScope(_directory, snapshot.Checkouts.RootOf(_directory) ?? _directory);
 
-   internal ReferenceResolution CurrentResolution() => new(this, _index.Current, _index.Folders);
+   internal ReferenceResolution CurrentResolution(string message) =>
+      new(this, _index.Current, _index.Folders, new SnameFilter(_index.SnameFilter, message));
 
    internal ILink? LinkFor(IndexedSources snapshot, SearchScope? scope, string spelling)
    {
