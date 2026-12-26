@@ -18,7 +18,7 @@ sealed class FolderIndex : SourceIndex, ILinkSource
    public LinkSubscriptions Subscriptions { get; } = new();
    public ExternalFiles ExternalFiles { get; }
 
-   public static Task<SourceIndex> StartAsync(SourceIndexConfig config, CancellationToken cancellationToken) =>
+   public static Task<SourceIndex> StartAsync(SourceIndexConfig config, string temporaryFolder, CancellationToken cancellationToken = default) =>
       Task.Run<SourceIndex>(async () =>
       {
          foreach (var folder in config.Folders)
@@ -29,7 +29,7 @@ sealed class FolderIndex : SourceIndex, ILinkSource
          }
 
          cancellationToken.ThrowIfCancellationRequested();
-         var index = new FolderIndex(config);
+         var index = new FolderIndex(config, temporaryFolder);
          try
          {
             await index._watcher.StartAsync(config, index.RecordChange, index._stopping).ConfigureAwait(false);
@@ -45,10 +45,10 @@ sealed class FolderIndex : SourceIndex, ILinkSource
          }
       }, cancellationToken);
 
-   FolderIndex(SourceIndexConfig config)
+   FolderIndex(SourceIndexConfig config, string temporaryFolder)
    {
       _config = config;
-      _cache = new DeclarationCache(config);
+      _cache = new DeclarationCache(config, temporaryFolder);
       _stopping = _lifetime.Token;
       ExternalFiles = new ExternalFiles(Subscriptions, _stopping);
    }

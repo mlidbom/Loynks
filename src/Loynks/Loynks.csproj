@@ -19,6 +19,8 @@
       <PackageReference Include="Compze.Threading" />
       <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
       <PackageReference Include="LibGit2Sharp" />
+      <!-- To give an index a temporary folder of its own. The specifications check everything through the public API. -->
+      <InternalsVisibleTo Include="Loynks.Specifications" />
       <!-- Ship the Git reader in this package. -->
       <ProjectReference Include="..\Loynks.Git\Loynks.Git.csproj" PrivateAssets="all" />
    </ItemGroup>

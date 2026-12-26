@@ -58,7 +58,7 @@ public abstract class SourceIndex : IDisposable
    /// folder. Every startup checks the actual working file contents and rebuilds the paths.
    /// </remarks>
    public static Task<SourceIndex> WatchAsync(SourceIndexConfig config, CancellationToken cancellationToken = default) =>
-      FolderIndex.StartAsync(config, cancellationToken);
+      FolderIndex.StartAsync(config, Path.GetTempPath(), cancellationToken);
 
    /// <summary>
    /// Returns a snapshot of outstanding indexing issues from memory. If a subfolder is

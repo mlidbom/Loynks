@@ -33,7 +33,9 @@ working set than the baseline. A restart can skip loading Roslyn until it first 
 - The file lives under `Loynks` in the user's temporary directory, keyed by the sorted set of
   watched root paths. A different set of roots or a different temporary directory gets its own file.
   A full scan can replace that file. Ordinary saves do not rewrite it. Old sets may leave files
-  behind until the temporary directory is cleaned. Watching the cache directory itself disables caching.
+  behind until the temporary directory is cleaned. Nothing is saved after a scan that covers the cache
+  directory or the temporary directory, or when the temporary directory doesn't exist. A scan skips a
+  directory that Git ignores, unless it is itself watched, is a checkout of its own or contains a tracked file.
 - The versioned binary format stores each distinct working-content SHA-256 once with its declaration
   kinds, qualified spellings, signatures and positions. It contains no worktree mapping. Delete it
   freely. Changes to the declaration reader or kind table require a format version change.

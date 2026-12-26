@@ -14,14 +14,13 @@ sealed class TemporaryShopWorktrees : IDisposable
    /// <summary>Views in the specifications wait for actual updates of the index, so they come soon after each change.</summary>
    public SourceIndexConfig Config => new([new(Main), new(Linked)]) { UpdateInterval = TimeSpan.FromMilliseconds(50) };
 
-   // Only the file for this scenario's unique pair of roots can be damaged or removed by a fact.
-   public string CacheFile
+   /// <summary>Only the file for this scenario's unique pair of roots can be damaged or removed by a fact.</summary>
+   public string CacheFile => CacheFileIn(Path.GetTempPath());
+
+   public string CacheFileIn(string temporaryFolder)
    {
-      get
-      {
-         var key = Encoding.UTF8.GetBytes((Main + "\n" + Linked).ToUpperInvariant());
-         return Path.Combine(Path.GetTempPath(), "Loynks", Convert.ToHexString(SHA256.HashData(key)) + ".bin");
-      }
+      var key = Encoding.UTF8.GetBytes((Main + "\n" + Linked).ToUpperInvariant());
+      return Path.Combine(temporaryFolder, "Loynks", Convert.ToHexString(SHA256.HashData(key)) + ".bin");
    }
 
    /// <summary>
