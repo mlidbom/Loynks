@@ -12,6 +12,5 @@
 
 # Symlinks into the .claude-shared catalog. A fresh checkout is made before its .claude-shared is attached, so Git for
 # Windows needs the symlink=dir hint to make a directory link one Windows can open as a folder. The glob covers every
-# shared skill, those adopted later included. The per-file links under path-scoped/01-shared/ need no hint.
-.claude/rules/01-universal-shared symlink=dir
+# shared skill, those adopted later included.
 .claude/skills/shared-* symlink=dir
