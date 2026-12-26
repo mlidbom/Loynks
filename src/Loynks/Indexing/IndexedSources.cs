@@ -28,14 +28,16 @@ sealed partial class IndexedSources(
          ? this
          : new IndexedSources(newFiles, newCheckouts, newIssues);
 
-   /// <summary>Position changes alone need no redraw. Paths also affect absolute-only views.</summary>
-   public (bool Paths, bool Declarations) ChangesSince(IndexedSources previous, IEnumerable<string>? editedPaths)
+   /// <summary>
+   /// Position changes alone need no redraw. Paths also affect absolute-only views.<br/>
+   /// Only the files in <paramref name="changedPaths"/> can differ. It is null when any file can, as after a full scan.
+   /// </summary>
+   public (bool Paths, bool Declarations) ChangesSince(IndexedSources previous, IEnumerable<string>? changedPaths)
    {
-      if (editedPaths == null && (!Checkouts.Matches(previous.Checkouts) || !Sources.HasSamePathsAs(previous.Sources)))
-         return (true, true);
+      if (!Checkouts.Matches(previous.Checkouts)) return (true, true);
 
       var declarations = false;
-      foreach (var path in editedPaths ?? Sources.Paths)
+      foreach (var path in changedPaths ?? previous.Sources.Paths.Concat(Sources.Paths))
       {
          var before = previous.Sources.At(path);
          var after = Sources.At(path);

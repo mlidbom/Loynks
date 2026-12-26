@@ -86,12 +86,11 @@ sealed class FolderIndex : SourceIndex, ILinkSource
       try
       {
          var previous = _current;
-         snapshot = edits == null
-            ? ReadFolders(previous)
-            : await edits.ApplyAsync(previous, _config, _stopping).ConfigureAwait(false);
+         var update = edits == null ? null : await edits.ApplyAsync(previous, _config, _stopping).ConfigureAwait(false);
+         snapshot = update?.Complete() ?? ReadFolders(previous);
          _stopping.ThrowIfCancellationRequested();
          _current = snapshot;
-         notify = Subscriptions.ForChanges(previous, snapshot, edits?.EditedFiles);
+         notify = Subscriptions.ForChanges(previous, snapshot, update?.ChangedPaths);
       }
       finally
       {

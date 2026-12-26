@@ -45,7 +45,6 @@ public sealed class InMemorySourceIndex : SourceIndex, ILinkSource
       Change(update =>
       {
          foreach (var root in roots) update.AddCheckout(root, repositoryPath: roots[0]);
-         return null;
       });
    }
 
@@ -103,21 +102,19 @@ public sealed class InMemorySourceIndex : SourceIndex, ILinkSource
       {
          var path = update.SpellingsOf(fullPath).FirstOrDefault() ?? fullPath;
          update.SetFile(path, change(update.At(path)));
-         return [path];
       });
    }
 
-   /// <param name="change">Returns the edited files, or null when it changed more than their contents.</param>
-   void Change(Func<IndexedSources.Update, IReadOnlyList<string>?> change)
+   void Change(Action<IndexedSources.Update> change)
    {
       var notify = _state.Locked(state =>
       {
          var previous = state.Current;
          var update = new IndexedSources.Update(previous);
-         var editedFiles = change(update);
+         change(update);
          var next = update.Complete();
          state.Snapshot = next;
-         return _subscriptions.ForChanges(previous, next, editedFiles);
+         return _subscriptions.ForChanges(previous, next, update.ChangedPaths);
       });
       notify?.Invoke();
    }

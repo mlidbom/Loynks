@@ -70,21 +70,21 @@ sealed class SymbolLookup
       return longest > sname.Length ? longest : 0;
    }
 
-   public SymbolLookup AfterEdits(IEnumerable<string> paths, SourceFiles before, SourceFiles after,
+   public SymbolLookup AfterEdits(IEnumerable<string> paths, IndexedSources before, SourceFiles after,
                                   Checkouts checkouts)
    {
+      var sameCheckouts = checkouts == before.Checkouts;
       var edits = new Dictionary<string, SymbolGroupEdit>(StringComparer.Ordinal);
       foreach (var path in paths)
       {
-         var oldFile = before.At(path) ?? CSharpDeclarations.Empty;
+         var oldFile = before.Sources.At(path) ?? CSharpDeclarations.Empty;
          var newFile = after.At(path) ?? CSharpDeclarations.Empty;
-         if (oldFile == newFile) continue;
-
          var original = oldFile.In(path).ToLookup(it => it.Declaration.Sname);
          var replacements = newFile.In(path).ToLookup(it => it.Declaration.Sname);
          foreach (var sname in original.Select(it => it.Key).Union(replacements.Select(it => it.Key)))
          {
-            if (original[sname].SequenceEqual(replacements[sname])) continue;
+            // Moving a checkout boundary can change even an unedited namespace's representative.
+            if (sameCheckouts && original[sname].SequenceEqual(replacements[sname])) continue;
             if (!edits.TryGetValue(sname, out var edit))
             {
                edit = new SymbolGroupEdit(_groups.TryGetValue(sname, out var group) ? group.Blocks : []);

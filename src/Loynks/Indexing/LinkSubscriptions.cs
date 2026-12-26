@@ -22,10 +22,10 @@ sealed class LinkSubscriptions
       foreach (var handler in _handlers.Locked(it => it.Values.ToArray())) handler();
    }
 
-   public Action? ForChanges(IndexedSources before, IndexedSources after, IEnumerable<string>? editedPaths)
+   public Action? ForChanges(IndexedSources before, IndexedSources after, IEnumerable<string>? changedPaths)
    {
       if (before == after) return null;
-      var changed = after.ChangesSince(before, editedPaths);
+      var changed = after.ChangesSince(before, changedPaths);
       if (!changed.Paths && !changed.Declarations) return null;
 
       Action? notify = null;

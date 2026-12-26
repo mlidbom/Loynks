@@ -121,6 +121,17 @@ public class When_searching_an_index_that_the_client_supplies : IDisposable
       refreshes.Must().Be(1);
    }
 
+   [XF] public void a_namespace_also_opens_in_a_nested_worktree_that_is_supplied_after_its_types()
+   {
+      const string nested = @"C:\Shop\worktrees\pricing";
+      string[] files = [Path.Combine(Root, "Order.cs"), Path.Combine(nested, "Order.cs")];
+      _index.AddRepository(Root);
+      foreach (var file in files) _index.AddType("Shop.Sales.Order", file, line: 3);
+      Context.Resolve("Shop.Sales").Single().FilePath.Must().Be(files[0]);
+      _index.AddRepository(Root, nested);
+      Context.Resolve("Shop.Sales").Select(it => it.FilePath).Must().ContainExactlyInAnyOrder(files);
+   }
+
    [XF] public async Task files_outside_every_repository_are_separate_hits()
    {
       _index.AddFile(@"C:\Shop\Sales\Terms.md");

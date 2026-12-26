@@ -13,7 +13,10 @@ sealed partial class IndexedSources
       FileLookup _files = original._files;
       Checkouts _checkouts = original.Checkouts;
       IReadOnlyList<IndexingIssue> _issues = original.Issues;
-      HashSet<string>? _changedPaths;
+      readonly HashSet<string> _changedPaths = new(StringComparer.Ordinal);
+
+      /// <summary>The files that were added, removed or edited, or now belong to another checkout.</summary>
+      public IReadOnlyCollection<string> ChangedPaths => _changedPaths;
 
       public CSharpDeclarations? At(string path) => _sources.At(path);
 
@@ -28,13 +31,7 @@ sealed partial class IndexedSources
 
          _issues = _issues.Where(it => !changes.Covers(it.Path)).Concat(issues).ToList().AsReadOnly();
          var replaced = _checkouts.Replacing(changes, checkouts);
-         if (!_checkouts.Matches(replaced))
-         {
-            _checkouts = replaced;
-            _sources = _sources.Replacing(changes, current);
-            _files = new FileLookup(_sources.Paths);
-            return;
-         }
+         if (!_checkouts.Matches(replaced)) SetCheckouts(replaced, affected: current);
 
          foreach (var path in _sources.Paths)
             if (changes.Covers(path) && current.At(path) == null) SetContents(path, null);
@@ -43,7 +40,20 @@ sealed partial class IndexedSources
          _sources = _sources.WithFolders(changes, current);
       }
 
-      public void AddCheckout(string root, string repositoryPath) => _checkouts = _checkouts.With(root, repositoryPath);
+      public void AddCheckout(string root, string repositoryPath) =>
+         SetCheckouts(_checkouts.With(root, repositoryPath), affected: _sources);
+
+      void SetCheckouts(Checkouts checkouts, SourceFiles affected)
+      {
+         _changedPaths.UnionWith(affected.Paths.Where(HasOtherCheckout));
+         _checkouts = checkouts;
+
+         bool HasOtherCheckout(string path)
+         {
+            var folder = Path.GetDirectoryName(path.AsSpan());
+            return checkouts.RootOf(folder) != _checkouts.RootOf(folder);
+         }
+      }
 
       public void SetFile(string path, CSharpDeclarations? declarations, IndexingIssue? issue = null)
       {
@@ -64,22 +74,14 @@ sealed partial class IndexedSources
          else if (before == null) _files = _files.Adding(path);
 
          _sources = _sources.WithEdit(path, declarations);
-         if (before?.Declarations.Count > 0 || declarations?.Declarations.Count > 0)
-            (_changedPaths ??= new(StringComparer.Ordinal)).Add(path);
+         _changedPaths.Add(path);
       }
 
       public IndexedSources Complete()
       {
          if (_sources == _original.Sources && _checkouts == _original.Checkouts && ReferenceEquals(_issues, _original.Issues)) return _original;
-         return new IndexedSources(_sources, _files, UpdatedSymbols(), _checkouts, _issues);
-      }
-
-      SymbolLookup UpdatedSymbols()
-      {
-         // Moving a checkout boundary can change even an unedited namespace's representative.
-         if (_checkouts != _original.Checkouts) return new SymbolLookup(_sources.Symbols, _checkouts);
-         if (_changedPaths == null) return _original._symbols;
-         return _original._symbols.AfterEdits(_changedPaths, _original.Sources, _sources, _checkouts);
+         var symbols = _original._symbols.AfterEdits(_changedPaths, _original, _sources, _checkouts);
+         return new IndexedSources(_sources, _files, symbols, _checkouts, _issues);
       }
    }
 }

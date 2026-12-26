@@ -5,19 +5,16 @@ namespace Loynks.Indexing.Watching;
 
 /// <summary>
 /// The paths that changed since the last update. Rechecks changed folders and applies individual saves
-/// outside them before publishing one snapshot.
+/// outside them, all in one <see cref="IndexedSources.Update"/>.
 /// </summary>
 sealed class SourceEdits
 {
    readonly HashSet<string> _paths = new(StringComparer.Ordinal);
 
-   /// <summary>Paths to compare for view refreshes. A folder walk can change other paths, so it leaves this null.</summary>
-   public IEnumerable<string>? EditedFiles { get; private set; }
-
    public bool IsEmpty => _paths.Count == 0;
    public void Include(string path) => _paths.Add(path);
 
-   public async Task<IndexedSources> ApplyAsync(IndexedSources snapshot, SourceIndexConfig config, CancellationToken cancellationToken)
+   public async Task<IndexedSources.Update> ApplyAsync(IndexedSources snapshot, SourceIndexConfig config, CancellationToken cancellationToken)
    {
       var folders = new ChangedFolders();
       var files = new List<string>();
@@ -52,10 +49,9 @@ sealed class SourceEdits
          new FolderScan(snapshot).ReadChanges(folders, config, update, cancellationToken);
          files.RemoveAll(folders.Covers);
       }
-      else EditedFiles = files;
 
       await ApplyFilesAsync(update, files, cancellationToken).ConfigureAwait(false);
-      return update.Complete();
+      return update;
    }
 
    static async Task ApplyFilesAsync(IndexedSources.Update update, IEnumerable<string> paths,

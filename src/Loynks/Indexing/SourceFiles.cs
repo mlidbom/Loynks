@@ -20,10 +20,6 @@ sealed class SourceFiles(ImmutableDictionary<string, CSharpDeclarations> byPath,
    public SourceFiles WithFolders(ChangedFolders changes, SourceFiles current) =>
       new(_byPath, changes.Replacing(_folders, current._folders));
 
-   public SourceFiles Replacing(ChangedFolders changes, SourceFiles current) =>
-      new(_byPath.RemoveRange(Paths.Where(changes.Covers)).SetItems(current._byPath),
-          changes.Replacing(_folders, current._folders));
-
    public bool HasSameContentsAs(SourceFiles previous) =>
       _folders.SetEquals(previous._folders) && _byPath.Count == previous._byPath.Count &&
       _byPath.All(it => previous.At(it.Key) == it.Value);
@@ -33,9 +29,6 @@ sealed class SourceFiles(ImmutableDictionary<string, CSharpDeclarations> byPath,
    /// <summary>What the files declare, once for all the files with the same content.</summary>
    public IReadOnlyList<CSharpDeclarations> DistinctContents =>
       field ??= _byPath.Values.Where(it => it.Declarations.Count > 0).Distinct().ToArray();
-
-   public bool HasSamePathsAs(SourceFiles previous) =>
-      _byPath.Count == previous._byPath.Count && Paths.All(previous._byPath.ContainsKey);
 
    public Dictionary<string, CSharpDeclarations> DeclarationsByContent()
    {

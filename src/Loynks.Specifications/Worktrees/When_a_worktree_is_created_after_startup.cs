@@ -45,6 +45,32 @@ public class When_a_worktree_is_created_after_startup
       index.GetDiagnostics().Must().BeEmpty();
    }
 
+   [XF] public async Task links_follow_the_checkout_when_it_moves_to_another_folder()
+   {
+      using var shop = new TemporaryShopWorktrees();
+      await shop.CreateMainAsync();
+      var parent = Directory.CreateDirectory(shop.Linked).FullName;
+      await shop.KeepOutEnclosingCheckoutAsync();
+      var first = Path.Combine(parent, "first");
+      var second = Path.Combine(parent, "second");
+      await Git.Run(shop.Main, "worktree", "add", "--quiet", "--detach", first);
+      using var index = await SourceIndex.WatchAsync(shop.Config);
+      await index.CatchUpAsync();
+      const string text = "Order.Save Shop.slnx Shop.Purchasing";
+      var main = index.ForDirectory(shop.Main);
+      var references = await main.FindLinksAsync(text);
+      references.Count.Must().Be(3);
+      Checkouts().Must().SequenceEqual([first, first, first]);
+
+      await new OpenMessage(main, text).RefreshAfterAsync(
+         () => Git.Run(shop.Main, "worktree", "move", first, second),
+         () => Checkouts().SequenceEqual([second, second, second]));
+      references.All(it => it.ResolveAll().Count(match => match.IsLocal) == 1).Must().BeTrue();
+      index.GetDiagnostics().Must().BeEmpty();
+
+      string?[] Checkouts() => [.. references.SelectMany(it => it.ResolveAll()).Where(it => !it.IsLocal).Select(it => it.Root)];
+   }
+
    [XF] public async Task opening_an_independent_index_leaves_the_original_links_usable()
    {
       using var shop = new TemporaryShopWorktrees();
