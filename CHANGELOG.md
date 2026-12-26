@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Changed
+
+- After a worktree was added or removed, or a build added folders, the next update of a large index costs less than half
+  the processor time. With 430,000 files, it takes 2.1 s instead of 4.3 s after a worktree with 9,100 files was added,
+  1.0 s instead of 2.9 s after it was removed, and 0.02 s instead of 0.4 s after a build.
+- The public API and the declaration cache format are unchanged.
+
 ## [0.8.1-alpha] - 2026-12-26
 
 ### Fixed

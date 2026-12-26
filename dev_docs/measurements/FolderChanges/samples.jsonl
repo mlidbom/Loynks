@@ -1,0 +1,42 @@
+{"commit":"88f047a","files":434379,"csharpFiles":71304,"ignoredFiles":0,"change":"file saved","CpuMs":0,"ElapsedMs":0.6,"Allocated":16400,"losses":0,"heap":434044000}
+{"commit":"88f047a","files":434379,"csharpFiles":71304,"ignoredFiles":0,"change":"folder added","CpuMs":468.75,"ElapsedMs":433.7,"Allocated":10542472,"losses":0,"heap":444666080}
+{"commit":"88f047a","files":434379,"csharpFiles":71304,"ignoredFiles":0,"change":"folder renamed","CpuMs":500,"ElapsedMs":499.3,"Allocated":10528584,"losses":0,"heap":444667000}
+{"commit":"88f047a","files":434379,"csharpFiles":71304,"ignoredFiles":0,"change":"folder removed","CpuMs":281.25,"ElapsedMs":276.9,"Allocated":1471056,"losses":0,"heap":435581640}
+{"commit":"88f047a","files":434379,"csharpFiles":71304,"ignoredFiles":0,"change":"ignored folder added, file saved","CpuMs":390.625,"ElapsedMs":396.5,"Allocated":7093608,"losses":0,"heap":441224592}
+{"commit":"88f047a","files":434379,"csharpFiles":71304,"ignoredFiles":0,"change":"worktree added","CpuMs":3046.875,"ElapsedMs":3846.7,"Allocated":431732664,"losses":0,"heap":653173296}
+{"commit":"88f047a","files":434379,"csharpFiles":71304,"ignoredFiles":0,"change":"worktree removed","CpuMs":2484.375,"ElapsedMs":2858.5,"Allocated":350349856,"losses":0,"heap":654255232}
+{"commit":"88f047a","files":434379,"csharpFiles":71304,"ignoredFiles":0,"change":"file saved","CpuMs":0,"ElapsedMs":0.5,"Allocated":16400,"losses":0,"heap":434203440}
+{"commit":"88f047a","files":434379,"csharpFiles":71304,"ignoredFiles":0,"change":"folder added","CpuMs":375,"ElapsedMs":348.2,"Allocated":10549104,"losses":0,"heap":444732384}
+{"commit":"88f047a","files":434379,"csharpFiles":71304,"ignoredFiles":0,"change":"folder renamed","CpuMs":359.375,"ElapsedMs":345.1,"Allocated":10528616,"losses":0,"heap":444694024}
+{"commit":"88f047a","files":434379,"csharpFiles":71304,"ignoredFiles":0,"change":"folder removed","CpuMs":218.75,"ElapsedMs":219.7,"Allocated":1471016,"losses":0,"heap":435617528}
+{"commit":"88f047a","files":434379,"csharpFiles":71304,"ignoredFiles":0,"change":"ignored folder added, file saved","CpuMs":359.375,"ElapsedMs":323.1,"Allocated":7109976,"losses":0,"heap":441268208}
+{"commit":"88f047a","files":434379,"csharpFiles":71304,"ignoredFiles":0,"change":"worktree added","CpuMs":4656.25,"ElapsedMs":8292.9,"Allocated":433667192,"losses":0,"heap":654452616}
+{"commit":"88f047a","files":434379,"csharpFiles":71304,"ignoredFiles":0,"change":"worktree removed","CpuMs":2984.375,"ElapsedMs":3208.3,"Allocated":349962008,"losses":0,"heap":653711216}
+{"commit":"88f047a","files":434398,"csharpFiles":71323,"ignoredFiles":75000,"change":"file saved","CpuMs":0,"ElapsedMs":0.7,"Allocated":17232,"losses":0,"heap":434189160}
+{"commit":"88f047a","files":434398,"csharpFiles":71323,"ignoredFiles":75000,"change":"folder added","CpuMs":437.5,"ElapsedMs":447.8,"Allocated":10542360,"losses":0,"heap":444828448}
+{"commit":"88f047a","files":434398,"csharpFiles":71323,"ignoredFiles":75000,"change":"folder renamed","CpuMs":656.25,"ElapsedMs":700.6,"Allocated":10533792,"losses":0,"heap":444809408}
+{"commit":"88f047a","files":434398,"csharpFiles":71323,"ignoredFiles":75000,"change":"folder removed","CpuMs":343.75,"ElapsedMs":320.6,"Allocated":1471040,"losses":0,"heap":435738280}
+{"commit":"88f047a","files":434398,"csharpFiles":71323,"ignoredFiles":75000,"change":"ignored folder added, file saved","CpuMs":500,"ElapsedMs":568.1,"Allocated":7094104,"losses":0,"heap":441398528}
+{"commit":"88f047a","files":434398,"csharpFiles":71323,"ignoredFiles":75000,"change":"worktree added","CpuMs":4343.75,"ElapsedMs":5407.9,"Allocated":487604016,"losses":0,"heap":689859600}
+{"commit":"88f047a","files":434398,"csharpFiles":71323,"ignoredFiles":75000,"change":"worktree removed","CpuMs":2890.625,"ElapsedMs":2991.6,"Allocated":406130472,"losses":0,"heap":682552112}
+{"commit":"b568056","files":465200,"csharpFiles":73328,"ignoredFiles":0,"change":"file saved","CpuMs":0,"ElapsedMs":0.5,"Allocated":16400,"losses":0,"heap":453834216}
+{"commit":"b568056","files":465200,"csharpFiles":73328,"ignoredFiles":0,"change":"folder added","CpuMs":437.5,"ElapsedMs":402.7,"Allocated":10542512,"losses":0,"heap":464448168}
+{"commit":"b568056","files":465200,"csharpFiles":73328,"ignoredFiles":0,"change":"folder renamed","CpuMs":375,"ElapsedMs":352.7,"Allocated":10528672,"losses":0,"heap":464432048}
+{"commit":"b568056","files":465200,"csharpFiles":73328,"ignoredFiles":0,"change":"folder removed","CpuMs":250,"ElapsedMs":257.3,"Allocated":1462800,"losses":0,"heap":455347016}
+{"commit":"b568056","files":465200,"csharpFiles":73328,"ignoredFiles":0,"change":"ignored folder added, file saved","CpuMs":31.25,"ElapsedMs":15,"Allocated":7093664,"losses":0,"heap":460981360}
+{"commit":"b568056","files":465200,"csharpFiles":73328,"ignoredFiles":0,"change":"worktree added","CpuMs":2062.5,"ElapsedMs":2787.3,"Allocated":186407176,"losses":0,"heap":524413640}
+{"commit":"b568056","files":465200,"csharpFiles":73328,"ignoredFiles":0,"change":"worktree removed","CpuMs":765.625,"ElapsedMs":726.9,"Allocated":110283400,"losses":0,"heap":523027568}
+{"commit":"b568056","files":465200,"csharpFiles":73328,"ignoredFiles":0,"change":"file saved","CpuMs":0,"ElapsedMs":0.5,"Allocated":16400,"losses":0,"heap":453867744}
+{"commit":"b568056","files":465200,"csharpFiles":73328,"ignoredFiles":0,"change":"folder added","CpuMs":328.125,"ElapsedMs":339.2,"Allocated":10540272,"losses":0,"heap":464542264}
+{"commit":"b568056","files":465200,"csharpFiles":73328,"ignoredFiles":0,"change":"folder renamed","CpuMs":437.5,"ElapsedMs":431.5,"Allocated":10528672,"losses":0,"heap":464528576}
+{"commit":"b568056","files":465200,"csharpFiles":73328,"ignoredFiles":0,"change":"folder removed","CpuMs":234.375,"ElapsedMs":229.9,"Allocated":1462856,"losses":0,"heap":455451936}
+{"commit":"b568056","files":465200,"csharpFiles":73328,"ignoredFiles":0,"change":"ignored folder added, file saved","CpuMs":15.625,"ElapsedMs":12.6,"Allocated":7094296,"losses":0,"heap":461087136}
+{"commit":"b568056","files":465200,"csharpFiles":73328,"ignoredFiles":0,"change":"worktree added","CpuMs":1343.75,"ElapsedMs":1697.4,"Allocated":185274376,"losses":0,"heap":540817472}
+{"commit":"b568056","files":465200,"csharpFiles":73328,"ignoredFiles":0,"change":"worktree removed","CpuMs":953.125,"ElapsedMs":1006.2,"Allocated":110662880,"losses":0,"heap":523426688}
+{"commit":"b568056","files":431948,"csharpFiles":70641,"ignoredFiles":75000,"change":"file saved","CpuMs":0,"ElapsedMs":0.5,"Allocated":16536,"losses":0,"heap":429638544}
+{"commit":"b568056","files":431948,"csharpFiles":70641,"ignoredFiles":75000,"change":"folder added","CpuMs":296.875,"ElapsedMs":285.5,"Allocated":10534328,"losses":0,"heap":440264320}
+{"commit":"b568056","files":431948,"csharpFiles":70641,"ignoredFiles":75000,"change":"folder renamed","CpuMs":281.25,"ElapsedMs":286,"Allocated":10520440,"losses":0,"heap":440248224}
+{"commit":"b568056","files":431948,"csharpFiles":70641,"ignoredFiles":75000,"change":"folder removed","CpuMs":203.125,"ElapsedMs":202.3,"Allocated":1462856,"losses":0,"heap":431180384}
+{"commit":"b568056","files":431948,"csharpFiles":70641,"ignoredFiles":75000,"change":"ignored folder added, file saved","CpuMs":15.625,"ElapsedMs":17.1,"Allocated":7093664,"losses":0,"heap":436823000}
+{"commit":"b568056","files":431948,"csharpFiles":70641,"ignoredFiles":75000,"change":"worktree added","CpuMs":2062.5,"ElapsedMs":2529.3,"Allocated":240833136,"losses":0,"heap":541429184}
+{"commit":"b568056","files":431948,"csharpFiles":70641,"ignoredFiles":75000,"change":"worktree removed","CpuMs":1078.125,"ElapsedMs":1117.8,"Allocated":165040240,"losses":0,"heap":540155240}
