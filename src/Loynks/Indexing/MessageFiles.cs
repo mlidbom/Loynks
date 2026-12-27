@@ -44,7 +44,9 @@ sealed class MessageFiles(ILinkSource source, PathVariables variables)
                if (parent != null) folders.Add(parent);
                if (expansion.Resolution == VariableResolution.FirstExisting) break;
             }
-            else
+            // What may be prose after a path names no folder until the file is found. Otherwise every filename in a long
+            // message would be checked in each of the folders that its prose seems to name.
+            else if (!PathGaps.MayEndPathIn(path))
             {
                // A directory mention is confirmed by the exact child itself. If the file
                // check is still pending, queue its possible sibling now for the same catch-up.
@@ -54,6 +56,8 @@ sealed class MessageFiles(ILinkSource source, PathVariables variables)
          }
       }
 
+      //performance: Checks every unmatched filename in every folder. 400 full paths whose files are missing, or not checked yet,
+      //             beside 400 unmatched filenames cost 160,000 disk checks: 4 to 14 s in the background, measured 2026-12-27.
       possible.ExceptWith(folders);
       Dictionary<string, ILink>? found = null;
       foreach (var reference in _unmatched)

@@ -30,7 +30,7 @@ public abstract class When_searching_the_shop_for_files(IndexedShop shop, string
          References.Must().SequenceEqual(["Shop.Sales/Terms.md", "Shop.Purchasing/Terms.md"]);
    }
 
-   public class by_a_path(IndexedShop shop) : When_searching_the_shop_for_files(shop, "Sal/Ter")
+   public class by_a_path(IndexedShop shop) : When_searching_the_shop_for_files(shop, "Shop.Sal/Ter")
    {
       [XF] public void the_folder_narrows_the_search() => References.Must().SequenceEqual(["Shop.Sales/Terms.md"]);
    }

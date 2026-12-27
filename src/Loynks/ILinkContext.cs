@@ -37,7 +37,7 @@ public interface ILinkContext
    /// a matching qualified suffix stays together and earlier words can each make a link.
    /// For example, <c>Missing.Order.Save</c> can link <c>Order.Save</c>. An ambiguous reference gets one
    /// link with all its <see cref="IReference.Kinds"/>.
-   /// For paths with spaces the longest matching path wins at a given start.
+   /// For paths with spaces or other punctuation in their names the longest matching path wins at a given start.
    /// File positions such as <c>:7</c>, <c>:7:16</c>, <c>:7-10</c>, <c>#L7</c>, <c>#L7-L10</c> and <c>(7,16)</c>
    /// are part of the link. See <see cref="FilePosition"/>.<br/>
    /// An unmatched filename with an extension can also link in a folder mentioned by a full

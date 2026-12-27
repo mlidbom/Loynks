@@ -34,7 +34,7 @@ sealed class Reference(LinkContext context, string message, LinkSpan occurrence,
             next++;
          }
 
-         // Paths containing spaces can cross rather than nest. Never cut a local path in two.
+         // Paths with gaps can cross rather than nest. Never cut a local path in two.
          if (next < local.Count && local[next].Range.Start.Value < end)
          {
             next = first;

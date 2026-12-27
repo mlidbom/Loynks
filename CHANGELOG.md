@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- A path links as a whole when its folders or its filename have punctuation that Windows allows in them, such as
+  `C:\Dev\Fix this. Now\Order.cs`, `C:\Dev\can't read (yet) - why\Order.cs`, `ICodexFixture{TCodex}.cs` and `a--b.md`. Until now,
+  Loynks stopped reading at the punctuation, also in most quotes, so a full path to a file in a worktree with such a name didn't
+  link. This applies to files outside the watched folders too.
+- A `file:///` link with escaped characters, such as `file:///C:/Shop/Shop%20Docs/Terms.md`, links.
+
+### Changed
+
+- Nothing else: the public API, the declaration cache format and the time it takes to scan a text are the same.
+
 ## [0.10.0-alpha] - 2026-12-27
 
 ### Added

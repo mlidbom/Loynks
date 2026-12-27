@@ -6,9 +6,8 @@ namespace Loynks.Indexing;
 static partial class TextReferences
 {
    const string WebAddress = @"(?i:https?://)[^\s<>""'`]+";
-   //bug: A path with other characters that Windows allows in filenames doesn't link as a whole, such as the braces in
-   //     ICodexFixture{TCodex}.cs. Neither does one with punctuation in a row, such as "a - b.md" and "a--b.md".
-   //     Reading braces here would also join words that code separates with them, such as Foo{Bar}.
+   //bug: A path doesn't link when punctuation starts its first name, such as "+page.svelte" and "%TEMP%\(old) logs\a.log".
+   //     Without quotes, neither does one whose last name ends with punctuation, such as "C:\Shop\notes (old)".
    const string PathOrReference = @"(?:(?:(?i:file:///)?[a-zA-Z]:|" + PathVariables.Pattern +
                                   @"|~)?[\\/]|(?:\.\.?[\\/])+)?(?:\.?\w+)(?:[\\/]\.?\w+|[.-]\w+)*";
 
@@ -17,9 +16,6 @@ static partial class TextReferences
 
    [GeneratedRegex(@"\w+")]
    private static partial Regex Words();
-
-   [GeneratedRegex(@"\A +[\w.-]+(?:[\\/][\w.-]+)*\b")]
-   private static partial Regex Continuation();
 
    public static IReadOnlyList<LinkSpan> Find(string text, Func<string, ILink?> linkFor, IndexedSources snapshot,
                                               SearchScope? scope, SnameFilter snameFilter, CancellationToken cancellationToken)
@@ -68,33 +64,10 @@ static partial class TextReferences
 
       bool TryLongerPath(int start, int length)
       {
-         var end = start + length;
-         if (end == text.Length || text[end] != ' ') return false;
-         var first = text.AsSpan(start, length);
-         var absolute = Path.IsPathFullyQualified(first) || first[0] is '%' or '$' or '~' or '/' ||
-                        first.StartsWith("file:///", StringComparison.OrdinalIgnoreCase);
-         if (start > 0 && text[start - 1] is '"' or '\'' or '`')
-         {
-            var closing = text.AsSpan(end).IndexOfAny(text[start - 1], '\r', '\n');
-            if (closing > 0 && text[end + closing] == text[start - 1] && TryLink(start, length + closing)) return true;
-         }
-
-         // For an external path we may have no indexed components. Try up to the end of
-         // the filename or punctuation. Quotes above also allow punctuation inside paths.
-         List<int>? lengths = null;
-         while (end < text.Length && text[end] == ' ')
-         {
-            cancellationToken.ThrowIfCancellationRequested();
-            var component = Path.GetFileName(text.AsSpan(start, end - start));
-            if (!snapshot.CanContinue(component.ToString()) && (!absolute || Path.HasExtension(component) || component.Length >= 255)) break;
-            var more = Continuation().EnumerateMatches(text.AsSpan(end));
-            if (!more.MoveNext()) break;
-            end += more.Current.Length;
-            (lengths ??= []).Add(end - start);
-         }
-         if (lengths == null) return false;
-         for (var i = lengths.Count - 1; i >= 0; i--)
-            if (TryLink(start, lengths[i])) return true;
+         var path = new PathInText(text, start, length, snapshot);
+         if (path.LengthInQuotes is { } quoted && TryLink(start, quoted)) return true;
+         foreach (var longer in path.LongerLengths(cancellationToken))
+            if (TryLink(start, longer)) return true;
          return false;
       }
 

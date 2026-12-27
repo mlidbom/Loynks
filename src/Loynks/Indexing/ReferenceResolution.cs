@@ -60,7 +60,7 @@ sealed class ReferenceResolution(LinkContext context, IndexedSources snapshot, I
    static bool CanSplit(string text) =>
       !Path.IsPathRooted(text) && text[0] is not ('$' or '%') && !text.StartsWith("~/", StringComparison.Ordinal) &&
       !text.StartsWith("file:///", StringComparison.OrdinalIgnoreCase) &&
-      text.AsSpan().ContainsAny(Separators);
+      (text.AsSpan().ContainsAny(Separators) || PathGaps.AreIn(text));
 
    // Symbol matches and candidates for a shorter spelling already came from the index.
    // Only an explicit file or its sibling could have been found by an external check.

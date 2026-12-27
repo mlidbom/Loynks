@@ -6,41 +6,23 @@ namespace Loynks.Indexing;
 sealed class FileLookup
 {
    readonly ImmutableDictionary<string, Destination[]> _groups;
-   readonly ImmutableDictionary<string, int> _beforeSpaces;
+   readonly NamesBeforeGaps _namesBeforeGaps;
 
    public FileLookup(IEnumerable<string> paths)
    {
       _groups = paths.GroupBy(it => Path.GetFileName(it), StringComparer.OrdinalIgnoreCase)
          .ToImmutableDictionary(it => it.Key, it => it.Select(DestinationOf).ToArray(), StringComparer.OrdinalIgnoreCase);
-      _beforeSpaces = paths.SelectMany(Prefixes).CountBy(it => it, StringComparer.OrdinalIgnoreCase)
-         .ToImmutableDictionary(StringComparer.OrdinalIgnoreCase);
+      _namesBeforeGaps = new NamesBeforeGaps(paths);
    }
 
-   FileLookup(ImmutableDictionary<string, Destination[]> groups, ImmutableDictionary<string, int> beforeSpaces)
+   FileLookup(ImmutableDictionary<string, Destination[]> groups, NamesBeforeGaps namesBeforeGaps)
    {
       _groups = groups;
-      _beforeSpaces = beforeSpaces;
+      _namesBeforeGaps = namesBeforeGaps;
    }
 
-   // Only try joining words where a file or folder component can continue past a space.
-   public bool CanContinue(string component) => _beforeSpaces.ContainsKey(component);
-
-   static IEnumerable<string> Prefixes(string path)
-   {
-      for (var space = path.IndexOf(' ', StringComparison.Ordinal); space >= 0; space = path.IndexOf(' ', space + 1, StringComparison.Ordinal))
-         yield return Path.GetFileName(path[..space]);
-   }
-
-   ImmutableDictionary<string, int> AdjustPrefixes(string path, int adjustment)
-   {
-      var counts = _beforeSpaces;
-      foreach (var prefix in Prefixes(path))
-      {
-         var count = counts.GetValueOrDefault(prefix) + adjustment;
-         counts = count == 0 ? counts.Remove(prefix) : counts.SetItem(prefix, count);
-      }
-      return counts;
-   }
+   /// <summary>Whether a file or folder has <paramref name="component"/> before a gap in its name. See <see cref="PathGaps"/>.</summary>
+   public bool CanContinue(string component) => _namesBeforeGaps.Contains(component);
 
    public IEnumerable<Destination> this[string filename] => _groups.GetValueOrDefault(filename, []);
 
@@ -86,7 +68,7 @@ sealed class FileLookup
    public FileLookup Adding(string path)
    {
       var filename = Path.GetFileName(path);
-      return new FileLookup(_groups.SetItem(filename, [.. this[filename], DestinationOf(path)]), AdjustPrefixes(path, 1));
+      return new FileLookup(_groups.SetItem(filename, [.. this[filename], DestinationOf(path)]), _namesBeforeGaps.Adding(path));
    }
 
    public FileLookup Removing(string path)
@@ -94,7 +76,7 @@ sealed class FileLookup
       var filename = Path.GetFileName(path);
       var remaining = this[filename].Where(it => it.FilePath != path).ToArray();
       return new FileLookup(remaining.Length == 0 ? _groups.Remove(filename) : _groups.SetItem(filename, remaining),
-                            AdjustPrefixes(path, -1));
+                            _namesBeforeGaps.Removing(path));
    }
 
    static Destination DestinationOf(string path) => new(new LinkKind.File(), path, null, null);
