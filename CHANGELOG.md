@@ -9,6 +9,9 @@
   Loynks stopped reading at the punctuation, also in most quotes, so a full path to a file in a worktree with such a name didn't
   link. This applies to files outside the watched folders too.
 - A `file:///` link with escaped characters, such as `file:///C:/Shop/Shop%20Docs/Terms.md`, links.
+- A message with many full paths and many bare filenames, all of files that don't exist, no longer keeps the disk busy for seconds.
+  Loynks looked for each filename in each path, in case the path was a folder's. Now it first checks whether that folder exists.
+  With 400 of each, that takes 0.05 s in the background instead of 4 to 10 s.
 
 ### Changed
 

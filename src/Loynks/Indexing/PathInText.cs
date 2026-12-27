@@ -35,9 +35,13 @@ readonly struct PathInText(string text, int start, int length, IndexedSources sn
       }
    }
 
+   /// <summary>Whether it is all that its quotes contain. An apostrophe says too little, as in <c>'C:\can't\Order.cs'</c>.</summary>
+   bool IsWholeQuote => _start > 0 && _end < _text.Length && _text[_start - 1] is '"' or '`' && _text[_end] == _text[_start - 1];
+
    /// <summary>The length of each longer path that the text can contain here, longest first.</summary>
    public IReadOnlyList<int> LongerLengths(CancellationToken cancellationToken)
    {
+      if (IsWholeQuote) return [];
       List<int>? lengths = null;
       var end = _end;
       while (LengthToAddAt(end) is > 0 and var added)

@@ -34,19 +34,16 @@ static partial class PathGaps
       return names;
    }
 
-   public static bool AreIn(string text) => Gaps().IsMatch(text);
-
-   /// <summary>
-   /// Whether <paramref name="path"/> has a gap that more likely ends a path in prose: one with other punctuation than spaces, or
-   /// one after a name with an extension, as in <c>C:\Shop\Order.cs and src</c>.
-   /// </summary>
-   public static bool MayEndPathIn(string path)
+   /// <summary>Whether <paramref name="paths"/> has what precedes one of the gaps in <paramref name="path"/>.</summary>
+   public static bool ExtendsAny(IReadOnlySet<string> paths, string path)
    {
-      var names = path.AsSpan(path.AsSpan().IndexOfAny('/', '\\')); // After any variable, such as %TEMP%
-      foreach (var gap in Gaps().EnumerateMatches(names))
-         if (!names.Slice(gap.Index, gap.Length).Trim(' ').IsEmpty || Path.HasExtension(names[..gap.Index])) return true;
+      if (paths.Count == 0) return false;
+      foreach (var gap in Gaps().EnumerateMatches(path))
+         if (paths.Contains(path[..gap.Index])) return true;
       return false;
    }
+
+   public static bool AreIn(string text) => Gaps().IsMatch(text);
 
    /// <summary>The length of the gap that <paramref name="text"/> starts with and the words after it, or 0 without both.</summary>
    public static int LengthToNextWords(ReadOnlySpan<char> text) => LengthOf(ToNextWords(), text);

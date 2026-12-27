@@ -53,6 +53,16 @@ public class When_a_message_mentions_sibling_files
       destinations.Select(it => it.Position).Distinct().Single().Must().Be(new FilePosition(2));
    }
 
+   [XF] public async Task the_matching_folders_are_offered_in_the_order_of_the_message()
+   {
+      using var supplied = Pictures();
+      foreach (var text in new[] { $"{Before}, {OtherBefore} and after.png", $"after.png is in {Before} and {OtherBefore}" })
+         (await supplied.ForAbsolutePaths().LocalLinksInAsync(text)).Single(it => it.Link.Text == "after.png").Link
+            .Resolve().Select(it => it.FilePath).Must().SequenceEqual([After, OtherAfter]);
+      (await supplied.ForAbsolutePaths().LocalLinksInAsync($"{OtherBefore}, {Before} and after.png")).Last().Link
+         .Resolve().Select(it => it.FilePath).Must().SequenceEqual([OtherAfter, After]);
+   }
+
    [XF] public async Task the_same_link_sees_a_sibling_added_in_another_folder_from_its_message()
    {
       using var supplied = Pictures();

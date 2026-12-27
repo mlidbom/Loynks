@@ -63,6 +63,9 @@ sealed partial class IndexedSources(
          if (search.Contains(file.FilePath)) yield return file;
    }
 
+   /// <summary>The files with this name in every folder, without regard to case.</summary>
+   public IEnumerable<Destination> FilesNamed(string filename) => _files[filename];
+
    public IEnumerable<DeclaredSymbol> SymbolsMatching(string reference, SearchScope? scope) =>
       scope is { } search ? _symbols.Matches(reference, search) : [];
 
