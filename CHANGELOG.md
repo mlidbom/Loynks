@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+## [0.10.0-alpha] - 2026-12-27
+
+### Added
+
+- Two more rules for which snames in a text link, in `SnameFilterConfig`. Both are off by default.
+  - `SnameFilterConfig.ExcludeSingleWordFiles`: a single word such as `branch` or `LICENSE` no longer links to a file with that
+    name. `tools/gradlew`, `pre-push` and filenames with an extension still link. Until now, `branch` linked even with
+    `SnameFilterConfig.RequireCamelCaseForLowercase` on, if a file anywhere in the watched folders had that name, as in the
+    test data of a Git library.
+  - `SnameFilterConfig.MinimumWordLength`: a shorter word doesn't link. With 4, `Core` links, but `I`, `On` and `API` don't.
+
+### Changed
+
+- Nothing for an application that doesn't use the new rules. The declaration cache format is the same.
+
+Install `Loynks` from the [shared feed](https://nuget.compze.net/index.json).
+
 ## [0.9.0-alpha] - 2026-12-26
 
 ### Added
