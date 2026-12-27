@@ -12,7 +12,8 @@
 
 ### Changed
 
-- Nothing else: the public API, the declaration cache format and the time it takes to scan a text are the same.
+- Nothing else: the public API and the declaration cache format are the same, and a transcript of 2.9 million characters takes as
+  long to scan as before.
 
 ## [0.10.0-alpha] - 2026-12-27
 
