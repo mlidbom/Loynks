@@ -130,6 +130,7 @@ public class When_a_message_mentions_an_external_folder : IAsyncLifetime
       var links = await message.RefreshAfterAsync(message.LinksAsync, () => true);
       links.Single().Resolve().Single().FilePath.Must().Be(After);
 
+      await Index.CatchUpAsync(); // Otherwise a check that is still running can tell of the deletion before the view listens again.
       Directory.Delete(Shots, recursive: true);
       (await message.RefreshAfterAsync(message.LinksAsync, () => true)).Must().BeEmpty();
    }
