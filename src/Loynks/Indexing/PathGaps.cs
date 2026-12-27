@@ -42,8 +42,9 @@ static partial class PathGaps
    /// </summary>
    public static bool MayEndPathIn(string path)
    {
-      foreach (var gap in Gaps().EnumerateMatches(path))
-         if (!path.AsSpan(gap.Index, gap.Length).Trim(' ').IsEmpty || Path.HasExtension(path.AsSpan(0, gap.Index))) return true;
+      var names = path.AsSpan(path.AsSpan().IndexOfAny('/', '\\')); // After any variable, such as %TEMP%
+      foreach (var gap in Gaps().EnumerateMatches(names))
+         if (!names.Slice(gap.Index, gap.Length).Trim(' ').IsEmpty || Path.HasExtension(names[..gap.Index])) return true;
       return false;
    }
 
