@@ -22,7 +22,7 @@ sealed class ReferenceResolution(LinkContext context, IndexedSources snapshot, I
    void ResolveSpan(string text, int start, SearchScope? scope, IReadOnlyList<LinkSpan> localLinks)
    {
       var range = start..(start + text.Length);
-      var destinations = _context.Matches(_snapshot, scope, text).Destinations(path => _origins.Of(path).Root);
+      var destinations = _context.MatchesInText(_snapshot, scope, text, _snameFilter).Destinations(path => _origins.Of(path).Root);
       foreach (var span in localLinks)
       {
          if (span.Range.Equals(range) && span.Link is MessageFiles.Sibling sibling)
@@ -43,7 +43,7 @@ sealed class ReferenceResolution(LinkContext context, IndexedSources snapshot, I
          ResolveSpan(part.Link.Text, start + part.Range.Start.Value, remaining, localLinks);
 
       ILink? LinkFor(string spelling) =>
-         spelling == text ? null : _context.LinkFor(_snapshot, remaining, spelling);
+         spelling == text ? null : _context.LinkFor(_snapshot, remaining, spelling, _snameFilter);
 
       bool InRemainingRoots(string path)
       {

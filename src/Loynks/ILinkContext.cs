@@ -51,6 +51,7 @@ public interface ILinkContext
    /// <summary>
    /// Resolves one whole reference in this local context without splitting it into parts.
    /// Use <see cref="IReference.ResolveAll"/> for every checkout and for siblings from the same message.
+   /// Ignores <see cref="SourceIndex.SnameFilter"/>.
    /// </summary>
    IReadOnlyList<Destination> Resolve(string reference);
 

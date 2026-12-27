@@ -24,7 +24,20 @@ sealed class LinkContext(ILinkSource index, string? directory, PathVariables var
    public IReadOnlyList<Destination> Resolve(string reference)
    {
       var snapshot = _index.Current;
-      return Matches(snapshot, ScopeIn(snapshot), reference).Destinations(RootOf).ToArray();
+      return Destinations(snapshot, Matches(snapshot, ScopeIn(snapshot), reference));
+   }
+
+   /// <summary>Unlike <see cref="Resolve"/>, leaves out the files that <see cref="SnameFilterConfig.ExcludeSingleWordFiles"/> excludes.</summary>
+   IReadOnlyList<Destination> ResolveInText(string spelling)
+   {
+      var snapshot = _index.Current;
+      var snameFilter = new SnameFilter(_index.SnameFilter, message: spelling);
+      return Destinations(snapshot, MatchesInText(snapshot, ScopeIn(snapshot), spelling, snameFilter));
+   }
+
+   Destination[] Destinations(IndexedSources snapshot, ReferenceMatches matches)
+   {
+      return matches.Destinations(RootOf).ToArray();
 
       string? RootOf(string path) => snapshot.Checkouts.RootOf(Path.GetDirectoryName(path.AsSpan())) ?? _directory;
    }
@@ -64,7 +77,7 @@ sealed class LinkContext(ILinkSource index, string? directory, PathVariables var
       var local = TextReferences.Find(text, LocalLink, snapshot, scope, snameFilter, cancellationToken);
       var siblings = message.Find(snapshot, cancellationToken);
       if (siblings != null)
-         local = TextReferences.Find(text, spelling => siblings.GetValueOrDefault(spelling) ?? LinkFor(snapshot, scope, spelling),
+         local = TextReferences.Find(text, spelling => siblings.GetValueOrDefault(spelling) ?? LinkFor(snapshot, scope, spelling, snameFilter),
                                      snapshot, scope, snameFilter, cancellationToken);
 
       // Scan the text once across all roots, regardless of how many worktrees the index watches.
@@ -74,13 +87,13 @@ sealed class LinkContext(ILinkSource index, string? directory, PathVariables var
 
       ILink? LocalLink(string spelling)
       {
-         var link = LinkFor(snapshot, scope, spelling);
+         var link = LinkFor(snapshot, scope, spelling, snameFilter);
          message.Consider(spelling, link != null);
          return link;
       }
 
       ILink? Everywhere(string spelling) =>
-         LinkFor(snapshot, acrossFolders, spelling) ?? siblings?.GetValueOrDefault(spelling);
+         LinkFor(snapshot, acrossFolders, spelling, snameFilter) ?? siblings?.GetValueOrDefault(spelling);
    }
 
    internal bool IncludesSymbols => _directory != null;
@@ -91,13 +104,19 @@ sealed class LinkContext(ILinkSource index, string? directory, PathVariables var
    internal ReferenceResolution CurrentResolution(string message) =>
       new(this, _index.Current, _index.Folders, new SnameFilter(_index.SnameFilter, message));
 
-   internal ILink? LinkFor(IndexedSources snapshot, SearchScope? scope, string spelling)
+   internal ILink? LinkFor(IndexedSources snapshot, SearchScope? scope, string spelling, SnameFilter snameFilter)
    {
-      var kinds = Matches(snapshot, scope, spelling).Kinds();
+      var kinds = MatchesInText(snapshot, scope, spelling, snameFilter).Kinds();
       return kinds.Count == 0 ? null : new Link(this, spelling, kinds);
    }
 
-   internal ReferenceMatches Matches(IndexedSources snapshot, SearchScope? scope, string reference)
+   internal ReferenceMatches MatchesInText(IndexedSources snapshot, SearchScope? scope, string spelling, SnameFilter snameFilter)
+   {
+      var matches = Matches(snapshot, scope, spelling);
+      return snameFilter.ExcludesFiles(spelling) ? matches with { Files = [] } : matches;
+   }
+
+   ReferenceMatches Matches(IndexedSources snapshot, SearchScope? scope, string reference)
    {
       var position = PositionSuffix.Read(reference, out var path);
       var expansion = _variables.Expand(path);
@@ -114,11 +133,11 @@ sealed class LinkContext(ILinkSource index, string? directory, PathVariables var
       return expansion.Resolution == VariableResolution.FirstExisting ? files.Take(1) : files;
    }
 
-   sealed class Link(ILinkContext context, string text, IReadOnlyList<LinkKind> kinds) : ILink
+   sealed class Link(LinkContext context, string text, IReadOnlyList<LinkKind> kinds) : ILink
    {
-      readonly ILinkContext _context = context;
+      readonly LinkContext _context = context;
       public string Text { get; } = text;
       public IReadOnlyList<LinkKind> Kinds { get; } = kinds;
-      public IReadOnlyList<Destination> Resolve() => _context.Resolve(Text);
+      public IReadOnlyList<Destination> Resolve() => _context.ResolveInText(Text);
    }
 }

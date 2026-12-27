@@ -14,14 +14,9 @@ readonly struct WordInText(string text, int start, int length)
    readonly int _end = start + length;
 
    ReadOnlySpan<char> TextBefore => _text.AsSpan(0, _start);
-   ReadOnlySpan<char> Word => _text.AsSpan(_start.._end);
    ReadOnlySpan<char> TextAfter => _text.AsSpan(_end);
 
-   /// <summary>Has only lowercase letters, such as <c>once</c>.</summary>
-   public bool IsLowercase => HasOnlyLowercaseLetters(Word);
-
-   /// <summary>Has a single capital, at the start, and otherwise only lowercase letters, such as <c>Order</c>.</summary>
-   public bool IsCapitalized => char.IsUpper(Word[0]) && HasOnlyLowercaseLetters(Word[1..]);
+   public Word Word => new(_text.AsSpan(_start.._end));
 
    public bool IsPartOfDottedChain =>
       TextBefore is [.., var previous, '.'] && IsWordCharacter(previous) ||
@@ -44,13 +39,6 @@ readonly struct WordInText(string text, int start, int length)
    static bool EndsWithListNumber(ReadOnlySpan<char> text) =>
       text is [.., >= '0' and <= '9', '.'] &&
       text.TrimEnd(Digits + ".").TrimEnd(LineMarks) is [] or [.., '\n' or '\r'];
-
-   static bool HasOnlyLowercaseLetters(ReadOnlySpan<char> letters)
-   {
-      foreach (var letter in letters)
-         if (!char.IsLower(letter)) return false;
-      return true;
-   }
 
    static bool IsWordCharacter(char character) => char.IsLetterOrDigit(character) || character == '_';
 }

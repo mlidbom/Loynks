@@ -65,14 +65,20 @@ ordinal path order and source position. Distinct namespaces sharing a suffix rem
 
 ## Choose which snames link
 
-By default, every word that is also the sname of a symbol or namespace links, such as `once` when a method has that sname.
-`SnameFilterConfig` has a property for each rule that limits this. Each is off by default, and each can be bound to a
-checkbox:
+By default, every word that is also the sname of a symbol, a namespace or a file links, such as `once` when a method has that
+sname. `SnameFilterConfig` has a property for each rule that limits this. Each is off by default, and each can be bound to a
+control in an application's settings:
 
 ```csharp
 var config = new SourceIndexConfig([new WatchFolderConfig(folder)])
 {
-   SnameFilter = new() { RequireCamelCaseForLowercase = true, RequirePascalCaseAtSentenceStart = true }
+   SnameFilter = new()
+   {
+      RequireCamelCaseForLowercase = true,
+      RequirePascalCaseAtSentenceStart = true,
+      ExcludeSingleWordFiles = true,
+      MinimumWordLength = 4
+   }
 };
 ```
 
@@ -81,8 +87,14 @@ var config = new SourceIndexConfig([new WatchFolderConfig(folder)])
 - **`SnameFilterConfig.RequirePascalCaseAtSentenceStart`:** at the start of a sentence, a capitalized sname only links if it
   has another capital. `OrderLine` links there, `Order` doesn't. A sentence starts after a period, question mark or
   exclamation mark and a space, on the same line. The start of a line, a list item and the text after a colon don't count.
+- **`SnameFilterConfig.ExcludeSingleWordFiles`:** a single word doesn't link to a file with that name. `tools/gradlew` links,
+  `gradlew` doesn't. `pre-push` and `TestUsingWildcards` aren't single words, and link. A word can still link to a symbol with
+  the same sname, but then no longer leads to the file. Without this rule, a word that is also the name of a file always links,
+  whatever the two rules above say.
+- **`SnameFilterConfig.MinimumWordLength`:** a shorter word doesn't link, neither to a symbol nor to a file. With 4, `Core`
+  links, `API` doesn't. The default, 1, excludes nothing.
 
-Snames with a digit or an underscore, such as `_folder`, always link. So do qnames, their parts and files.
+Snames with a digit or an underscore, such as `_folder`, always link. So do qnames, paths and filenames with an extension.
 Searches and `ILinkContext.Resolve` ignore the rules.
 
 Set `SourceIndex.SnameFilter` to change the rules while the index runs. No files are read again, and `ILinkContext.Changed`

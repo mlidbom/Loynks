@@ -1,5 +1,6 @@
 using Compze.Must;
 using Compze.xUnitBDD;
+using static Compze.Must.MustActions;
 
 namespace Loynks.Specifications;
 
@@ -24,7 +25,10 @@ public class When_filtering_the_snames_in_a_text : IDisposable
    public class with_no_rule : When_filtering_the_snames_in_a_text
    {
       [XF] public void no_rule_is_on_by_default() =>
-         _index.SnameFilter.Must().Be(new SnameFilterConfig { RequireCamelCaseForLowercase = false, RequirePascalCaseAtSentenceStart = false });
+         _index.SnameFilter.Must().Be(new SnameFilterConfig
+         {
+            RequireCamelCaseForLowercase = false, RequirePascalCaseAtSentenceStart = false, ExcludeSingleWordFiles = false, MinimumWordLength = 1
+         });
       [XF] public async Task every_sname_links() => (await LinksInAsync(EverySname)).Must().Be(EverySname);
       [XF] public async Task every_sentence_start_links() => (await LinksInAsync(EverySentenceStart)).Must().Be("Order Order Order");
    }
@@ -100,13 +104,112 @@ public class When_filtering_the_snames_in_a_text : IDisposable
       }
    }
 
-   public class with_both_rules : When_filtering_the_snames_in_a_text
+   public class with_single_word_files_excluded : When_filtering_the_snames_in_a_text
    {
-      public with_both_rules() =>
-         _index.SnameFilter = new() { RequireCamelCaseForLowercase = true, RequirePascalCaseAtSentenceStart = true };
+      public with_single_word_files_excluded()
+      {
+         _index.SnameFilter = new() { ExcludeSingleWordFiles = true };
+         foreach (var file in new[] { "branch", "Return", "LICENSE", "規則", "TestUsingWildcards", "pre-push", "_redirects", "utf16", "Terms.md", @"tools\gradlew" })
+            _index.AddFile(Path.Combine(Folder, file));
+      }
+
+      [XF] public async Task a_single_word_does_not_link_to_a_file() =>
+         (await LinksInAsync("branch Return return LICENSE license gradlew")).Must().Be("");
+      [XF] public async Task a_word_in_a_script_without_capitals_does_not_link_to_a_file() => (await LinksInAsync("規則")).Must().Be("");
+      [XF] public async Task other_filenames_link() =>
+         (await LinksInAsync("TestUsingWildcards pre-push _redirects utf16 Terms.md")).Must().Be("TestUsingWildcards pre-push _redirects utf16 Terms.md");
+      [XF] public async Task a_file_links_with_its_folder() => (await LinksInAsync("tools/gradlew")).Must().Be("tools/gradlew");
+      [XF] public async Task a_file_links_with_a_position() => (await LinksInAsync("LICENSE:7")).Must().Be("LICENSE:7");
+      [XF] public async Task a_part_of_an_unmatched_chain_does_not_link_to_a_file() =>
+         (await LinksInAsync("branch.Missing at-branch Terms.LICENSE")).Must().Be("");
+      [XF] public async Task snames_of_symbols_link() => (await LinksInAsync(EverySname)).Must().Be(EverySname);
+      [XF] public void the_file_still_resolves() => _context.Resolve("branch").Single().FilePath.Must().Be(@"C:\Shop\branch");
+      [XF] public async Task the_file_is_still_found_by_a_search() =>
+         (await _context.SearchFilesAsync("branch", maxHits: 10)).Hits.Must().HaveCount(1);
+
+      public class and_a_symbol_with_the_same_sname_as_a_file : with_single_word_files_excluded
+      {
+         public and_a_symbol_with_the_same_sname_as_a_file()
+         {
+            _index.AddFile(@"C:\Shop\Order");
+            _index.AddFile(@"C:\Other\Order");
+         }
+
+         [XF] public async Task the_word_links_only_to_the_symbol() =>
+            (await FindOrderAsync()).Kinds.Must().SequenceEqual([new LinkKind.Symbol.Member.Method()]);
+         [XF] public async Task a_click_leads_only_to_the_symbol() =>
+            (await FindOrderAsync()).ResolveAll().SelectMany(it => it.Destinations).Single().FilePath.Must().Be(Source);
+         [XF] public async Task its_local_link_leads_only_to_the_symbol() =>
+            (await FindOrderAsync()).LocalLinks.Single().Link.Resolve().Single().FilePath.Must().Be(Source);
+
+         async Task<IReference> FindOrderAsync() => (await _context.FindLinksAsync("Order")).Single();
+      }
+
+      public class and_camelCase_required_for_lowercase : with_single_word_files_excluded
+      {
+         public and_camelCase_required_for_lowercase()
+         {
+            _index.SnameFilter = _index.SnameFilter with { RequireCamelCaseForLowercase = true };
+            _index.AddFile(@"C:\Shop\once");
+         }
+
+         [XF] public async Task a_word_that_is_the_sname_of_both_a_file_and_a_symbol_does_not_link() => (await LinksInAsync("once")).Must().Be("");
+      }
+
+      public class and_a_file_in_another_folder_whose_path_contains_the_name : with_single_word_files_excluded
+      {
+         public and_a_file_in_another_folder_whose_path_contains_the_name() => _index.AddFile(@"C:\Other\at\branch");
+
+         [XF] public async Task the_path_leads_only_to_the_file_with_that_path() =>
+            (await _context.FindLinksAsync("at/branch")).Single().ResolveAll().SelectMany(it => it.Destinations)
+               .Single().FilePath.Must().Be(@"C:\Other\at\branch");
+      }
+   }
+
+   public class with_a_minimum_word_length_of_five : When_filtering_the_snames_in_a_text
+   {
+      public with_a_minimum_word_length_of_five() => _index.SnameFilter = new() { MinimumWordLength = 5 };
+
+      [XF] public async Task shorter_words_do_not_link() => (await LinksInAsync("once Id at-once Id/once")).Must().Be("");
+      [XF] public async Task longer_words_and_snames_with_a_digit_or_an_underscore_link() =>
+         (await LinksInAsync(EverySname)).Must().Be("orderId _folder it_is_saved utf8 Order OrderLine");
+      [XF] public async Task a_qname_links() => (await LinksInAsync("Shop.Id")).Must().Be("Shop.Id");
+      [XF] public async Task a_part_of_an_unmatched_chain_links() => (await LinksInAsync("Missing.Id")).Must().Be("Id");
+      [XF] public void a_shorter_sname_still_resolves() => _context.Resolve("Id").Single().FilePath.Must().Be(Source);
+      [XF] public void a_length_below_one_is_rejected() =>
+         Invoking(() => _index.SnameFilter with { MinimumWordLength = 0 }).Must().Throw<ArgumentOutOfRangeException>();
+
+      public class and_files_with_short_names : with_a_minimum_word_length_of_five
+      {
+         public and_files_with_short_names()
+         {
+            foreach (var file in new[] { "once", "main", "a.md", @"tools\run" }) _index.AddFile(Path.Combine(Folder, file));
+         }
+
+         [XF] public async Task a_shorter_word_does_not_link_to_a_file() => (await LinksInAsync("once main run")).Must().Be("");
+         [XF] public async Task filenames_with_an_extension_and_paths_link() => (await LinksInAsync("a.md tools/run")).Must().Be("a.md tools/run");
+      }
+   }
+
+   public class with_every_rule : When_filtering_the_snames_in_a_text
+   {
+      public with_every_rule()
+      {
+         _index.SnameFilter = new()
+         {
+            RequireCamelCaseForLowercase = true, RequirePascalCaseAtSentenceStart = true, ExcludeSingleWordFiles = true, MinimumWordLength = 4
+         };
+         foreach (var word in "a t I one two main branch branches commits deleted another".Split(' '))
+            _index.AddFile(Path.Combine(@"C:\Other\refs", word));
+         _index.AddMethod("Shop.I", Source, line: 1);
+         _index.AddMethod("Shop.branch", Source, line: 1);
+      }
 
       [XF] public async Task each_removes_its_own_snames() =>
-         (await LinksInAsync("Save once. Order orderId. OrderLine has an Order.")).Must().Be("orderId OrderLine Order");
+         (await LinksInAsync("Save once. Order orderId. OrderLine has an Order Id.")).Must().Be("orderId OrderLine Order");
+
+      [XF] public async Task ordinary_prose_has_no_links() =>
+         (await LinksInAsync("I haven't deleted a branch. I recommend another one, since the two branches are 7 commits behind main. Shall I?")).Must().Be("");
    }
 
    public void Dispose()
