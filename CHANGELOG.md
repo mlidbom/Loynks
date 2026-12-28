@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.10.1-alpha] - 2026-12-28
+
 ### Fixed
 
 - A path links as a whole when its folders or its filename have punctuation that Windows allows in them, such as
@@ -17,6 +19,8 @@
 
 - Nothing else: the public API and the declaration cache format are the same, and a transcript of 2.9 million characters takes as
   long to scan as before.
+
+Install `Loynks` from the [shared feed](https://nuget.compze.net/index.json).
 
 ## [0.10.0-alpha] - 2026-12-27
 
