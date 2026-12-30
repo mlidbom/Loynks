@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.10.2-alpha] - 2026-12-30
+
 ### Fixed
 
 - The paths of the files that a diff names link, in `--- a/Shop/Order.cs`, `+++ b/Shop/Order.cs` and
@@ -17,6 +19,8 @@
 ### Changed
 
 - Nothing else: the public API and the declaration cache format are the same.
+
+Install `Loynks` from the [shared feed](https://nuget.compze.net/index.json).
 
 ## [0.10.1-alpha] - 2026-12-28
 
