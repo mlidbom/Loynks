@@ -42,7 +42,10 @@ public interface ILinkContext
    /// are part of the link. See <see cref="FilePosition"/>.<br/>
    /// An unmatched filename with an extension can also link in a folder mentioned by a full
    /// path in the same text. Retain the returned <see cref="IReference"/> for these clicks.<br/>
-   /// An sname that <see cref="SourceIndex.SnameFilter"/> excludes doesn't link.
+   /// The path of a file that a diff names, as in <c>+++ b/Shop/Order.cs</c>, links without the <c>a/</c> or <c>b/</c> that git
+   /// writes before it. When a checkout has a file at that path from its root, the link leads to no other file there. Retain
+   /// the returned <see cref="IReference"/> for these clicks too.<br/>
+   /// An sname that <see cref="SourceIndex.SnameFilter"/> excludes doesn't link, unless a diff names a file by it.
    /// </remarks>
    /// <param name="text">The text to search, from a single message to an entire transcript.</param>
    /// <param name="cancellationToken">Cancels this scan without interrupting indexing or other scans.</param>
@@ -50,7 +53,7 @@ public interface ILinkContext
 
    /// <summary>
    /// Resolves one whole reference in this local context without splitting it into parts.
-   /// Use <see cref="IReference.ResolveAll"/> for every checkout and for siblings from the same message.
+   /// Use <see cref="IReference.ResolveAll"/> for every checkout, for siblings from the same message and for files that a diff names.
    /// Ignores <see cref="SourceIndex.SnameFilter"/>.
    /// </summary>
    IReadOnlyList<Destination> Resolve(string reference);

@@ -7,8 +7,9 @@ sealed class Reference(LinkContext context, string message, LinkSpan occurrence,
    readonly string _message = message;
 
    public Range Range { get; } = occurrence.Range;
-   public string Text { get; } = occurrence.Link.Text;
-   public IReadOnlyList<LinkKind> Kinds { get; } = occurrence.Link.Kinds;
+   public ILink Link { get; } = occurrence.Link;
+   public string Text => Link.Text;
+   public IReadOnlyList<LinkKind> Kinds => Link.Kinds;
    public IReadOnlyList<LinkSpan> LocalLinks { get; } = localLinks;
 
    public IReadOnlyList<ReferenceMatch> ResolveAll() => _context.CurrentResolution(_message).Resolve(this);

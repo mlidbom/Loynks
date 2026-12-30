@@ -1,4 +1,5 @@
 using System.Buffers;
+using Loynks.Indexing.Diffs;
 
 namespace Loynks.Indexing;
 
@@ -13,10 +14,17 @@ sealed class ReferenceResolution(LinkContext context, IndexedSources snapshot, I
    readonly List<ReferenceMatch> _matches = [];
    readonly Origins _origins = new(snapshot, context.ScopeIn(snapshot), folders);
 
-   public IReadOnlyList<ReferenceMatch> Resolve(IReference reference)
+   public IReadOnlyList<ReferenceMatch> Resolve(Reference reference)
    {
-      ResolveSpan(reference.Text, reference.Range.Start.Value, _local?.Everywhere, reference.LocalLinks);
+      if (reference.Link is FileInDiff file) AddMatches(reference.Range, file.DestinationsIn(_snapshot, _local?.Everywhere, _origins));
+      else ResolveSpan(reference.Text, reference.Range.Start.Value, _local?.Everywhere, reference.LocalLinks);
       return _matches;
+   }
+
+   void AddMatches(Range range, IEnumerable<Destination> destinations)
+   {
+      foreach (var group in destinations.GroupBy(OriginOf))
+         _matches.Add(new ReferenceMatch(range, group.Key.Root, group.Key.IsLocal, group.ToArray()));
    }
 
    void ResolveSpan(string text, int start, SearchScope? scope, IReadOnlyList<LinkSpan> localLinks)
@@ -30,8 +38,7 @@ sealed class ReferenceResolution(LinkContext context, IndexedSources snapshot, I
       }
 
       var first = _matches.Count;
-      foreach (var group in destinations.GroupBy(OriginOf))
-         _matches.Add(new ReferenceMatch(range, group.Key.Root, group.Key.IsLocal, group.ToArray()));
+      AddMatches(range, destinations);
 
       if (scope == null || !CanSplit(text)) return;
 

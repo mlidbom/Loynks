@@ -63,6 +63,21 @@ foreach (var reference in await context.FindLinksAsync(message))
 A namespace opens at one declaration per checkout. The shortest relative path wins, then
 ordinal path order and source position. Distinct namespaces sharing a suffix remain distinct.
 
+## Link the files in a diff
+
+git writes `a/` and `b/` before the paths of the files in a diff. In the lines that name a file, the path links without them:
+
+```diff
+--- a/Shop/Order.cs
++++ b/Shop/Order.cs
+```
+
+- This applies to a line `--- a/…` followed by a line `+++ b/…`, to `diff --git a/… b/…`, and to an added or deleted file, where one
+  of the paths is `/dev/null`. Anywhere else in a text, `b/Shop/Order.cs` is a path to a folder named `b`.
+- git writes the path from the root of the checkout. `b/README.md` leads to the `README.md` at the root, even when other folders
+  have one. When there is no file at the root with that path, all files whose paths end that way match, as for other paths.
+- Nothing in these lines links to a symbol, and `SnameFilterConfig` doesn't apply to them.
+
 ## Choose which snames link
 
 By default, every word that is also the sname of a symbol, a namespace or a file links, such as `once` when a method has that

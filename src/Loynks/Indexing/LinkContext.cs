@@ -1,3 +1,4 @@
+using Loynks.Indexing.Diffs;
 using Loynks.Indexing.Searching;
 
 namespace Loynks.Indexing;
@@ -74,16 +75,20 @@ sealed class LinkContext(ILinkSource index, string? directory, PathVariables var
       var scope = ScopeIn(snapshot);
       var snameFilter = new SnameFilter(_index.SnameFilter, text);
       var message = new MessageFiles(_index, _variables);
-      var local = TextReferences.Find(text, LocalLink, snapshot, scope, snameFilter, cancellationToken);
+      var diffHeaders = new DiffHeaders(text);
+      var local = LinksIn(scope, LocalLink);
       var siblings = message.Find(snapshot, cancellationToken);
       if (siblings != null)
-         local = TextReferences.Find(text, spelling => siblings.GetValueOrDefault(spelling) ?? LinkFor(snapshot, scope, spelling, snameFilter),
-                                     snapshot, scope, snameFilter, cancellationToken);
+         local = LinksIn(scope, spelling => siblings.GetValueOrDefault(spelling) ?? LinkFor(snapshot, scope, spelling, snameFilter));
 
       // Scan the text once across all roots, regardless of how many worktrees the index watches.
       var acrossFolders = scope?.Everywhere;
-      var all = acrossFolders == null ? local : TextReferences.Find(text, Everywhere, snapshot, acrossFolders, snameFilter, cancellationToken);
+      var all = acrossFolders == null ? local : LinksIn(acrossFolders, Everywhere);
       return Reference.Combine(this, text, all, local, cancellationToken);
+
+      IReadOnlyList<LinkSpan> LinksIn(SearchScope? searched, Func<string, ILink?> linkFor) =>
+         diffHeaders.LinkPaths(TextReferences.Find(text, linkFor, snapshot, searched, snameFilter, cancellationToken),
+                               path => FindFileInDiff(snapshot, searched, path));
 
       ILink? LocalLink(string spelling)
       {
@@ -103,6 +108,12 @@ sealed class LinkContext(ILinkSource index, string? directory, PathVariables var
 
    internal ReferenceResolution CurrentResolution(string message) =>
       new(this, _index.Current, _index.Folders, new SnameFilter(_index.SnameFilter, message));
+
+   FileInDiff? FindFileInDiff(IndexedSources snapshot, SearchScope? scope, string path)
+   {
+      var file = new FileInDiff(_index, this, path);
+      return file.ExistsIn(snapshot, scope) ? file : null;
+   }
 
    internal ILink? LinkFor(IndexedSources snapshot, SearchScope? scope, string spelling, SnameFilter snameFilter)
    {
