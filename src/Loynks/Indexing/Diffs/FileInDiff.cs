@@ -5,12 +5,13 @@ namespace Loynks.Indexing.Diffs;
 /// file there is the one, even when the paths of others end the same way.<br/>
 /// People and AIs shorten such paths. Without a file at the root, all those whose paths end this way match, as for other paths.
 /// </summary>
-sealed class FileInDiff(ILinkSource source, LinkContext context, string path) : ILink
+sealed class FileInDiff(ILinkSource source, LinkContext context, WrittenPath path) : ILink
 {
    readonly ILinkSource _source = source;
    readonly LinkContext _context = context;
+   readonly string _path = path.FilePath;
 
-   public string Text { get; } = path;
+   public string Text { get; } = path.Text;
    public IReadOnlyList<LinkKind> Kinds { get; } = [new LinkKind.File()];
 
    public bool ExistsIn(IndexedSources snapshot, SearchScope? scope) => FilesIn(snapshot, scope).Any();
@@ -29,11 +30,11 @@ sealed class FileInDiff(ILinkSource source, LinkContext context, string path) : 
 
       Destination? FileAtRoot(IGrouping<string?, Destination> checkout)
       {
-         var path = Path.Join(checkout.Key, Text).Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar);
+         var path = Path.Join(checkout.Key, _path).Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar);
          return checkout.FirstOrDefault(it => it.FilePath.Equals(path, StringComparison.OrdinalIgnoreCase));
       }
    }
 
    IEnumerable<Destination> FilesIn(IndexedSources snapshot, SearchScope? scope) =>
-      snapshot.FilesMatching(Text, scope, _source.ExternalFiles);
+      snapshot.FilesMatching(_path, scope, _source.ExternalFiles);
 }

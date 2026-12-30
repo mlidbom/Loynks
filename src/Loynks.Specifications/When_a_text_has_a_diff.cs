@@ -18,7 +18,7 @@ public abstract class When_a_text_has_a_diff : IAsyncLifetime
       _text = text;
       _index.AddRepository(Root, Linked);
       _index.AddType("Shop.Sales.Order", $@"{Root}\src\Sales\Order.cs", line: 3);
-      foreach (var path in (string[])["Terms.md", @"src\Sales\Terms.md", @"src\Purchasing\Terms.md", @"src\Sales Docs\Return Policy.md", "LICENSE", @"a\Basket.cs"])
+      foreach (var path in (string[])["Terms.md", @"src\Sales\Terms.md", @"src\Purchasing\Terms.md", @"src\Sales Docs\Return Policy.md", "LICENSE", @"a\Basket.cs", "Café.md"])
          _index.AddFile($@"{Root}\{path}");
       foreach (var path in (string[])["Terms.md", @"src\Sales\Terms.md", @"src\Sales\Refund.cs"])
          _index.AddFile($@"{Linked}\{path}");
@@ -111,6 +111,35 @@ public abstract class When_a_text_has_a_diff : IAsyncLifetime
       "diff --git a/src/Sales Docs/Return Policy.md b/src/Sales Docs/Return Policy.md\n--- a/src/Sales Docs/Return Policy.md\t\n+++ b/src/Sales Docs/Return Policy.md\t\n")
    {
       [XF] public void each_path_links_as_a_whole() => LinkedTexts.Must().SequenceEqual(Enumerable.Repeat("src/Sales Docs/Return Policy.md", 4));
+   }
+
+   public class of_a_file_whose_path_git_writes_in_quotes() : When_a_text_has_a_diff(
+      """
+      diff --git "a/Caf\303\251.md" "b/Caf\303\251.md"
+      --- "a/Caf\303\251.md"
+      +++ "b/Caf\303\251.md"
+      """)
+   {
+      [XF] public void each_path_links_as_it_is_written_without_the_quotes() => LinkedTexts.Must().SequenceEqual(Enumerable.Repeat(@"Caf\303\251.md", 4));
+      [XF] public void each_path_opens_the_file() => LocalFiles.Distinct().Must().SequenceEqual([$@"{Root}\Café.md"]);
+      [XF] public void across_the_worktrees_too_it_leads_to_the_file() => FilesOf(_references[0]).Must().SequenceEqual([$@"{Root}\Café.md"]);
+   }
+
+   public class of_a_file_renamed_to_one_whose_path_git_writes_in_quotes() : When_a_text_has_a_diff(
+      """
+      diff --git a/Terms.md "b/Caf\303\251.md"
+      """)
+   {
+      [XF] public void both_paths_link() => LinkedTexts.Must().SequenceEqual(["Terms.md", @"Caf\303\251.md"]);
+   }
+
+   public class of_a_file_whose_path_has_quotes_but_no_escape_sequences() : When_a_text_has_a_diff(
+      """
+      --- "a/src/Sales Docs/Return Policy.md"
+      +++ "b/src\Sales Docs\Return Policy.md"
+      """)
+   {
+      [XF] public void both_paths_link() => LocalFiles.Must().SequenceEqual(Enumerable.Repeat($@"{Root}\src\Sales Docs\Return Policy.md", 2));
    }
 
    public class with_the_time_after_each_path_and_the_line_breaks_of_Windows() : When_a_text_has_a_diff(

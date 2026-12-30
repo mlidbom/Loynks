@@ -109,7 +109,7 @@ sealed class LinkContext(ILinkSource index, string? directory, PathVariables var
    internal ReferenceResolution CurrentResolution(string message) =>
       new(this, _index.Current, _index.Folders, new SnameFilter(_index.SnameFilter, message));
 
-   FileInDiff? FindFileInDiff(IndexedSources snapshot, SearchScope? scope, string path)
+   FileInDiff? FindFileInDiff(IndexedSources snapshot, SearchScope? scope, WrittenPath path)
    {
       var file = new FileInDiff(_index, this, path);
       return file.ExistsIn(snapshot, scope) ? file : null;

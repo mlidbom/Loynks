@@ -7,6 +7,7 @@
 - The paths of the files that a diff names link, in `--- a/Shop/Order.cs`, `+++ b/Shop/Order.cs` and
   `diff --git a/Shop/Order.cs b/Shop/Order.cs`. The link is the path without the `a/` or `b/` that git writes before it. Until now,
   the path didn't link, but a folder in it did when a namespace had the same sname.
+- That includes paths that git writes in quotes, as in `+++ "b/Caf\303\251.md"` for `Café.md`. The link is the path as it's written.
 - Such a path leads to the file at the root of the checkout. `b/README.md` doesn't offer the `README.md` of other folders, unless
   there is none at the root.
 - A text with more than about 32,000 characters in a row that look like one path no longer ends the search for links in the whole

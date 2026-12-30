@@ -74,6 +74,8 @@ git writes `a/` and `b/` before the paths of the files in a diff. In the lines t
 
 - This applies to a line `--- a/…` followed by a line `+++ b/…`, to `diff --git a/… b/…`, and to an added or deleted file, where one
   of the paths is `/dev/null`. Anywhere else in a text, `b/Shop/Order.cs` is a path to a folder named `b`.
+- git writes some paths in quotes, with escape sequences for letters outside ASCII: `+++ "b/Caf\303\251.md"` leads to `Café.md`. The
+  link is `Caf\303\251.md`, as it's written.
 - git writes the path from the root of the checkout. `b/README.md` leads to the `README.md` at the root, even when other folders
   have one. When there is no file at the root with that path, all files whose paths end that way match, as for other paths.
 - Nothing in these lines links to a symbol, and `SnameFilterConfig` doesn't apply to them.
