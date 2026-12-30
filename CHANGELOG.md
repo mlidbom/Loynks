@@ -9,6 +9,9 @@
   the path didn't link, but a folder in it did when a namespace had the same sname.
 - Such a path leads to the file at the root of the checkout. `b/README.md` doesn't offer the `README.md` of other folders, unless
   there is none at the root.
+- A text with more than about 32,000 characters in a row that look like one path no longer ends the search for links in the whole
+  text with a `PathTooLongException`. A picture written as base64 in quotes can look like that, and so can a line of that length with
+  a path in quotes near its start.
 
 ### Changed
 

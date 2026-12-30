@@ -34,7 +34,7 @@ sealed class FileLookup
    /// <summary>Only a path rooted explicitly or containing a dot segment is anchored to a single location.</summary>
    public IEnumerable<Destination> MatchingPath(string reference, SearchScope? scope, ExternalFiles? externalFiles)
    {
-      if (reference is ['/' or '\\', '/' or '\\', ..] || reference.Contains('\0', StringComparison.Ordinal)) yield break;
+      if (!FilePathCandidate.IsValid(reference)) yield break;
       var files = this[Path.GetFileName(reference)];
       var relative = reference.Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar);
       if (scope is { } search && !Path.IsPathRooted(relative) && !relative.Split(Path.DirectorySeparatorChar).Any(part => part is "." or ".."))

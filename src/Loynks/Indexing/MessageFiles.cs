@@ -46,7 +46,7 @@ sealed class MessageFiles(ILinkSource source, PathVariables variables)
          var expansion = _variables.Expand(spelling) ?? new PathVariables.Expansion([spelling]);
          foreach (var full in expansion.Paths)
          {
-            if (!Path.IsPathFullyQualified(full) || full is ['/' or '\\', '/' or '\\', ..] || full.Contains('\0', StringComparison.Ordinal)) continue;
+            if (!Path.IsPathFullyQualified(full) || !FilePathCandidate.IsValid(full)) continue;
             var isFile = snapshot.FilesMatching(full, null, _source.ExternalFiles).Any();
             paths.Add((spelling, Path.GetFullPath(full), isFile));
             if (isFile && expansion.Resolution == VariableResolution.FirstExisting) break;

@@ -30,8 +30,6 @@ readonly struct PathInText(string text, int start, int length, IndexedSources sn
       {
          if (_start == 0 || _text[_start - 1] is not ('"' or '\'' or '`')) return null;
          var quote = _text[_start - 1];
-         //bug: The length has no limit. When the next such quote on the line is more than 32,767 characters after a full path,
-         //     FileLookup.MatchingPath throws a PathTooLongException, and nothing in the text links.
          var closing = _text.AsSpan(_end).IndexOfAny(quote, '\r', '\n');
          return closing > 0 && _text[_end + closing] == quote ? _end + closing - _start : null;
       }
