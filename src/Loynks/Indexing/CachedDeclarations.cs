@@ -24,10 +24,25 @@ static class CachedDeclarations
    static readonly Dictionary<LinkKind, byte> KindIds = Kinds.Select((kind, i) => (kind, id: checked((byte)i)))
                                                             .ToDictionary(it => it.kind, it => it.id);
 
+   /// <summary>The checksum comes before the contents, but is known only after them. It then replaces a placeholder.</summary>
    public static void Write(string path, IReadOnlyDictionary<string, CSharpDeclarations> files, CancellationToken stopping)
    {
-      using var contents = new MemoryStream();
-      using var writer = new BinaryWriter(contents, Encoding.UTF8, leaveOpen: true);
+      using var output = File.Open(path, FileMode.CreateNew, FileAccess.Write);
+      output.Write(Version);
+      output.Write(new byte[SHA256.HashSizeInBytes]);
+
+      using var checksum = SHA256.Create();
+      using (var contents = new CryptoStream(output, checksum, CryptoStreamMode.Write, leaveOpen: true))
+      using (var buffered = new BufferedStream(contents, bufferSize: 64 * 1024)) // Hashing each value by itself takes four times as long.
+      using (var writer = new BinaryWriter(buffered, Encoding.UTF8))
+         WriteContents(writer, files, stopping);
+
+      output.Position = Version.Length;
+      output.Write(checksum.Hash!);
+   }
+
+   static void WriteContents(BinaryWriter writer, IReadOnlyDictionary<string, CSharpDeclarations> files, CancellationToken stopping)
+   {
       foreach (var (hash, file) in files)
       {
          stopping.ThrowIfCancellationRequested();
@@ -42,13 +57,6 @@ static class CachedDeclarations
             writer.Write(declaration.Position.Column!.Value);
          }
       }
-
-      writer.Flush();
-      var payload = contents.GetBuffer().AsSpan(0, checked((int)contents.Length));
-      using var output = File.Open(path, FileMode.CreateNew, FileAccess.Write);
-      output.Write(Version);
-      output.Write(SHA256.HashData(payload));
-      output.Write(payload);
    }
 
    public static Dictionary<string, CSharpDeclarations>? Read(byte[] bytes, CancellationToken stopping)

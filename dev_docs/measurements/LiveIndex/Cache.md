@@ -25,7 +25,7 @@ The first link and catch-up times agree within 2 ms in each trial.
 The [uncached baseline](README.md) for four trees took 8.12 s, 10.55 CPU seconds and 138.1 MiB
 managed, with a working set of 280 MiB. The baseline and paired trials ran at different times on a
 shared machine. The paired measurements give a stronger comparison. They do not isolate the cost of
-writing the cache. The initial serialization uses a memory buffer and the empty start had a larger
+writing the cache. The initial serialization used a memory buffer then and the empty start had a larger
 working set than the baseline. A restart can skip loading Roslyn until it first needs to parse a miss.
 
 ## What survives a restart

@@ -36,6 +36,8 @@ sealed class DeclarationCache
       try
       {
          MarkAsUsed();
+         //performance: Reads the whole file into one array, which is garbage right afterwards. For Cloyt that is 45 MB each time an
+         //             index is created. Reading all of it, with the checksum and the declarations, takes 0.1 s.
          var stored = CachedDeclarations.Read(File.ReadAllBytes(_file), stopping);
          _saved = stored?.Keys.ToHashSet(StringComparer.Ordinal);
          return stored;

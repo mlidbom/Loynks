@@ -8,6 +8,8 @@
   referenced the index or something from it, such as an `ILinkContext`, an `ILink` or an `IReference` in a hidden view. An
   application that replaces its index then kept each old one: about 430 MB each for 560,000 files.
 - It also releases the handlers of `ILinkContext.Changed`. Removing one after the index was disposed still works.
+- Saving the declaration cache no longer builds the whole file in memory first. For a cache of 45 MB, it allocates 2 MB instead of
+  136 MB.
 
 ### Changed
 
