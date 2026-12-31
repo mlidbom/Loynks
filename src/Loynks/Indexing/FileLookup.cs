@@ -5,6 +5,9 @@ namespace Loynks.Indexing;
 /// <summary>Groups files by their last path component. Adding or removing a path changes just one group.</summary>
 sealed class FileLookup
 {
+   /// <summary>One instance for all files. One for each would take 15 MB for 670,000 files.</summary>
+   static readonly LinkKind FileKind = new LinkKind.File();
+
    readonly ImmutableDictionary<string, Destination[]> _groups;
    readonly NamesBeforeGaps _namesBeforeGaps;
 
@@ -79,5 +82,5 @@ sealed class FileLookup
                             _namesBeforeGaps.Removing(path));
    }
 
-   static Destination DestinationOf(string path) => new(new LinkKind.File(), path, null, null);
+   static Destination DestinationOf(string path) => new(FileKind, path, null, null);
 }

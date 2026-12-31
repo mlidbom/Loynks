@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- An index takes less memory: 15 MB less for 670,000 files.
+
 ## [0.10.4-alpha] - 2026-12-31
 
 ### Fixed
