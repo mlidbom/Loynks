@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.10.4-alpha] - 2026-12-31
+
 ### Fixed
 
 - A folder, C# file or checkout that is deleted while Loynks scans the watched folders counts as gone. Until now,
@@ -12,6 +14,8 @@
 ### Changed
 
 - Nothing else: the public API and the declaration cache format are the same.
+
+Install `Loynks` from the [shared feed](https://nuget.compze.net/index.json).
 
 ## [0.10.3-alpha] - 2026-12-31
 
