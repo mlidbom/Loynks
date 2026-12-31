@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- A folder, C# file or checkout that is deleted while Loynks scans the watched folders counts as gone. Until now,
+  `SourceIndex.GetDiagnostics` could report it as unreadable until the next update, and `SourceIndex.CatchUpAsync` then threw an
+  `IOException`. That happened mostly while a Git worktree was removed. Such a C# file could also still link until then.
+- A folder that exists but can't be read is still reported, and so is a watched folder that is missing.
+
+### Changed
+
+- Nothing else: the public API and the declaration cache format are the same.
+
 ## [0.10.3-alpha] - 2026-12-31
 
 ### Fixed

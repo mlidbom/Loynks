@@ -1,3 +1,6 @@
+using System.Runtime.Versioning;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using Compze.Must;
 using Compze.xUnitBDD;
 using Xunit;
@@ -40,6 +43,53 @@ public class When_indexing_cannot_finish
          using var index = await SourceIndex.WatchAsync(shop.Config);
       });
       error.Must().BeExactType<DirectoryNotFoundException>();
+   }
+
+   [XF] public async Task a_watched_folder_that_goes_missing_is_reported_until_it_returns()
+   {
+      using var shop = new TemporaryShopWorktrees();
+      Directory.CreateDirectory(shop.Main);
+      Directory.CreateDirectory(shop.Linked);
+      await shop.KeepOutEnclosingCheckoutAsync();
+      using var index = await SourceIndex.WatchAsync(shop.Config with { UpdateInterval = TimeSpan.FromHours(1) });
+      await index.CatchUpAsync();
+
+      Directory.Delete(shop.Linked);
+      (await Record.ExceptionAsync(() => index.CatchUpAsync())).Must().BeExactType<IOException>();
+      index.GetDiagnostics().Single().Path.Must().Be(shop.Linked);
+
+      Directory.CreateDirectory(shop.Linked);
+      await index.CatchUpAsync();
+      index.GetDiagnostics().Must().BeEmpty();
+   }
+
+   [SupportedOSPlatform("windows")]
+   [XF] public async Task a_folder_that_denies_access_is_reported_until_it_allows_it()
+   {
+      using var shop = new TemporaryShopWorktrees();
+      var folder = Directory.CreateDirectory(Path.Combine(shop.Main, "Invoices"));
+      await shop.KeepOutEnclosingCheckoutAsync();
+      await File.WriteAllTextAsync(Path.Combine(folder.FullName, "Invoice.cs"), "class Invoice {}");
+      var access = folder.GetAccessControl();
+      var everyone = new SecurityIdentifier(WellKnownSidType.WorldSid, null);
+      var denial = new FileSystemAccessRule(everyone, FileSystemRights.ListDirectory, AccessControlType.Deny);
+      access.AddAccessRule(denial);
+      folder.SetAccessControl(access);
+      using var index = await SourceIndex.WatchAsync(new SourceIndexConfig([new(shop.Main)]) { UpdateInterval = TimeSpan.FromHours(1) });
+      try
+      {
+         (await Record.ExceptionAsync(() => index.CatchUpAsync())).Must().BeExactType<IOException>();
+         index.GetDiagnostics().Single().Path.Must().Be(folder.FullName);
+      }
+      finally
+      {
+         access.RemoveAccessRule(denial);
+         folder.SetAccessControl(access);
+      }
+
+      await index.CatchUpAsync();
+      index.GetDiagnostics().Must().BeEmpty();
+      index.ForDirectory(shop.Main).Resolve("Invoice").Count.Must().Be(1);
    }
 
    public class while_one_source_is_locked : IAsyncLifetime

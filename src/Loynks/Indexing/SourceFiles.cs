@@ -55,6 +55,8 @@ sealed class SourceFiles(ImmutableDictionary<string, CSharpDeclarations> byPath,
          _files[file.FullName] = declarations;
       }
 
+      public void Remove(FileSystemInfo file) => _files.Remove(file.FullName);
+
       public SourceFiles Build(IReadOnlySet<string> folders) => new(_files.ToImmutable(), folders);
    }
 }

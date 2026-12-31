@@ -125,7 +125,7 @@ sealed class FolderIndex : SourceIndex, ILinkSource
    IndexedSources ReadFolders(IndexedSources previous)
    {
       var restored = previous == IndexedSources.Empty ? _cache.Restore(_stopping) : null;
-      var snapshot = new FolderScan(previous, restored).Read(_config, _stopping);
+      var snapshot = new FolderScan(_config, previous, restored).Read(_stopping);
       if (snapshot.Issues.Count == 0) _cache.Save(snapshot.Sources, _stopping);
       return snapshot;
    }

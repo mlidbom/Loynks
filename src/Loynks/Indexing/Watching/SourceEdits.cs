@@ -46,7 +46,7 @@ sealed class SourceEdits
       var update = new IndexedSources.Update(snapshot);
       if (folders.Roots.Any())
       {
-         new FolderScan(snapshot).ReadChanges(folders, config, update, cancellationToken);
+         new FolderScan(config, snapshot).ReadChanges(folders, update, cancellationToken);
          files.RemoveAll(folders.Covers);
       }
 
@@ -74,7 +74,12 @@ sealed class SourceEdits
          catch (LibGit2SharpException error)
          {
             foreach (var file in files)
-               update.SetFile(file.FullName, update.At(file.FullName), new IndexingIssue(file.FullName, error.Message));
+            {
+               // Git also fails when the whole checkout went away meanwhile.
+               if (File.Exists(file.FullName))
+                  update.SetFile(file.FullName, update.At(file.FullName), new IndexingIssue(file.FullName, error.Message));
+               else update.SetFile(file.FullName, null);
+            }
          }
       }
    }
