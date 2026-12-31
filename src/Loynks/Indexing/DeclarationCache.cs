@@ -15,7 +15,8 @@ sealed class DeclarationCache
    readonly string _temporaryFolder;
    readonly string _folder;
    readonly string _file;
-   HashSet<string>? _saved;
+   /// <summary>The content hashes in <see cref="_file"/>.</summary>
+   volatile HashSet<string>? _saved;
    volatile IndexingIssue? _issue;
 
    public IndexingIssue? Issue => _issue;
@@ -51,8 +52,9 @@ sealed class DeclarationCache
       _issue = null;
       if (!CanSave(files)) return;
       var current = files.DeclarationsByContent();
-      if (_saved != null && _saved.SetEquals(current.Keys) && File.Exists(_file)) return;
-      if (_saved == null && current.Count == 0) return;
+      var saved = _saved;
+      if (saved != null && saved.SetEquals(current.Keys) && File.Exists(_file)) return;
+      if (saved == null && current.Count == 0) return;
 
       try
       {
@@ -67,6 +69,12 @@ sealed class DeclarationCache
          _issue = new IndexingIssue(_file, error.Message);
       }
    }
+
+   /// <summary>
+   /// Releases the memory that only further scans need: 4 MB for 21,000 different C# files.<br/>
+   /// A scan that is just completing can still store its hashes afterwards. They then stay until the index itself is collected.
+   /// </summary>
+   public void Release() => _saved = null;
 
    /// <summary>
    /// An unchanged cache isn't saved again, so its age alone wouldn't tell that a program still uses it.<br/>

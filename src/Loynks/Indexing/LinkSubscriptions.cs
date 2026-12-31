@@ -17,6 +17,9 @@ sealed class LinkSubscriptions
          else it.Remove(context);
       });
 
+   /// <summary>A handler can reference a whole view of the client.</summary>
+   public void Clear() => _handlers.Locked(it => it.Clear());
+
    public void NotifyAll() => HandlersOf(_ => true)?.Invoke();
 
    public void NotifySymbolContexts() => HandlersOf(it => it.IncludesSymbols)?.Invoke();

@@ -12,7 +12,11 @@ sealed class FolderIndex : SourceIndex, ILinkSource
    readonly CancellationToken _stopping;
    readonly SourceFileWatcher _watcher = new();
    readonly IAwaitableThreadShared<ScanSchedule> _scans = IAwaitableThreadShared.New(new ScanSchedule());
-   volatile IndexedSources _current = IndexedSources.Empty;
+   /// <summary>
+   /// Null once the index is disposed. A client can reference a context or a link for much longer, and would otherwise keep
+   /// everything that was read in memory.
+   /// </summary>
+   volatile IndexedSources? _current = IndexedSources.Empty;
 
    public IReadOnlyCollection<WatchFolderConfig> Folders => _config.Folders;
    public LinkSubscriptions Subscriptions { get; } = new();
@@ -97,11 +101,10 @@ sealed class FolderIndex : SourceIndex, ILinkSource
       Action? notify;
       try
       {
-         var previous = _current;
+         var previous = _current ?? throw new OperationCanceledException(_stopping);
          var update = edits == null ? null : await edits.ApplyAsync(previous, _config, _stopping).ConfigureAwait(false);
          snapshot = update?.Complete() ?? ReadFolders(previous);
-         _stopping.ThrowIfCancellationRequested();
-         _current = snapshot;
+         Publish(snapshot, previous);
          notify = Subscriptions.ForChanges(previous, snapshot, update?.ChangedPaths);
       }
       finally
@@ -111,6 +114,12 @@ sealed class FolderIndex : SourceIndex, ILinkSource
 
       notify?.Invoke();
       return snapshot;
+   }
+
+   /// <summary>Scans run one at a time, so only <see cref="Dispose"/> can have replaced <paramref name="previous"/> meanwhile.</summary>
+   void Publish(IndexedSources snapshot, IndexedSources previous)
+   {
+      if (Interlocked.CompareExchange(ref _current, snapshot, previous) != previous) throw new OperationCanceledException(_stopping);
    }
 
    IndexedSources ReadFolders(IndexedSources previous)
@@ -150,8 +159,9 @@ sealed class FolderIndex : SourceIndex, ILinkSource
    {
       get
       {
-         ThrowIfDisposed();
-         return _current;
+         var snapshot = _current;
+         ObjectDisposedException.ThrowIf(snapshot == null, this);
+         return snapshot;
       }
    }
 
@@ -188,12 +198,14 @@ sealed class FolderIndex : SourceIndex, ILinkSource
       return new LinkContext(this, null, variables);
    }
 
-   void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(_stopping.IsCancellationRequested, this);
+   void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(_current == null, this);
 
    public override void Dispose()
    {
-      if (_stopping.IsCancellationRequested) return;
+      if (Interlocked.Exchange(ref _current, null) == null) return;
       _lifetime.Cancel();
+      Subscriptions.Clear();
+      _cache.Release();
       _watcher.Dispose();
       _lifetime.Dispose();
    }

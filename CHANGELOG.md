@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- A disposed `SourceIndex` releases everything that it has read. Until now, all of it stayed in memory for as long as the application
+  referenced the index or something from it, such as an `ILinkContext`, an `ILink` or an `IReference` in a hidden view. An
+  application that replaces its index then kept each old one: about 430 MB each for 560,000 files.
+- It also releases the handlers of `ILinkContext.Changed`. Removing one after the index was disposed still works.
+
+### Changed
+
+- Nothing else: the public API and the declaration cache format are the same.
+
 ## [0.10.2-alpha] - 2026-12-30
 
 ### Fixed

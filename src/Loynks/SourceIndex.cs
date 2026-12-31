@@ -116,7 +116,10 @@ public abstract class SourceIndex : IDisposable
    /// </summary>
    public abstract ILinkContext ForAbsolutePaths(IReadOnlyDictionary<string, string>? variables = null);
 
-   /// <summary>Stops watching and ends the lifetime of all contexts and links from this index.</summary>
+   /// <summary>
+   /// Stops watching and ends the lifetime of all contexts and links from this index. Releases everything the index has read, even
+   /// while the application still references them.
+   /// </summary>
    public abstract void Dispose();
 }
 
