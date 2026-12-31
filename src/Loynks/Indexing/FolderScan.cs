@@ -81,6 +81,9 @@ sealed class FolderScan(IndexedSources previous, Dictionary<string, CSharpDeclar
       }
       catch (Exception error) when (error is IOException or UnauthorizedAccessException)
       {
+         //bug: A folder that is deleted after its parent was listed is reported as unreadable, until the next update. A
+         //     SourceIndex.CatchUpAsync at that moment throws. Watching.SourceEdits treats a file that went away as gone instead.
+         //     Worktrees.When_a_worktree_is_created_after_startup fails now and then because of it.
          _issues.Add(new(directory.FullName, error.Message));
          return [];
       }
