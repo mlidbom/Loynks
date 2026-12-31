@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.10.3-alpha] - 2026-12-31
+
 ### Fixed
 
 - A disposed `SourceIndex` releases everything that it has read. Until now, all of it stayed in memory for as long as the application
@@ -14,6 +16,8 @@
 ### Changed
 
 - Nothing else: the public API and the declaration cache format are the same.
+
+Install `Loynks` from the [shared feed](https://nuget.compze.net/index.json).
 
 ## [0.10.2-alpha] - 2026-12-30
 
