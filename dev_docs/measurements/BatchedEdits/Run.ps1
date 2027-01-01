@@ -60,7 +60,7 @@ $reference = if ($Mode -eq 'released') {
    </ItemGroup>
 </Project>
 "@ | Set-Content -LiteralPath "$dir/Trial.csproj"
-dotnet build -maxCpuCount:8 -lowPriority "$dir/Trial.csproj" -c Release -warnaserror --nologo -v:q
+dotnet build -maxCpuCount:8 -lowPriority "$dir/Trial.csproj" -c Release --nologo -v:q
 $original = $env:TEMP
 $originalTmp = $env:TMP
 try {

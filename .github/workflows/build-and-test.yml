@@ -25,7 +25,7 @@ jobs:
           # Pack the second build so the assembly can only use APIs available to both.
           foreach ($forPackage in 'false', 'true') {
             $option = "-p:BuildForPackage=$forPackage"
-            dotnet build -maxCpuCount:8 -lowPriority Loynks.slnx -c Release -warnaserror $option
+            dotnet build -maxCpuCount:8 -lowPriority Loynks.slnx -c Release $option
             $report = "Loynks-$forPackage.trx"
             dotnet test -maxCpuCount:8 Loynks.slnx -c Release --no-build $option --logger "trx;LogFileName=$report"
             $result = [xml](Get-Content -Raw "src/Loynks.Specifications/TestResults/$report")

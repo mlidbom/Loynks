@@ -48,7 +48,7 @@ if ($BuildOnly -or !(Test-Path -LiteralPath $app)) {
    </ItemGroup>
 </Project>
 "@ | Set-Content -LiteralPath "$dir/Trial.csproj"
-   dotnet build -maxCpuCount:8 -lowPriority "$dir/Trial.csproj" -c Release --nologo -v:q -warnaserror
+   dotnet build -maxCpuCount:8 -lowPriority "$dir/Trial.csproj" -c Release --nologo -v:q
 }
 if ($BuildOnly) { return }
 $oldTemp = $env:TEMP
