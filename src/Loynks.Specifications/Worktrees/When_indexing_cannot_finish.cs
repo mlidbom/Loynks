@@ -78,6 +78,8 @@ public class When_indexing_cannot_finish
       using var index = await SourceIndex.WatchAsync(new SourceIndexConfig([new(shop.Main)]) { UpdateInterval = TimeSpan.FromHours(1) });
       try
       {
+         // The privilege SeBackupPrivilege overrides the denial. An administrator's ssh session has it enabled.
+         Assert.SkipWhen(CanList(folder), $"This process can list {folder.FullName}, although the folder denies access.");
          (await Record.ExceptionAsync(() => index.CatchUpAsync())).Must().BeExactType<IOException>();
          index.GetDiagnostics().Single().Path.Must().Be(folder.FullName);
       }
@@ -90,6 +92,19 @@ public class When_indexing_cannot_finish
       await index.CatchUpAsync();
       index.GetDiagnostics().Must().BeEmpty();
       index.ForDirectory(shop.Main).Resolve("Invoice").Count.Must().Be(1);
+
+      static bool CanList(DirectoryInfo folder)
+      {
+         try
+         {
+            _ = folder.GetFileSystemInfos();
+            return true;
+         }
+         catch (UnauthorizedAccessException)
+         {
+            return false;
+         }
+      }
    }
 
    public class while_one_source_is_locked : IAsyncLifetime
