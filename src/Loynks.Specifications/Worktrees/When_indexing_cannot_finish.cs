@@ -4,6 +4,7 @@ using System.Security.Principal;
 using Compze.Must;
 using Compze.xUnitBDD;
 using Xunit;
+using static Compze.Must.MustActions;
 
 namespace Loynks.Specifications.Worktrees;
 
@@ -165,8 +166,7 @@ public class When_indexing_cannot_finish
       var first = index.CatchUpAsync(cancellation.Token);
       var second = index.CatchUpAsync();
       cancellation.Cancel();
-      var error = await Record.ExceptionAsync(() => first);
-      (error is OperationCanceledException).Must().BeTrue();
+      await InvokingAsync(() => first).Must().ThrowAsync<OperationCanceledException>();
       await second;
       context.Resolve("Order.Save").Single().Position.Must().Be(new FilePosition(47, 16));
    }
